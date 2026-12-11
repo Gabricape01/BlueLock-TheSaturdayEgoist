@@ -514,31 +514,43 @@ func screen_target(point: Vector2) -> Variant:
 	return ground
 
 # Compare the entire drawn gesture with the projected free-flight path, up to its target.
-func fit_error(destination: Vector3, bend: float, chord: Vector2) -> float:
+func fit_error(destination: Vector3, bend: float, _chord: Vector2) -> float:
 	var path: PackedVector3Array = sim.preview_path(destination,"auto",bend,1.0,direct_gesture)
 	if path.size()<2: return INF
 	var line := PackedVector2Array()
-	var axis := chord.normalized()
-	for p in path:
+	var normal := Vector3.FORWARD if sim.automatic_goal(destination) else Vector3(destination.x-path[0].x,0,destination.z-path[0].z).normalized()
+	for i in range(path.size()):
+		var p := path[i]
+		var reached := false
+		if i>0:
+			var before := (path[i-1]-destination).dot(normal)
+			var after := (p-destination).dot(normal)
+			if before<0.0 and after>=0.0:
+				p=path[i-1].lerp(p,-before/(after-before))
+				reached=true
 		if camera.is_position_behind(p): break
-		var projected := camera.unproject_position(p)
-		line.append(projected)
-		if (projected-drag_points[0]).dot(axis)>=chord.length(): break
+		line.append(camera.unproject_position(p))
+		if reached: break
 	if line.size()<2: return INF
+	# Compare in both directions so a tight drawn arc is not mistaken for
+	# a nearly straight kick or a large loop through an unrelated region.
+	var error := stroke_distance(drag_points,line)
+	var reverse_error := stroke_distance(line,drag_points)
+	return error+0.65*reverse_error+0.4*line[-1].distance_squared_to(drag_points[-1])+absf(bend)*0.25
+
+func stroke_distance(source: PackedVector2Array, reference: PackedVector2Array) -> float:
 	var error := 0.0
 	var total := 0.0
-	# Segment-length weighting avoids bias from different touch sampling rates.
-	for i in range(1,drag_points.size()):
-		var weight := drag_points[i].distance_to(drag_points[i-1])
-		var sample := drag_points[i-1].lerp(drag_points[i],0.5)
+	for i in range(1,source.size()):
+		var weight := source[i].distance_to(source[i-1])
+		var sample := source[i-1].lerp(source[i],0.5)
 		var nearest := INF
-		for j in range(1,line.size()):
-			var closest := Geometry2D.get_closest_point_to_segment(sample,line[j-1],line[j])
+		for j in range(1,reference.size()):
+			var closest := Geometry2D.get_closest_point_to_segment(sample,reference[j-1],reference[j])
 			nearest=minf(nearest,sample.distance_squared_to(closest))
 		error+=nearest*weight
 		total+=weight
-	# Prefer a simple straight kick when the improvement is negligible.
-	return error/maxf(total,1.0)+0.4*line[-1].distance_squared_to(drag_points[-1])+absf(bend)*2.0
+	return error/maxf(total,1.0)
 
 func aim_plan(point: Vector2) -> Dictionary:
 	if drag_points.size()<2: return {}
