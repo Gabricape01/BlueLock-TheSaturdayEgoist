@@ -81,9 +81,9 @@ for name,(hair,highlight,skin,iris,number,scale) in PROFILES.items():
  s=s.replace("rx*np.cos(t),y,z+rz*np.sin(t)",f"rx*np.cos(t)*{face_width},y,z+rz*np.sin(t)")
  s=s.replace("x=s*.047; z=.081",f"x=s*.047; z=.081")
  # Adjust eye vertices only, not the skin or eye position.
- s=s.replace("def patch(p,name,verts,k):",f"def patch(p,name,verts,k):\\n if name in ('Eye outline','Eye white'): verts=[(x,.118+(y-.118)*{eye_shape},z) for x,y,z in verts]")
- extras="\\n".join(f"lock('Signature lock {i}',{list(points[:3])!r},[{points[3]},{points[3]*.68},.0015],'hairLight' if {i}%2==0 else 'hair')" for i,points in enumerate(HAIR_EXTRA[name]))
- s=s.replace("# Arms and legs.",extras+"\\n# Arms and legs.")
+ s=s.replace("def patch(p,name,verts,k):",f"def patch(p,name,verts,k):\n if name in ('Eye outline','Eye white'): verts=[(x,.118+(y-.118)*{eye_shape},z) for x,y,z in verts]")
+ extras="\n".join(f"lock('Signature lock {i}',{list(points[:3])!r},[{points[3]},{points[3]*.68},.0015],'hairLight' if {i}%2==0 else 'hair')" for i,points in enumerate(HAIR_EXTRA[name]))
+ s=s.replace("# Arms and legs.",extras+"\n# Arms and legs.")
  # Remove the old #11 strips; Godot renders each individual shirt number.
  start=s.index('for x in [-.025,.018]:'); end=s.index("patch(spine,'Chest badge'",start);s=s[:start]+s[end:]
  s=s.replace('# serialize glb',DETAILS+EXTRA_CLIPS+f"\nfrom skin_character import skin_character\nskins=skin_character(globals())\nnodes[root]['scale']=[{scale},{scale},{scale}]\n# serialize glb")
