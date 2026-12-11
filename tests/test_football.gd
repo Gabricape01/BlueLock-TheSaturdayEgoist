@@ -183,4 +183,22 @@ func _initialize() -> void:
 	for height in [0.8,1.28,2.0]:
 		var descending: float = sim.contact_fraction(Vector3(0,height+1.0,0),Vector3(0,height-0.5,0),Vector3.ZERO,Vector3.ZERO,0.48,height)
 		require(absf(descending-2.0/3.0)<0.0001,"descending ball enters reach %s"%height)
+	# The unified gesture is distance-driven and has a directional reach limit.
+	sim.reset(empty_field,0,1)
+	var previous_speed := 0.0
+	for distance in [3.0,6.0,10.0,15.0,20.0,25.0,30.0]:
+		var aim: Vector3 = sim.ball+Vector3.FORWARD*distance
+		var plan: Dictionary = sim.launch_plan(aim,"auto",0.0,1.0)
+		var horizontal := Vector2(plan.velocity.x,plan.velocity.z).length()
+		require(sim.gesture_allowed(aim) and horizontal>previous_speed and plan.velocity.is_finite(),"auto distance strength %s"%distance)
+		require(absf(plan.velocity.y)<0.001 if distance<=6.0 else plan.velocity.y>=0.0,"auto distance elevation %s"%distance)
+		previous_speed=horizontal
+	require(not sim.gesture_allowed(sim.ball+Vector3.FORWARD*40.0) and not sim.gesture_allowed(sim.ball+Vector3.BACK*5.0),"auto funnel rejects distant and backward endpoints")
+	for bend in [-0.8,0.0,0.8]:
+		sim.reset(empty_field,0,1)
+		var aim := Vector3(0,1.2,-22)
+		var plan: Dictionary = sim.launch_plan(aim,"auto",bend,1.0)
+		var crossing: Dictionary = sim.aim_crossing(plan.origin,plan.velocity,plan.spin,aim,Vector3.FORWARD)
+		require(crossing.reached and crossing.pos.distance_to(aim)<0.25,"auto goal convergence %s"%bend)
+		require(sim.kick(aim,"auto",bend) and sim.launch_velocity.is_equal_approx(plan.velocity),"auto release uses fitted launch %s"%bend)
 	quit(failures)
