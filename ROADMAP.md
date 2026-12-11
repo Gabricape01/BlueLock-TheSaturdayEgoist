@@ -22,7 +22,7 @@ The game is a private offline Android gift for Grise. Finish the football vertic
 | 5.7.1 | Arena polish | Metallic panels, turf lighting, dynamic signs, cosmetic net ripple and 2x MSAA; device review pending |
 | 5.8 | Cinematic camera | Optional contextual pass/shot/curve/goal framing, locked gesture projection |
 | 5.8.1 | Replay | Recorded last kick, independent slow-motion playback, three angles, auto goal sequence and restore; CI pending |
-| 5.9 | Scenario editor | Author playable situations without code changes |
+| 5.9 | Scenario editor | Tactical drag editor, local library, custom objectives and live playtest; automated checks and visual review pending |
 | 5.8 | Presentation | Arena, lighting, HUD, audio and effects tuned for mobile |
 | 5.9 | Defensive play | Goalkeeper and defensive decision scenarios |
 | 6.0 | Football vertical slice | Complete enjoyable match tested on an actual Android phone |
