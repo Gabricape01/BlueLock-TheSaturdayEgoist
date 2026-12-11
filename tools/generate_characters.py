@@ -2,7 +2,8 @@
 Requires numpy, scipy, trimesh. No network or external assets.
 """
 from pathlib import Path
-import tempfile
+import sys
+from skin_character import skin_character
 BASE=Path(__file__).with_name('character_base.py').read_text().split('# preview helpers')[0]
 OUT=Path(__file__).resolve().parents[1]/'assets'
 PROFILES={
@@ -34,6 +35,37 @@ for animation in animations:
   rest=nodes[idx].get('rotation',[0.,0.,0.,1.]); v=np.tile(np.array(rest,dtype='<f4'),(count,1))
   oi=accessor(v,5126,'VEC4'); animation['samplers'].append({'input':ti,'output':oi,'interpolation':'LINEAR'});animation['channels'].append({'sampler':len(animation['samplers'])-1,'target':{'node':idx,'path':'rotation'}})
 """
+# Character-specific silhouettes and facial proportions, in metres.
+BODY = {
+ 'Grise':(1.02,1.00,1.00,.97), 'Isagi':(.98,.98,1.00,.96),
+ 'Bachira':(.94,.94,1.02,1.04), 'Rin':(1.02,.99,.96,.91),
+ 'Barou':(1.18,1.13,.97,.86), 'Nagi':(1.01,.98,1.03,1.02),
+ 'BLMan':(1.10,1.06,1.00,1.00),
+}
+HAIR_EXTRA = {
+ 'Grise': [((-.06,.22,.02),(.02,.26,.055),(.08,.14,.08),.038)],
+ 'Isagi': [((-.03,.22,-.015),(-.015,.255,.035),(.024,.135,.102),.033)],
+ 'Bachira': [((-.08,.19,.015),(-.116,.16,.045),(-.106,.075,.035),.04),((.07,.20,.02),(.11,.18,.06),(.11,.07,.04),.038)],
+ 'Rin': [((.015,.23,.015),(-.03,.22,.09),(-.055,.095,.105),.043),((.04,.22,.02),(.014,.19,.10),(-.01,.115,.11),.033)],
+ 'Barou': [((-.045,.21,-.03),(-.06,.29,-.018),(-.057,.36,-.04),.039),((.02,.22,-.025),(.045,.30,-.025),(.036,.365,-.035),.04)],
+ 'Nagi': [((-.07,.22,.015),(-.02,.24,.065),(.057,.12,.10),.049),((.02,.22,-.01),(.08,.23,.065),(.101,.105,.08),.04)],
+ 'BLMan': [],
+}
+DETAILS = r"""
+# Extra garment construction, visible seams, boot studs and facial detail.
+for side in [-1,1]:
+ patch(spine,'Shoulder seam',[(side*.06,.35,.085),(side*.16,.325,.080),(side*.175,.314,.078),(side*.068,.338,.090)],'white')
+ patch(spine,'Jersey rib panel',[(side*.135,.065,.082),(side*.155,.19,.076),(side*.16,.22,.071),(side*.145,.085,.081)],'blueLight')
+ patch(head,'Lower eyelid',[(side*.025,.103,.096),(side*.069,.104,.081),(side*.066,.101,.082),(side*.027,.100,.095)],'skinShadow')
+for side in ['L','R']:
+ sh,el,hand=arm[side]; th,kn,ft=leg[side]
+ for x in [-.025,.025]:
+  for z in [.015,.075,.125]:
+   ell(ft,'Stud',(x,-.078,z),(.009,.009,.012),'black',1)
+ tapered(kn,'Sock rib',(0,-.091,0),(0,-.105,0),.052,.051,'blueLight')
+# Neckline insert and chest badge detail.
+patch(spine,'V neck insert',[(-.045,.368,.071),(0,.328,.101),(.045,.368,.071),(.024,.373,.075),(0,.350,.091),(-.024,.373,.075)],'white')
+"""
 for name,(hair,highlight,skin,iris,number,scale) in PROFILES.items():
  s=BASE.replace("'#142034'",repr('#'+hair)).replace("'#253b57'",repr('#'+highlight)).replace("'#f5c2a0'",repr('#'+skin)).replace("'#2e8de5'",repr('#'+iris)).replace("'Isagi_Yoichi'",repr(name))
  if name in ('Rin','Barou','Nagi'):
@@ -42,8 +74,19 @@ for name,(hair,highlight,skin,iris,number,scale) in PROFILES.items():
  # Hair silhouettes: adjust the generated locks, not merely their color.
  style={'Grise':(.90,.85),'Isagi':(1,1),'Bachira':(1.13,1.10),'Rin':(.88,1.12),'Barou':(.84,1.53),'Nagi':(1.18,1.02),'BLMan':(.68,.65)}[name]
  s=s.replace('pts=np.array(pts); V=[];',f'pts=np.array(pts); pts[:,0]*={style[0]}; pts[:,1]=.15+(pts[:,1]-.15)*{style[1]}; V=[];')
+ # Different body proportions without breaking animation joint lengths.
+ shoulder, torso, face_width, eye_shape=BODY[name]
+ s=s.replace("s*.185,.31,0",f"s*.185*{shoulder},.31,0")
+ s=s.replace("verts.append([rx*np.cos(t),y,rz*np.sin(t)])",f"verts.append([rx*np.cos(t)*{torso},y,rz*np.sin(t)])")
+ s=s.replace("rx*np.cos(t),y,z+rz*np.sin(t)",f"rx*np.cos(t)*{face_width},y,z+rz*np.sin(t)")
+ s=s.replace("x=s*.047; z=.081",f"x=s*.047; z=.081")
+ # Adjust eye vertices only, not the skin or eye position.
+ s=s.replace("def patch(p,name,verts,k):",f"def patch(p,name,verts,k):\\n if name in ('Eye outline','Eye white'): verts=[(x,.118+(y-.118)*{eye_shape},z) for x,y,z in verts]")
+ extras="\\n".join(f"lock('Signature lock {i}',{list(points[:3])!r},[{points[3]},{points[3]*.68},.0015],'hairLight' if {i}%2==0 else 'hair')" for i,points in enumerate(HAIR_EXTRA[name]))
+ s=s.replace("# Arms and legs.",extras+"\\n# Arms and legs.")
  # Remove the old #11 strips; Godot renders each individual shirt number.
  start=s.index('for x in [-.025,.018]:'); end=s.index("patch(spine,'Chest badge'",start);s=s[:start]+s[end:]
- s=s.replace('# serialize glb',EXTRA_CLIPS+f"\nnodes[root]['scale']=[{scale},{scale},{scale}]\n# serialize glb")
+ s=s.replace('# serialize glb',DETAILS+EXTRA_CLIPS+f"\nfrom skin_character import skin_character\nskins=skin_character(globals())\nnodes[root]['scale']=[{scale},{scale},{scale}]\n# serialize glb")
+ s=s.replace("'animations':animations}","'animations':animations,'skins':skins}")
  s=s.replace("(D/'Isagi_Prototype.glb').write_bytes(data)",f"(Path({str(OUT)!r})/'{name}.glb').write_bytes(data)")
  exec(compile(s,'character_base.py','exec'),{'__file__':str(Path(__file__)), '__name__':'asset_generator'})
