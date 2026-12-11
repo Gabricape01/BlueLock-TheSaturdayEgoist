@@ -61,6 +61,9 @@ func capture() -> void:
 	game.arena.tick_visuals(0.13)
 	game.arena.adjust_walls(camera.position)
 	await save_frame("07_GoalCamera_Demo")
+	if not await capture_replay(game):
+		quit(1)
+		return
 	camera.focus=original_focus
 	quit(0)
 
@@ -90,6 +93,31 @@ func capture_kick(game: Node, scenario: int, target: Vector3, expected: String, 
 	game.arena.update_display(game.sim.phase,game.sim.passes)
 	game.arena.adjust_walls(game.camera.position)
 	await save_frame(label)
+	return true
+
+func capture_replay(game: Node) -> bool:
+	game.scenario=4
+	game.scenario_select.select(4)
+	game.reset_scenario()
+	game.set_physics_process(false)
+	if not game.sim.kick(Vector3(2.6,1.2,-22),"auto",0.85):
+		push_error("Replay capture kick rejected")
+		return false
+	game.tape.begin(game.visual_frame())
+	for i in range(620):
+		game._physics_process(1.0/60.0)
+		if not game.tape.recording: break
+	game.start_replay()
+	if not game.tape.playing:
+		push_error("Replay capture not available")
+		return false
+	game.tape.cursor=game.tape.duration()*0.55
+	for angle in range(3):
+		game.tape.angle=angle
+		game.replay_angle_button.text=game.REPLAY_ANGLES[angle]
+		game.show_replay_frame()
+		await save_frame("08_ReplayHero" if angle==0 else ("09_ReplaySide" if angle==1 else "10_ReplayGoal"))
+	game.stop_replay()
 	return true
 
 func save_frame(label: String) -> void:
