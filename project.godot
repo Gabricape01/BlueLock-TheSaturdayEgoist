@@ -14,7 +14,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="The Saturday Egoist - Ego Engine 5.7.1"
+config/name="The Saturday Egoist - Ego Engine 5.8"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="The Saturday Egoist - Ego Engine 5.1"
 run/main_scene="res://gameplay/Training.tscn"
