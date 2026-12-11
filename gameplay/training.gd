@@ -65,11 +65,11 @@ func _ready() -> void:
 	env.environment.background_color=Color("111b28")
 	env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color=Color("d6e7ff")
-	env.environment.ambient_light_energy=0.66
+	env.environment.ambient_light_energy=0.54
 	add_child(env)
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees=Vector3(-66,-28,0)
-	light.light_energy=1.12
+	light.light_energy=1.28
 	light.shadow_enabled=true
 	light.directional_shadow_max_distance=60.0
 	add_child(light)
@@ -77,7 +77,7 @@ func _ready() -> void:
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees=Vector3(-35,145,0)
 	fill.light_color=Color("9fcaff")
-	fill.light_energy=0.38
+	fill.light_energy=0.42
 	fill.shadow_enabled=false
 	add_child(fill)
 	arena=Arena.new()
@@ -211,6 +211,7 @@ func play_clip(i: int, name: String, loop: bool, speed: float=1.0) -> void:
 func reset_scenario() -> void:
 	sim.reset(Scenarios.DATA[scenario][2],0,level)
 	for face in faces: face.reset()
+	arena.clear_effects()
 	paused=false
 	completed=false
 	last_phase=""
@@ -252,6 +253,9 @@ func _physics_process(dt: float) -> void:
 		if camera_follow: camera.follow_action(sim.ball,sim.velocity)
 		update_scene(dt)
 		check_objective()
+	if not paused: arena.tick_visuals(dt)
+	if sim.phase=="goal" and last_phase!="goal": arena.goal_impact(sim.ball)
+	arena.update_display(sim.phase,sim.passes)
 	if last_phase!=sim.phase or last_owner!=sim.owner:
 		update_hud()
 		last_phase=sim.phase
@@ -434,6 +438,7 @@ func center_camera() -> void:
 	update_hud()
 func rewind() -> void:
 	if sim.rewind():
+		arena.clear_effects()
 		completed=false
 		for i in range(clips.size()): clips[i]=""
 		paused=false
