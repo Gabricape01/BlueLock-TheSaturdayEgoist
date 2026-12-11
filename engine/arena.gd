@@ -1,6 +1,52 @@
 extends Node3D
 const TURF = preload("res://engine/turf.gdshader")
+const PANEL_SHADER = preload("res://engine/arena_panel.gdshader")
+const SCREEN_SHADER = preload("res://engine/arena_screen.gdshader")
+const NET_SHADER = preload("res://engine/arena_net.gdshader")
 var roof: Node3D
+var net_materials: Dictionary = {}
+var board_labels: Array[Label3D] = []
+var board_material: ShaderMaterial
+var net_age := 10.0
+var active_net := 0.0
+var displayed_status := ""
+
+func clear_effects() -> void:
+	net_age=10.0
+	active_net=0.0
+	for m in net_materials.values(): m.set_shader_parameter("age",10.0)
+	update_display("decision",0)
+
+func goal_impact(point: Vector3) -> void:
+	active_net=-1.0 if point.z<0.0 else 1.0
+	net_age=0.0
+	if net_materials.has(active_net):
+		net_materials[active_net].set_shader_parameter("impact",point)
+		net_materials[active_net].set_shader_parameter("age",0.0)
+
+func tick_visuals(dt: float) -> void:
+	if active_net!=0.0 and net_age<2.0:
+		net_age+=dt
+		net_materials[active_net].set_shader_parameter("age",net_age)
+
+func update_display(phase: String, passes: int) -> void:
+	var state := "TRAINING  /  PASSAGGI %02d"%passes
+	match phase:
+		"goal": state="GOAL  /  EGO AWAKENED"
+		"flight": state="AZIONE IN CORSO  /  %02d"%passes
+		"lost": state="POSSESSO PERSO"
+		"out": state="PALLONE FUORI"
+	if state==displayed_status: return
+	displayed_status=state
+	for label in board_labels: label.text=state
+	if board_material!=null: board_material.set_shader_parameter("pulse",1.0 if phase=="goal" else 0.0)
+
+func shader_mat(shader: Shader, color: Color) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader=shader
+	mat.set_shader_parameter("base_color",color)
+	return mat
+
 var walls := {"left":[],"right":[],"front":[],"back":[]}
 func wall_node(node: Node3D, side: String) -> void:
 	walls[side].append(node)
@@ -86,7 +132,7 @@ func disk(pos: Vector3,radius: float,mat: Material) -> void:
 	add_child(node)
 	node.position=pos
 
-func goal(z: float, white: Material, net: Material, steel: Material) -> void:
+func goal(z: float, white: Material, steel: Material) -> void:
 	var sign_z := signf(z)
 	var rear := z+sign_z*1.65
 	var frame: Array[Transform3D] = []
@@ -118,21 +164,25 @@ func goal(z: float, white: Material, net: Material, steel: Material) -> void:
 		for x in [-3.66,3.66]:
 			threads.append(strand(Vector3(x,0,z+sign_z*1.65*j/5.0),Vector3(x,2.44,z+sign_z*0.9*j/5.0),0.014))
 		threads.append(strand(Vector3(-3.66,2.44,z+sign_z*0.9*j/5.0),Vector3(3.66,2.44,z+sign_z*0.9*j/5.0),0.014))
+	var net := ShaderMaterial.new()
+	net.shader=NET_SHADER
+	net.set_shader_parameter("side",sign_z)
+	net_materials[sign_z]=net
 	var n := batch_boxes(threads,net,self)
 	n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _ready() -> void:
 	var white := material(Color("e5f1eb"))
 	var steel := material(Color("859ca9"))
-	var net := material(Color("b4d2d7"))
 	var concrete := material(Color("172532"))
-	var panel := material(Color("22384e"))
+	var panel := shader_mat(PANEL_SHADER,Color("344a60"))
 	var panel_light := material(Color("324b60"))
 	var rail := material(Color("101d2c"))
 	var trim := material(Color("245e8f"))
 	var cyan := luminous(Color("54c9ff"))
 	var lamps := luminous(Color("d3f0ff"))
-	var screen := material(Color("091523"))
+	board_material=shader_mat(SCREEN_SHADER,Color("102239"))
+	var screen := board_material
 	# Playing dimensions stay identical to the simulation.
 	box_at(Vector3(0,-0.19,0),Vector3(35,0.26,52),concrete)
 	var grass := ShaderMaterial.new()
@@ -153,7 +203,7 @@ func _ready() -> void:
 		for x in [-4.6,4.6]: paint.append(strand(Vector3(x,0.009,z),Vector3(x,0.009,z-sign_z*2.7),0.075))
 		paint.append(strand(Vector3(-4.6,0.009,z-sign_z*2.7),Vector3(4.6,0.009,z-sign_z*2.7),0.075))
 		disk(Vector3(0,0.012,z-sign_z*5.2),0.09,white)
-		goal(z,white,net,steel)
+		goal(z,white,steel)
 	var marking := batch_boxes(paint,white,self)
 	marking.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Technical perimeter with subtle blue edge markings.
@@ -179,6 +229,7 @@ func _ready() -> void:
 		var beams: Array[Transform3D] = []
 		var accents: Array[Transform3D] = []
 		var lighting: Array[Transform3D] = []
+		var braces: Array[Transform3D] = []
 		var bays := 13 if long_side else 8
 		var width := span/bays
 		for i in range(bays):
@@ -190,10 +241,15 @@ func _ready() -> void:
 			beams.append(cuboid(Vector3(x,1.36,0.35),Vector3(width-0.1,0.10,0.12)))
 			accents.append(cuboid(Vector3(x,1.14,0.34),Vector3(width-0.27,0.08,0.03)))
 			lighting.append(cuboid(Vector3(x,5.45,0.24),Vector3(width*0.68,0.14,0.12)))
+			accents.append(cuboid(Vector3(x,5.18,0.26),Vector3(width*0.86,0.065,0.05)))
+			if i%2==0:
+				braces.append(strand(Vector3(x-width*0.45,6.0,0.24),Vector3(x+width*0.45,8.25,0.24),0.14))
+				braces.append(strand(Vector3(x+width*0.45,6.0,0.24),Vector3(x-width*0.45,8.25,0.24),0.14))
 		beams.append(cuboid(Vector3(0,5.65,0.16),Vector3(span,0.22,0.55)))
 		beams.append(cuboid(Vector3(0,8.7,0.20),Vector3(span,0.40,0.60)))
 		batch_boxes(shell,concrete,group)
 		batch_boxes(panels,panel,group)
+		beams.append_array(braces)
 		batch_boxes(beams,rail,group)
 		batch_boxes(accents,cyan,group)
 		batch_boxes(lighting,lamps,group)
@@ -202,11 +258,12 @@ func _ready() -> void:
 			for x in [-span*0.31,0.0,span*0.31]:
 				boards.append(cuboid(Vector3(x,3.32,0.21),Vector3(8.8,2.20,0.22)))
 				text_sign(group,"BLUE LOCK",Vector3(x,3.62,0.34),0,0.63,Color("d4ecff"))
-				text_sign(group,"EGO ENGINE  /  TRAINING",Vector3(x,2.91,0.34),0,0.25,Color("7bc8ff"))
+				board_labels.append(text_sign(group,"TRAINING  /  PASSAGGI 00",Vector3(x,2.91,0.34),0,0.25,Color("7bc8ff")))
 		else:
 			boards.append(cuboid(Vector3(0,4.0,0.26),Vector3(13.5,2.8,0.29)))
 			text_sign(group,"BLUE LOCK",Vector3(0,4.45,0.43),0,1.0,Color("deefff"))
-			text_sign(group,"THE SATURDAY EGOIST",Vector3(0,3.40,0.43),0,0.39,Color("55c5ff"))
+			text_sign(group,"THE SATURDAY EGOIST",Vector3(0,3.69,0.43),0,0.31,Color("55c5ff"))
+			board_labels.append(text_sign(group,"TRAINING  /  PASSAGGI 00",Vector3(0,3.03,0.43),0,0.28,Color("c4e6ff")))
 			for x in [-12.1,12.1]:
 				boards.append(cuboid(Vector3(x,1.6,0.33),Vector3(3.5,3.0,0.38)))
 				text_sign(group,"ACCESS",Vector3(x,2.9,0.56),0,0.34,Color("7bc8ff"))
