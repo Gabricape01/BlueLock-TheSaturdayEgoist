@@ -466,19 +466,31 @@ func drag(point: Vector2, relative: Vector2) -> void:
 	match drag_kind:
 		"aim":
 			if drag_points.is_empty() or drag_points[-1].distance_to(point)>3.0:
-					drag_points.append(point)
+				drag_points.append(point)
 				aim_overlay.set_points(drag_points)
 		"orbit": camera.orbit(relative); view_button.text="Libera"
 		"pan": camera.pan(relative); view_button.text="Libera"
 func gesture_sector() -> PackedVector2Array:
-	var polygon := PackedVector2Array([camera.unproject_position(sim.ball)])
+	var world := PackedVector3Array([sim.ball])
 	var face: Vector3 = sim.players[sim.owner].face
 	for i in range(41):
 		var angle := deg_to_rad(lerpf(-Football.GESTURE_HALF_ANGLE,Football.GESTURE_HALF_ANGLE,i/40.0))
 		var p: Vector3 = sim.ball+face.rotated(Vector3.UP,angle)*Football.GESTURE_RANGE
-		if camera.is_position_behind(p): return PackedVector2Array()
-		polygon.append(camera.unproject_position(p))
-	polygon.append(polygon[0])
+		world.append(p)
+	world.append(world[0])
+	# Clip the sector to a plane in front of the camera before projection.
+	var polygon := PackedVector2Array()
+	for i in range(1,world.size()):
+		var a := world[i-1]
+		var b := world[i]
+		var za := -camera.to_local(a).z
+		var zb := -camera.to_local(b).z
+		if za<0.5 and zb<0.5: continue
+		if za<0.5: a=a.lerp(b,(0.5-za)/(zb-za))
+		if zb<0.5: b=b.lerp(world[i-1],(0.5-zb)/(za-zb))
+		if polygon.is_empty() or polygon[-1].distance_to(camera.unproject_position(a))>1.0:
+			polygon.append(camera.unproject_position(a))
+		polygon.append(camera.unproject_position(b))
 	return polygon
 
 func screen_target(point: Vector2) -> Variant:
