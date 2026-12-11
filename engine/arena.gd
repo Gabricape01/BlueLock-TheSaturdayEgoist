@@ -167,6 +167,8 @@ func goal(z: float, white: Material, steel: Material) -> void:
 	var net := ShaderMaterial.new()
 	net.shader=NET_SHADER
 	net.set_shader_parameter("side",sign_z)
+	net.set_shader_parameter("age",10.0)
+	net.set_shader_parameter("impact",Vector3.ZERO)
 	net_materials[sign_z]=net
 	var n := batch_boxes(threads,net,self)
 	n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -182,6 +184,7 @@ func _ready() -> void:
 	var cyan := luminous(Color("54c9ff"))
 	var lamps := luminous(Color("d3f0ff"))
 	board_material=shader_mat(SCREEN_SHADER,Color("102239"))
+	board_material.set_shader_parameter("pulse",0.0)
 	var screen := board_material
 	# Playing dimensions stay identical to the simulation.
 	box_at(Vector3(0,-0.19,0),Vector3(35,0.26,52),concrete)
