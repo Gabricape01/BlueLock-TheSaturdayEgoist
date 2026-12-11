@@ -34,6 +34,7 @@ var windup := 0.0
 var last_receiver := -1
 var stopped_time := 0.0
 var contact_cooldown := {}
+var ball_deflected := false
 
 func reset(positions: Array, holder: int, level: int) -> void:
 	players.clear()
@@ -52,6 +53,7 @@ func reset(positions: Array, holder: int, level: int) -> void:
 	velocity = Vector3.ZERO
 	spin = 0.0
 	contact_cooldown.clear()
+	ball_deflected = false
 	history.clear()
 	trail.clear()
 	attach_ball()
@@ -81,6 +83,7 @@ func rewind() -> bool:
 	reason = "Rewind: prova un'altra traiettoria."
 	trail.clear()
 	contact_cooldown.clear()
+	ball_deflected = false
 	return true
 
 func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 1.0) -> bool:
@@ -113,6 +116,7 @@ func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 
 	elapsed = 0.0
 	stopped_time = 0.0
 	contact_cooldown.clear()
+	ball_deflected = false
 	trail.clear()
 	phase = "windup"
 	reason = ""
@@ -211,6 +215,8 @@ func tick(dt: float = STEP) -> void:
 		trail.append(ball)
 		if trail.size() > 35: trail.pop_front()
 	# Player motion and goalkeeper movement are independent of the drawn endpoint.
+	# The kicker supports the play rather than chasing their own active pass.
+	# A deflection or a nearly stopped loose ball permits recovery.
 	var future := predict()
 	for i in range(players.size()):
 		var p := players[i]
@@ -218,7 +224,7 @@ func tick(dt: float = STEP) -> void:
 		if i == 6:
 			dest.x = clampf(dest.x,-GOAL_HALF-0.65,GOAL_HALF+0.65)
 			dest.z = clampf(dest.z,-21.5,-17.5)
-		if i == kicker and elapsed < 0.48: dest = p.pos
+		if i == kicker and (elapsed < 0.48 or (not ball_deflected and velocity.length() > 0.8)): dest = p.pos
 		if elapsed < reaction(i): dest = p.pos
 		var delta: Vector3 = dest-p.pos
 		var desired := delta.normalized()*minf(speed_limit(i),delta.length()*7.0)
@@ -257,7 +263,7 @@ func tick(dt: float = STEP) -> void:
 	# Swept contact against every contender; earliest contact wins.
 	var hits: Array[Dictionary] = []
 	for i in range(players.size()):
-		if (i == kicker and elapsed < 0.48) or elapsed < float(contact_cooldown.get(i,0.0)): continue
+		if (i == kicker and (elapsed < 0.48 or (not ball_deflected and velocity.length() > 0.8))) or elapsed < float(contact_cooldown.get(i,0.0)): continue
 		var p := players[i]
 		var radius := 0.65 if i == 6 else 0.48
 		var max_height := 2.42 if i == 6 else 1.28
@@ -277,12 +283,14 @@ func tick(dt: float = STEP) -> void:
 		var i: int = hit.i
 		if hits.size()>1 and players[hits[1].i].team != players[i].team and absf(hits[1].dist-hit.dist)<0.12:
 			# Simultaneous challenge: loose ball, not an arbitrary winner.
+			ball_deflected = true
 			contact_cooldown[i]=elapsed+0.20
 			contact_cooldown[hits[1].i]=elapsed+0.20
 			velocity = velocity*0.36+Vector3(0,0.8,0)
 			ball += Vector3(0,0.03,-0.25)
 			return
 		if not hit.clean:
+			ball_deflected = true
 			contact_cooldown[i]=elapsed+0.20
 			velocity = velocity*0.44 + players[i].face*1.1 + Vector3.UP*0.55
 			ball += velocity.normalized()*0.32
