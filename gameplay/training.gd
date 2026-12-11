@@ -137,7 +137,7 @@ func _ready() -> void:
 	trail_mesh.material_override=trail_mat
 	add_child(trail_mesh)
 	camera=CameraRig.new()
-	camera.fov=52.0
+	camera.fov=CameraRig.HERO_FOV
 	camera.far=120.0
 	add_child(camera)
 	camera.current=true
@@ -185,7 +185,9 @@ func reset_scenario() -> void:
 	receive_actor=-1
 	kind="pass"
 	cancel_gesture()
-	camera.reset_view(sim.players[0].pos+Vector3.FORWARD*5.0)
+	touch.clear()
+	pinch_active=false
+	camera.reset_view(sim.players[0].pos+Vector3.FORWARD*CameraRig.HERO_LOOK_AHEAD)
 	camera_follow=false
 	for i in range(7):
 		clips[i]=""
@@ -199,14 +201,13 @@ func _physics_process(dt: float) -> void:
 		receive_age+=dt
 		if sim.phase=="windup" or sim.phase=="flight": kick_age+=dt
 		if sim.phase=="flight": camera_follow=true
+		elif sim.phase not in ["windup"]: camera_follow=false
 		if sim.phase=="decision" and last_phase=="flight":
 			receive_actor=sim.owner
 			receive_age=0.0
-			camera.offset=Vector3.ZERO
 			camera_follow=false
-			camera.focus=sim.players[sim.owner].pos+Vector3.FORWARD*4.0
-			camera.update_view()
-		if camera_follow: camera.follow(sim.ball+Vector3.FORWARD*2.0,dt)
+			camera.frame_decision(sim.players[sim.owner].pos)
+		if camera_follow: camera.follow_action(sim.ball,sim.velocity)
 		update_scene(dt)
 		check_objective()
 	if last_phase!=sim.phase or last_owner!=sim.owner:
@@ -376,11 +377,16 @@ func set_kind(value: String) -> void:
 	kind=value
 	update_hud()
 func cycle_view() -> void:
+	cancel_gesture()
 	camera.next_view()
+	if camera.mode==0:
+		if sim.phase=="flight": camera.follow_action(sim.ball,sim.velocity)
+		else: camera.frame_decision(sim.players[sim.owner].pos if sim.owner>=0 else sim.ball)
 	update_hud()
 func center_camera() -> void:
 	var point: Vector3 = sim.players[sim.owner].pos if sim.owner>=0 else sim.ball
-	camera.reset_view(point+Vector3.FORWARD*4.0)
+	cancel_gesture()
+	camera.reset_view(point+Vector3.FORWARD*CameraRig.HERO_LOOK_AHEAD)
 	update_hud()
 func rewind() -> void:
 	if sim.rewind():
@@ -399,6 +405,8 @@ func next_scenario() -> void:
 func toggle_pause() -> void:
 	paused=not paused
 	cancel_gesture()
+	touch.clear()
+	pinch_active=false
 	for player in animators:
 		if player!=null:
 			if paused: player.pause()
@@ -440,6 +448,7 @@ func update_offscreen() -> void:
 
 func cancel_gesture() -> void:
 	drag_kind=""
+	if camera!=null: camera.set_aim_locked(false)
 	drag_points.clear()
 	if aim_overlay!=null: aim_overlay.set_points(drag_points)
 func near_ball(point: Vector2) -> bool:
@@ -448,6 +457,7 @@ func start_drag(point: Vector2, forced: String="") -> void:
 	if paused: return
 	drag_kind=forced if forced!="" else ("aim" if near_ball(point) else "orbit")
 	if drag_kind=="aim":
+		camera.set_aim_locked(true)
 		drag_points=PackedVector2Array([camera.unproject_position(sim.ball),point])
 		aim_overlay.set_points(drag_points)
 func drag(point: Vector2, relative: Vector2) -> void:
@@ -458,7 +468,7 @@ func drag(point: Vector2, relative: Vector2) -> void:
 				drag_points.append(point)
 				aim_overlay.set_points(drag_points)
 		"orbit": camera.orbit(relative); view_button.text="Libera"
-		"pan": camera.pan(relative)
+		"pan": camera.pan(relative); view_button.text="Libera"
 func screen_target(point: Vector2) -> Variant:
 	var origin := camera.project_ray_origin(point)
 	var direction := camera.project_ray_normal(point)
@@ -502,18 +512,14 @@ func focus_nearest(point: Vector2) -> void:
 		var d := camera.unproject_position(pos).distance_to(point)
 		if d<dist: dist=d; closest=i
 	if closest>=0:
-		camera.focus=actors[closest].position+Vector3.UP*0.3
-		camera.offset=Vector3.ZERO
-		camera.distance=4.2
-		camera.pitch=0.35
-		camera.mode=3
-		camera.update_view()
+		cancel_gesture()
+		camera.focus_player(actors[closest].position)
 		update_hud()
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
-			KEY_Q: camera.orbit(Vector2(45,0))
-			KEY_E: camera.orbit(Vector2(-45,0))
+			KEY_Q: camera.orbit(Vector2(45,0)); update_hud()
+			KEY_E: camera.orbit(Vector2(-45,0)); update_hud()
 			KEY_C: cycle_view()
 			KEY_SPACE: center_camera()
 			KEY_R: rewind()
@@ -558,5 +564,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			var after := maxf(1.0,event.position.distance_to(other))
 			camera.zoom(before/after)
 			camera.pan((event.position-old)*0.5)
+			view_button.text="Libera"
 		elif touch.size()==1 and not pinch_active: drag(event.position,event.relative)
 		touch[event.index]=event.position
