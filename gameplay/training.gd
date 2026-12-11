@@ -42,6 +42,8 @@ var last_owner := -1
 var kick_age := 0.0
 var receive_age := 10.0
 var receive_actor := -1
+var receive_origin := Vector3.ZERO
+const RECEIVE_SETTLE := 0.18
 var drag_kind := ""
 var drag_points := PackedVector2Array()
 var touch := {}
@@ -163,7 +165,10 @@ func apply_toon(node: Node) -> void:
 
 func play_clip(i: int, name: String, loop: bool, speed: float=1.0) -> void:
 	var player := animators[i]
-	if player==null or clips[i]==name: return
+	if player==null: return
+	if clips[i]==name:
+		player.speed_scale=speed
+		return
 	var key := StringName(name)
 	if not player.has_animation(key):
 		for candidate in player.get_animation_list():
@@ -171,7 +176,9 @@ func play_clip(i: int, name: String, loop: bool, speed: float=1.0) -> void:
 	if not player.has_animation(key): return
 	player.get_animation(key).loop_mode=Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
 	# The procedural clips are articulated rigid parts, not a weighted skeleton.
-	player.play(key,0.12,speed)
+	player.speed_scale=1.0
+	player.play(key,0.12)
+	player.speed_scale=speed
 	clips[i]=name
 
 func reset_scenario() -> void:
@@ -204,6 +211,7 @@ func _physics_process(dt: float) -> void:
 		elif sim.phase not in ["windup"]: camera_follow=false
 		if sim.phase=="decision" and last_phase=="flight":
 			receive_actor=sim.owner
+			receive_origin=ball_model.position
 			receive_age=0.0
 			camera_follow=false
 			camera.frame_decision(sim.players[sim.owner].pos)
@@ -221,18 +229,22 @@ func update_scene(dt: float) -> void:
 	for i in range(actors.size()):
 		var p: Dictionary = sim.players[i]
 		actors[i].position=p.pos
-		actors[i].rotation.y=atan2(p.face.x,p.face.z)
+		var facing := atan2(p.face.x,p.face.z)
+		actors[i].rotation.y=rotate_toward(actors[i].rotation.y,facing,dt*12.0) if dt>0.0 else facing
 		if i==sim.kicker and sim.phase in ["windup","flight"] and kick_age<0.7:
 			play_clip(i,"Shot" if sim.kick_type=="shot" else "Pass",false,1.75)
 		elif i==receive_actor and receive_age<0.65 and sim.phase=="decision": play_clip(i,"Receive",false)
 		elif p.vel.length()>5.5 and sim.phase=="flight": play_clip(i,"Sprint",true,clampf(p.vel.length()/7.0,0.8,1.4))
 		elif p.vel.length()>0.5 and sim.phase=="flight": play_clip(i,"Run",true,clampf(p.vel.length()/5.0,0.8,1.5))
 		else: play_clip(i,"Idle",true)
-	ball_model.position=sim.ball
+	if sim.phase=="decision" and receive_age<RECEIVE_SETTLE:
+		ball_model.position=receive_origin.lerp(sim.ball,smoothstep(0.0,RECEIVE_SETTLE,receive_age))
+	else:
+		ball_model.position=sim.ball
 	if sim.velocity.length()>0.1 and dt>0.0:
 		var axis := Vector3.UP.cross(sim.velocity)
 		if axis.length()>0.01: ball_model.rotate(axis.normalized(),sim.velocity.length()*dt/Football.RADIUS)
-	holder_ring.visible=sim.owner>=0 and sim.phase=="decision"
+	holder_ring.visible=sim.owner>=0 and sim.phase=="decision" and receive_age>=RECEIVE_SETTLE
 	if holder_ring.visible: holder_ring.position=sim.players[sim.owner].pos+Vector3.UP*0.025
 	var mesh := trail_mesh.mesh as ImmediateMesh
 	mesh.clear_surfaces()
@@ -394,6 +406,8 @@ func rewind() -> void:
 		for i in range(clips.size()): clips[i]=""
 		paused=false
 		last_phase=""
+		receive_age=10.0
+		receive_actor=-1
 		camera_follow=false
 		cancel_gesture()
 		center_camera()
@@ -454,7 +468,7 @@ func cancel_gesture() -> void:
 		aim_overlay.set_points(drag_points)
 		aim_overlay.set_prediction(PackedVector2Array())
 func near_ball(point: Vector2) -> bool:
-	return sim.phase=="decision" and not completed and sim.owner>=0 and not camera.is_position_behind(sim.ball) and camera.unproject_position(sim.ball).distance_to(point)<58.0
+	return sim.phase=="decision" and receive_age>=RECEIVE_SETTLE and not completed and sim.owner>=0 and not camera.is_position_behind(sim.ball) and camera.unproject_position(sim.ball).distance_to(point)<58.0
 func start_drag(point: Vector2, forced: String="") -> void:
 	if paused: return
 	drag_kind=forced if forced!="" else ("aim" if near_ball(point) else "orbit")
