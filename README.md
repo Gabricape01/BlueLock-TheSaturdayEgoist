@@ -1,7 +1,19 @@
 # BLUE LOCK — The Saturday Egoist
-## V5.1 — Godot migration / football prototype
+## V5.6 — Character overhaul
 
-Progetto sorgente Godot 4.3+ (GDScript, renderer Compatibility). Il gioco HTML 5.0 resta il riferimento narrativo e non è sovrascritto. Questa consegna è un prototipo isolato di allenamento: non contiene ancora gli episodi della campagna, i salvataggi del browser, XP o abilità speciali.
+I modelli pesati V5.6 vengono generati prima dell'importazione. Per provarli senza Python, scaricare l'artefatto CI `BlueLock-V5.6-Godot-Project` ed estrarre anche lo ZIP interno, poi importare `project.godot`. Lo ZIP del branch contiene ancora i GLB V5.1 di partenza: per ottenere quelli V5.6 eseguire dalla cartella del progetto:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install numpy==2.2.6 scipy==1.15.3 trimesh==4.6.13
+.\.venv\Scripts\python.exe tools/generate_characters.py
+```
+
+Aprire `gameplay/CharacterShowcase.tscn` e premere F6 per ispezionare i sette personaggi, cambiare animazione, ruotare e zoomare. F5 avvia il gioco. I modelli sono procedurali con skin a 15 ossa e sei clip ereditate; il rig è predisposto per il rifacimento delle animazioni. Non sono ancora asset artistici definitivi, né dispongono di rig facciale.
+
+## Documentazione del prototipo V5.1
+
+Progetto sorgente Godot 4.6 (GDScript, renderer Compatibility). Il gioco HTML 5.0 resta il riferimento narrativo e non è sovrascritto. Questa consegna è un prototipo isolato di allenamento: non contiene ancora gli episodi della campagna, i salvataggi del browser, XP o abilità speciali.
 
 ### Avvio su PC
 1. Estrai lo ZIP. Installa Godot 4 (edizione standard, non .NET) da https://godotengine.org/download/windows/.
