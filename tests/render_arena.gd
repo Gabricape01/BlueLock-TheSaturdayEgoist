@@ -64,6 +64,24 @@ func capture() -> void:
 	if not await capture_replay(game):
 		quit(1)
 		return
+	game.open_editor()
+	await process_frame
+	await save_frame("11_ScenarioEditor")
+	var data: Dictionary=game.editor.get_data()
+	data.name="Triangolazione custom"
+	data.description="Costruisci l'azione: due passaggi e gol."
+	data.positions=[[-4,9],[6,1],[-7,-9],[0,-8],[11,-12],[-12,-15],[0,-21]]
+	data.passes=2
+	data.goal=true
+	data.receiver=-1
+	data.holder=1
+	game.editor.set_data(data)
+	await process_frame
+	await save_frame("12_CustomLayout")
+	game.play_custom(data)
+	game.camera.update_view(true)
+	game.update_offscreen()
+	await save_frame("13_CustomPlaytest")
 	camera.focus=original_focus
 	quit(0)
 
