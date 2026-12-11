@@ -33,6 +33,18 @@ func capture() -> void:
 	camera.update_view(true)
 	game.arena.adjust_walls(camera.position)
 	await save_frame("03_Tactical")
+	# Controlled visual demonstration of the goal effect (not a played goal).
+	camera.focus=Vector3(0,0.9,-22)
+	camera.yaw=0.15
+	camera.pitch=0.12
+	camera.distance=9.0
+	camera.target_fov=65.0
+	camera.update_view(true)
+	game.arena.adjust_walls(camera.position)
+	game.arena.update_display("goal",2)
+	game.arena.goal_impact(Vector3(0.6,1.1,-22))
+	game.arena.tick_visuals(0.13)
+	await save_frame("04_GoalEffect")
 	camera.focus=original_focus
 	quit(0)
 
