@@ -77,7 +77,7 @@ jobs:
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/smoke.log; then exit 1; fi
       - name: Render character portraits in Godot
         run: |
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --rendering-method gl_compatibility --script tests/render_portraits.gd 2>&1 | tee ci-logs/portraits.log
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_portraits.gd 2>&1 | tee ci-logs/portraits.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/portraits.log; then exit 1; fi
           test "$(find ci-portraits -name '*.png' | wc -l)" -eq 21
       - uses: actions/upload-artifact@v4
