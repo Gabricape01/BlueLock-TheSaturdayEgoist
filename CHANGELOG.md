@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.5.1 (CI pending)
+- Detect first ball contact against moving players continuously, including ball height, and resolve contacts chronologically. Deflections start at the actual contact point.
+- Smooth the visual first touch over 180 ms, pause aiming during that transition, ease actor turns and update animation speed continuously.
+- Add 51 contact geometry checks; rerun the full scenario search. V5.5 baseline CI run 38 passed, including 48/48 scenario configurations and both debug exports.
+
 ## 5.5 (gesture physics, CI pending)
 - Fit a single signed arc from the drawn gesture and use inverse fixed-step simulation to aim towards the endpoint. No in-flight steering or endpoint snapping.
 - Show a single blue physically realizable path instead of separate raw and yellow preview paths. Extreme or contradictory gestures are approximated, not reproduced literally.
