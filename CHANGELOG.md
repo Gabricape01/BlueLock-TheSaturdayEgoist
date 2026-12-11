@@ -1,0 +1,11 @@
+# Changelog
+
+## 5.1.1 (in development)
+- Added Godot 4.6 CI workflow: GLB validation, project import, football regression, main-scene smoke check and debug exports.
+- Added ignore rules for generated builds, signing keys and logs.
+- Added trace diagnostics for short-pass reception and replay state comparison. First CI baseline: 52/54 football assertions passed; short-pass reception and the original replay assertion failed. Final results pending.
+- Added development instructions and roadmap.
+
+## 5.1
+- Initial Godot football training prototype with 12 scenarios, 4 difficulty levels, 7 procedural characters and 42 animation clips.
+- Android export configured locally by the project owner. Campaign and final visual quality remain outside this prototype.
