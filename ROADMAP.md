@@ -15,6 +15,7 @@ The game is a private offline Android gift for Grise. Finish the football vertic
 | 5.5.1 | Reception polish | Continuous contact, visual first touch, smooth turning, regression and playability checks |
 | 5.5.2 | Unified gesture | Raw drawn line; automatic distance-based kick and fitted curvature; no kick selectors |
 | 5.5.3 | Advanced gameplay | Direct reception strikes, goalkeeper catches and live parries, compact aiming guide, endpoint-aware curve fit; CI and visual review pending |
+| 5.5.4 | Control and spin | Fast friendly receptions, stronger fitted arcs, regression and device review |
 | 5.6 | Character quality | Anime-inspired recognizable characters and Grise, mobile-friendly skinning |
 | 5.7 | Football animations | Smooth transitions, accurate foot contact, receiving and shooting |
 | 5.8 | Presentation | Arena, lighting, HUD, audio and effects tuned for mobile |
