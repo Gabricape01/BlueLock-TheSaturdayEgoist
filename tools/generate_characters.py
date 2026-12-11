@@ -86,7 +86,7 @@ for name,(hair,highlight,skin,iris,number,scale) in PROFILES.items():
  s=s.replace("# Arms and legs.",extras+"\n# Arms and legs.")
  # Remove the old #11 strips; Godot renders each individual shirt number.
  start=s.index('for x in [-.025,.018]:'); end=s.index("patch(spine,'Chest badge'",start);s=s[:start]+s[end:]
- s=s.replace('# serialize glb',DETAILS+EXTRA_CLIPS+f"\nfrom skin_character import skin_character\nskins=skin_character(globals())\nnodes[root]['scale']=[{scale},{scale},{scale}]\n# serialize glb")
+ s=s.replace('# serialize glb',DETAILS+EXTRA_CLIPS+f"\nfrom skin_character import skin_character\nfrom character_art import apply_art\napply_art(globals(),{name!r},{face_width})\nskins=skin_character(globals())\nnodes[root]['scale']=[{scale},{scale},{scale}]\n# serialize glb")
  s=s.replace("'animations':animations}","'animations':animations,'skins':skins}")
  s=s.replace("(D/'Isagi_Prototype.glb').write_bytes(data)",f"(Path({str(OUT)!r})/'{name}.glb').write_bytes(data)")
  exec(compile(s,'character_base.py','exec'),{'__file__':str(Path(__file__)), '__name__':'asset_generator'})
