@@ -250,7 +250,7 @@ func choose_chaser(first: int, last: int, samples: Array[Dictionary]) -> int:
 	for i in range(first,last):
 		if i == kicker and (elapsed < 0.48 or (not ball_deflected and velocity.length()>0.8)): continue
 		var p: Dictionary = players[i]
-		var score := 100.0 + p.pos.distance_to(Vector3(ball.x,0,ball.z))
+		var score: float = 100.0 + p.pos.distance_to(Vector3(ball.x,0,ball.z))
 		for sample in samples:
 			var point: Vector3 = sample.pos
 			if point.y > 1.35: continue
