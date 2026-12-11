@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.7.1 (arena polish)
+- Add procedural metallic seams/rivets, structural braces, richer turf and lighting pools, animated screens and 2x MSAA.
+- Goal-state driven cosmetic net ripple and display status; reset effects on rewind and scenario reset. Physics unchanged.
+- Six additional arena tests and four actual Godot screenshots, including a controlled goal-effect demonstration. Device performance pending.
+
 ## 5.7 (arena base)
 - Procedural turf, batched markings and sloped goal nets, modular indoor walls, LED strips, access doors, signs and camera-aware roof.
 - Rebalance field lighting with cool fill, keep deterministic football and provisional facial character models unchanged.
