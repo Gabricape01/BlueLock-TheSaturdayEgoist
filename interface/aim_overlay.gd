@@ -1,19 +1,20 @@
 extends Control
 var points := PackedVector2Array()
-var prediction := PackedVector2Array()
+var sector := PackedVector2Array()
 
 func set_points(value: PackedVector2Array) -> void:
 	points = value
 	queue_redraw()
 
-func set_prediction(value: PackedVector2Array) -> void:
-	prediction = value
+func set_sector(value: PackedVector2Array) -> void:
+	sector = value
 	queue_redraw()
 
 func _draw() -> void:
-	# A single blue line: the realizable interpretation of the gesture.
-	var line := prediction if prediction.size()>1 else points
-	if line.size()>1:
-		draw_polyline(line,Color(0.03,0.12,0.2,0.8),7.0,true)
-		draw_polyline(line,Color(0.60,0.96,1.0),3.0,true)
-		draw_circle(line[-1],5.0,Color(0.85,0.98,1.0))
+	if sector.size()>1:
+		draw_polyline(sector,Color(0.55,0.82,1.0,0.28),2.0,true)
+	# Always draw the actual input, never a predicted replacement.
+	if points.size()>1:
+		draw_polyline(points,Color(0.03,0.12,0.2,0.8),7.0,true)
+		draw_polyline(points,Color(0.60,0.96,1.0),3.0,true)
+		draw_circle(points[-1],5.0,Color(0.85,0.98,1.0))
