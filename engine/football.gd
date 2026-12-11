@@ -35,12 +35,15 @@ var last_receiver := -1
 var stopped_time := 0.0
 var contact_cooldown := {}
 var ball_deflected := false
+var support_anchor: Array[Vector3] = []
 
 func reset(positions: Array, holder: int, level: int) -> void:
 	players.clear()
 	for i in range(7):
 		var p: Array = PROFILES[i]
 		players.append({"name":p[0], "pos": Vector3(positions[i][0],0,positions[i][1]), "vel":Vector3.ZERO, "speed":p[1], "accel":p[2], "react":p[3], "control":p[4], "team":0 if i < 3 else 1, "face":Vector3.FORWARD if i < 3 else Vector3.BACK})
+	support_anchor.clear()
+	for p in players: support_anchor.append(p.pos)
 	owner = holder
 	kicker = -1
 	difficulty = clampi(level,0,3)
@@ -110,6 +113,8 @@ func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 
 	target = destination
 	kick_type = kind
 	kicker = owner
+	support_anchor.clear()
+	for p in players: support_anchor.append(p.pos)
 	last_receiver = -1
 	var plan := launch_plan(destination,kind,bend,power)
 	players[kicker].face = plan.face
@@ -237,6 +242,65 @@ func intercept_point(i: int, samples: Array[Dictionary]) -> Vector3:
 		if gap <= 0.48: return flat
 	return best
 
+# Roles are recomputed from reachable ball samples, not the user's drawn endpoint.
+# Only one primary challenger per outfield team; nearby players may still make contact.
+func choose_chaser(first: int, last: int, samples: Array[Dictionary]) -> int:
+	var best := -1
+	var best_score := INF
+	for i in range(first,last):
+		if i == kicker and (elapsed < 0.48 or (not ball_deflected and velocity.length()>0.8)): continue
+		var p: Dictionary = players[i]
+		var score := 100.0 + p.pos.distance_to(Vector3(ball.x,0,ball.z))
+		for sample in samples:
+			var point: Vector3 = sample.pos
+			if point.y > 1.35: continue
+			var delta: Vector3 = Vector3(point.x,0,point.z)-p.pos
+			var gap := delta.length()-reach_distance(i,sample.time,delta.normalized())
+			var cost: float = sample.time + maxf(0.0,gap)/speed_limit(i)*2.0
+			if cost < score: score=cost
+		# Rin anticipates, Barou presses nearby loose balls, Nagi favors aerial reception.
+		if i==3: score-=0.08
+		if i==4 and p.pos.distance_to(ball)<5.0: score-=0.12
+		if i==5 and ball.y>0.6: score-=0.10
+		if i==1: score-=0.05
+		if score<best_score:
+			best_score=score
+			best=i
+	return best
+
+func tactical_destination(i: int, ally_chaser: int, rival_chaser: int, samples: Array[Dictionary]) -> Vector3:
+	var p: Dictionary = players[i]
+	var ground := Vector3(ball.x,0,ball.z)
+	if i==6:
+		var keeper_target := intercept_point(i,samples)
+		return Vector3(clampf(keeper_target.x,-GOAL_HALF-0.65,GOAL_HALF+0.65),0,clampf(keeper_target.z,-21.5,-17.5))
+	if i==ally_chaser or i==rival_chaser:
+		return intercept_point(i,samples)
+	var anchor: Vector3 = support_anchor[i]
+	var dest := anchor
+	if i<3:
+		var side := -1.0 if anchor.x<0.0 else 1.0
+		if i==1:
+			# Isagi checks into a diagonal passing lane.
+			dest=Vector3(ground.x+side*4.5,0,ground.z-3.0)
+		elif i==2:
+			# Bachira holds width before a deterministic curved run.
+			dest=Vector3(ground.x+side*(6.0+sin(elapsed*2.0)),0,ground.z-2.0-elapsed)
+		else:
+			# Grise advances toward a finishing lane rather than chasing his own pass.
+			dest=Vector3(ground.x+side*3.0,0,ground.z-5.0)
+		dest=anchor.lerp(dest,0.65)
+	else:
+		# Assign distinct cover targets; preserve goal-side positioning.
+		var marked := (i-3+1)%3
+		if marked==ally_chaser: marked=(marked+1)%3
+		var mark: Vector3 = players[marked].pos
+		dest=mark.lerp(Vector3(0,0,-HALF_LENGTH),0.18)
+		if i==4: dest=dest.lerp(ground,0.25)
+		if i==5: dest=dest.lerp(anchor,0.35)
+		dest=anchor.lerp(dest,0.65)
+	return Vector3(clampf(dest.x,-HALF_WIDTH+0.25,HALF_WIDTH-0.25),0,clampf(dest.z,-HALF_LENGTH+0.25,HALF_LENGTH-0.25))
+
 func finish(result: String, text: String) -> void:
 	phase = result
 	reason = text
@@ -266,13 +330,15 @@ func tick(dt: float = STEP) -> void:
 	# The kicker supports the play rather than chasing their own active pass.
 	# A deflection or a nearly stopped loose ball permits recovery.
 	var future := predict()
+	var ally_chaser := choose_chaser(0,3,future)
+	var rival_chaser := choose_chaser(3,6,future)
 	for i in range(players.size()):
 		var p := players[i]
-		var dest := intercept_point(i,future)
+		var dest := tactical_destination(i,ally_chaser,rival_chaser,future)
 		if i == 6:
 			dest.x = clampf(dest.x,-GOAL_HALF-0.65,GOAL_HALF+0.65)
 			dest.z = clampf(dest.z,-21.5,-17.5)
-		if i == kicker and (elapsed < 0.48 or (not ball_deflected and velocity.length() > 0.8)): dest = p.pos
+		if i == kicker and elapsed < 0.48: dest = p.pos
 		if elapsed < reaction(i): dest = p.pos
 		var delta: Vector3 = dest-p.pos
 		var desired := delta.normalized()*minf(speed_limit(i),delta.length()*7.0)
@@ -324,6 +390,7 @@ func tick(dt: float = STEP) -> void:
 		# Relative ball speed limits clean control. Keeper can stop stronger shots.
 		var relative: Vector3 = velocity-p.vel
 		var limit: float = (32.0 if i == 6 else 10.0+9.0*p.control)
+		if i==5 and lerpf(old.y,ball.y,t)>0.45: limit+=2.0
 		hits.append({"i":i,"t":t,"dist":(a+b*t).length(),"clean":relative.length() <= limit})
 	if not hits.is_empty():
 		hits.sort_custom(func(a,b): return a.t+a.dist*0.1 < b.t+b.dist*0.1)
