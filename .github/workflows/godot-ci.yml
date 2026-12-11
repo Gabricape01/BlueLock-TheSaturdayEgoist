@@ -65,6 +65,11 @@ jobs:
           timeout 45s godot --headless --path . --script tests/test_arena.gd 2>&1 | tee ci-logs/arena.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/arena.log; then exit 1; fi
           test "$(grep -c '^PASS ' ci-logs/arena.log)" -eq 20
+      - name: Replay isolation and integration tests
+        run: |
+          timeout 60s godot --headless --path . --script tests/test_replay.gd 2>&1 | tee ci-logs/replay.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/replay.log; then exit 1; fi
+          test "$(grep -c '^PASS ' ci-logs/replay.log)" -eq 18
       - name: Football regression tests
         run: |
           godot --headless --path . --script tests/test_football.gd 2>&1 | tee ci-logs/football.log
@@ -91,25 +96,25 @@ jobs:
           path: ci-portraits/
           if-no-files-found: error
           retention-days: 7
-      - name: Render actual V5.8 gameplay views
+      - name: Render actual V5.8.1 gameplay views
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_arena.gd 2>&1 | tee ci-logs/arena-render.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/arena-render.log; then exit 1; fi
-          test "$(find ci-arena -name '*.png' | wc -l)" -eq 7
+          test "$(find ci-arena -name '*.png' | wc -l)" -eq 10
       - uses: actions/upload-artifact@v4
         with:
-          name: V5.8-Actual-Gameplay-Screenshots
+          name: V5.8.1-Actual-Gameplay-Screenshots
           path: ci-arena/
           if-no-files-found: error
           retention-days: 7
       - name: Package complete Godot project including regenerated models
         run: |
           mkdir -p ci-build/source
-          git ls-files | zip -q ci-build/source/BlueLock-V5.8-Cinematic-Godot.zip -@
+          git ls-files | zip -q ci-build/source/BlueLock-V5.8.1-Replay-Godot.zip -@
       - uses: actions/upload-artifact@v4
         with:
-          name: BlueLock-V5.8-Cinematic-Godot-Project
-          path: ci-build/source/BlueLock-V5.8-Cinematic-Godot.zip
+          name: BlueLock-V5.8.1-Replay-Godot-Project
+          path: ci-build/source/BlueLock-V5.8.1-Replay-Godot.zip
           retention-days: 7
           if-no-files-found: error
       - name: Install matching export templates
