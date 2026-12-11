@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.4.1 (CI pending)
+- Update chase assignments at 0.20 s intervals with incumbent hysteresis; retain unique goal-side cover assignments with a continuity preference.
+- Add bounded separation steering using a shared position snapshot, without teleportation or guaranteed reception.
+- Add 144 regression assertions and a bounded winning-sequence search for 12 scenarios at 4 difficulty levels. Unresolved search cases are reported, not treated as proof of impossibility.
+- Device playtesting and subjective quality assessment remain outstanding.
+
+## 5.4
+- Introduce differentiated character roles, primary chasers and off-ball runs; 144 tactical tests added. CI run 28 succeeded including both debug exports.
+
 ## 5.3 (partial, CI pending)
 - Reject unsupported kick types and non-finite gesture inputs before mutating state.
 - Clear transient launch and timing state on reset and rewind.
