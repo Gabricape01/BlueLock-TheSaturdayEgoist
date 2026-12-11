@@ -1,7 +1,7 @@
 # BLUE LOCK — The Saturday Egoist
 
 ## V5.7 — Arena base
-Arena indoor a moduli, erba procedurale, porte con rete a maglie, pannelli e copertura adattiva alla camera. Il motore e i personaggi provvisori V5.6.1 restano invariati. Usare l'artefatto CI `BlueLock-V5.7-Arena-Godot-Project` per il progetto con GLB rigenerati. Le immagini `V5.7-Actual-Gameplay-Screenshots` sono catture reali della scena Training.
+Arena indoor a moduli, erba procedurale, porte con rete a maglie, pannelli e copertura adattiva alla camera. Il motore e i personaggi provvisori V5.6.1 restano invariati. Usare l'artefatto CI `BlueLock-V5.7.1-Arena-Godot-Project` per il progetto con GLB rigenerati. Le immagini `V5.7.1-Actual-Gameplay-Screenshots` sono catture reali della scena Training.
 ## V5.6.1 — Character art
 
 I modelli pesati V5.6.1 vengono generati prima dell'importazione. Per provarli senza Python, scaricare l'artefatto CI `BlueLock-V5.6.1-Facial-Godot-Project` ed estrarre anche lo ZIP interno, poi importare `project.godot`. Lo ZIP del branch contiene ancora i GLB V5.1 di partenza: per ottenere quelli V5.6.1 eseguire dalla cartella del progetto:
