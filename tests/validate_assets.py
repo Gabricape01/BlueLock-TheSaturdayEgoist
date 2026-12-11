@@ -26,6 +26,13 @@ for p in sorted((root/'assets').glob('*.glb')):
     def rows(idx,fmt):
         a=doc['accessors'][idx]; v=doc['bufferViews'][a['bufferView']]
         return struct.iter_unpack(fmt,data[bin_offset+v['byteOffset']:bin_offset+v['byteOffset']+v['byteLength']])
+    names={n['name'] for n in doc['nodes']}
+    assert 'Sculpted scalp cap' in names
+    if p.stem=='BLMan':
+        assert {'Face plate','Visor','Visor luminous eye'}<=names
+    else:
+        assert {'Eyeliner','Sclera','Iris','Brow','Mouth line'}<=names
+        assert sum(n.startswith('Authored hair lock') for n in names)>=5
     mixed=0
     vertices=0
     for primitive in doc['meshes'][0]['primitives']:
