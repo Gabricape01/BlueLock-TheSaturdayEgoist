@@ -366,7 +366,7 @@ func build_ui() -> void:
 	next_button=button("Avanti →",next_scenario)
 	actions.add_child(next_button)
 	info=Label.new()
-	info.text="Trascina dal pallone per giocare · dal campo per ruotare · due dita: zoom/sposta"
+	info.text="Disegna una curva unica dal pallone · la linea blu mostra il calcio possibile · due dita: zoom/sposta"
 	info.add_theme_font_size_override("font_size",15)
 	info.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	root.add_child(info)
@@ -483,7 +483,9 @@ func aim_plan(point: Vector2) -> Dictionary:
 		return {}
 	var destination = screen_target(point)
 	if destination is Vector3:
-		if kind!="shot":
+		if kind=="shot":
+			destination.y=clampf(destination.y,Football.RADIUS,5.0)
+		else:
 			destination.x=clampf(destination.x,-Football.HALF_WIDTH-2,Football.HALF_WIDTH+2)
 			destination.z=clampf(destination.z,-Football.HALF_LENGTH-2,Football.HALF_LENGTH+2)
 			destination.y=Football.RADIUS
@@ -516,6 +518,7 @@ func update_preview(point: Vector2) -> void:
 
 func end_drag(point: Vector2) -> void:
 	if drag_kind=="aim" and drag_points.size()>1 and drag_points[0].distance_to(point)>20.0:
+		if drag_points[-1].distance_to(point)>0.1: drag_points.append(point)
 		var plan := aim_plan(point)
 		if not plan.is_empty():
 			if sim.kick(plan.destination,kind,plan.bend,power_slider.value):
