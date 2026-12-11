@@ -45,6 +45,11 @@ jobs:
           godot --version | tee ci-logs/version.log
           godot --headless --path . --editor --import 2>&1 | tee ci-logs/import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/import.log; then exit 1; fi
+      - name: Camera regression tests
+        run: |
+          godot --headless --path . --script tests/test_camera.gd 2>&1 | tee ci-logs/camera.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/camera.log; then exit 1; fi
+          test "$(grep -c '^PASS ' ci-logs/camera.log)" -eq 11
       - name: Football regression tests
         run: |
           godot --headless --path . --script tests/test_football.gd 2>&1 | tee ci-logs/football.log
