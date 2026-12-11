@@ -62,17 +62,24 @@ func _ready() -> void:
 	var env := WorldEnvironment.new()
 	env.environment=Environment.new()
 	env.environment.background_mode=Environment.BG_COLOR
-	env.environment.background_color=Color("0e1c2a")
+	env.environment.background_color=Color("111b28")
 	env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color=Color("d4e6f8")
-	env.environment.ambient_light_energy=0.85
+	env.environment.ambient_light_color=Color("d6e7ff")
+	env.environment.ambient_light_energy=0.66
 	add_child(env)
 	var light := DirectionalLight3D.new()
-	light.rotation_degrees=Vector3(-60,-32,0)
-	light.light_energy=1.25
+	light.rotation_degrees=Vector3(-66,-28,0)
+	light.light_energy=1.12
 	light.shadow_enabled=true
 	light.directional_shadow_max_distance=60.0
 	add_child(light)
+	# Cool opposing fill makes silhouettes readable without mobile-costly spotlights.
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees=Vector3(-35,145,0)
+	fill.light_color=Color("9fcaff")
+	fill.light_energy=0.38
+	fill.shadow_enabled=false
+	add_child(fill)
 	arena=Arena.new()
 	add_child(arena)
 	for i in range(MODELS.size()):
