@@ -45,7 +45,7 @@ func sample() -> Dictionary:
 	var index := clampf(cursor/STEP,0.0,float(frames.size()-1))
 	var a: Dictionary = frames[int(floor(index))]
 	var b: Dictionary = frames[mini(int(floor(index))+1,frames.size()-1)]
-	var t := index-floor(index)
+	var t: float = index-floorf(index)
 	var result := a.duplicate(true)
 	result.ball=a.ball.interpolate_with(b.ball,t)
 	for i in range(a.actors.size()):
