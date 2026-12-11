@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.5.2 (unified gesture, CI pending)
+- Remove kick type and power selectors from the HUD. Display only the original drawn stroke and a directional range outline.
+- Fit the signed bend by minimizing screen-space distance between the stroke and simulated free flight on release. Power and loft depend on distance; goal target elevation is derived from the gesture endpoint.
+- Initial range: 38 m, 110 degrees either side of holder facing. Extreme or contradictory strokes remain approximations; no in-flight steering.
+- Add 21 automatic-kick checks and run scenario search using only the unified kick. V5.5.1 CI run 42 passed with 48/48 configurations.
+
 ## 5.5.1 (CI pending)
 - Detect first ball contact against moving players continuously, including ball height, and resolve contacts chronologically. Deflections start at the actual contact point.
 - Smooth the visual first touch over 180 ms, pause aiming during that transition, ease actor turns and update animation speed continuously.
