@@ -6,6 +6,8 @@ const GOAL_HALF := 3.66
 const GOAL_HEIGHT := 2.44
 const RADIUS := 0.11
 const STEP := 1.0 / 60.0
+const GESTURE_RANGE := 38.0
+const GESTURE_HALF_ANGLE := 110.0
 const PROFILES := [
 	["Grise", 7.3, 10.0, 0.19, 0.90], ["Isagi", 7.1, 10.0, 0.13, 0.91],
 	["Bachira", 7.8, 11.0, 0.18, 0.97], ["Rin", 7.6, 10.5, 0.14, 0.94],
@@ -114,16 +116,26 @@ func rewind() -> bool:
 	marks.clear()
 	return true
 
+# A wide directional sector centred on the holder's facing, in world metres.
+func gesture_allowed(destination: Vector3) -> bool:
+	if owner<0 or not destination.is_finite(): return false
+	var delta := Vector3(destination.x-ball.x,0,destination.z-ball.z)
+	var facing: Vector3 = players[owner].face
+	return delta.length()>=0.7 and delta.length()<=GESTURE_RANGE and facing.dot(delta.normalized())>=cos(deg_to_rad(GESTURE_HALF_ANGLE))
+
+func automatic_goal(destination: Vector3) -> bool:
+	return absf(destination.z+HALF_LENGTH)<0.05
+
 func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 1.0) -> bool:
-	if phase != "decision" or owner < 0 or kind not in ["pass", "lob", "shot"] or not destination.is_finite() or not is_finite(bend) or not is_finite(power):
+	if phase != "decision" or owner < 0 or kind not in ["pass", "lob", "shot", "auto"] or not destination.is_finite() or not is_finite(bend) or not is_finite(power):
 		return false
 	var delta := destination - ball
 	var flat := Vector3(delta.x,0,delta.z)
-	if flat.length() < 0.7:
+	if flat.length() < 0.7 or (kind=="auto" and not gesture_allowed(destination)):
 		return false
 	history.append(snapshot())
 	target = destination
-	kick_type = kind
+	kick_type = ("shot" if automatic_goal(destination) else "pass") if kind=="auto" else kind
 	kicker = owner
 	support_anchor.clear()
 	for p in players: support_anchor.append(p.pos)
@@ -157,17 +169,26 @@ func launch_plan(destination: Vector3, kind: String, bend: float, power: float) 
 	var speed := sqrt(2.0 * 2.9 * distance + 5.5 * 5.5)
 	if kind == "shot": speed = clampf(distance * 1.45 + 9.0, 15.0, 31.0)
 	if kind == "lob": speed = clampf(distance * 0.8 + 4.0, 7.0, 17.0)
+	var auto_goal := kind=="auto" and automatic_goal(destination)
+	if kind=="auto":
+		# Smooth transition from short ground balls to powerful long deliveries.
+		var strength := smoothstep(7.0,28.0,distance)
+		speed=lerpf(speed,clampf(distance*0.85+10.0,12.0,32.0),strength)
+		if auto_goal: speed=maxf(speed,clampf(distance*1.1+10.0,12.0,32.0))
 	speed *= clampf(power,0.7,1.3)
 	var time := distance / speed
 	var up := 0.0
 	if kind == "lob": up = 0.5 * 9.81 * time + 0.12
 	if kind == "shot": up = (destination.y - origin.y) / maxf(time,0.1) + 0.5 * 9.81 * time
+	if kind=="auto":
+		if auto_goal: up=(destination.y-origin.y)/maxf(time,0.1)+0.5*9.81*time
+		else: up=smoothstep(9.0,27.0,distance)*0.5*9.81*time
 	# Bend denotes the side of the drawn arc, not the side of acceleration.
 	# Launch outwards, then curve back towards the chosen endpoint.
-	var initial_spin := -clampf(bend,-1.0,1.0) * (12.0 if kind == "shot" else 5.0)
+	var initial_spin := -clampf(bend,-1.0,1.0) * (lerpf(5.0,12.0,smoothstep(6.0,24.0,distance)) if kind=="auto" else (12.0 if kind=="shot" else 5.0))
 	var initial_velocity := flat.normalized() * speed + Vector3.UP * up
-	if kind=="shot" or absf(bend)>0.001:
-		var normal := Vector3.FORWARD if kind=="shot" and destination.z<origin.z else flat.normalized()
+	if kind=="shot" or auto_goal or absf(bend)>0.001:
+		var normal := Vector3.FORWARD if (kind=="shot" or auto_goal) and destination.z<origin.z else flat.normalized()
 		var lateral := Vector3(-normal.z,0,normal.x)
 		var heading := flat.normalized()
 		# Solve the launch parameters using the actual integrator, not a scripted path.
@@ -179,9 +200,9 @@ func launch_plan(destination: Vector3, kind: String, bend: float, power: float) 
 			if not crossing.reached: break
 			var error: Vector3 = destination-crossing.pos
 			var side_error := error.dot(lateral)
-			if absf(side_error)<0.035 and (kind!="shot" or absf(error.y)<0.035): break
+			if absf(side_error)<0.035 and (not (kind=="shot" or auto_goal) or absf(error.y)<0.035): break
 			heading=(heading+lateral*clampf(side_error/maxf(distance,0.7),-0.18,0.18)).normalized()
-			if kind=="shot":
+			if kind=="shot" or auto_goal:
 				up=clampf(up+clampf(error.y/maxf(float(crossing.time),0.05),-4.0,4.0),-8.0,18.0)
 		origin = players[owner].pos + heading*0.42 + Vector3.UP*RADIUS
 		initial_velocity=heading*speed+Vector3.UP*up
@@ -209,7 +230,7 @@ func aim_crossing(origin: Vector3, initial_velocity: Vector3, initial_spin: floa
 
 func preview_path(destination: Vector3, kind: String, bend: float, power: float) -> PackedVector3Array:
 	var points := PackedVector3Array()
-	if phase != "decision" or owner < 0 or kind not in ["pass","lob","shot"] or not destination.is_finite() or not is_finite(bend) or not is_finite(power) or Vector2(destination.x-ball.x,destination.z-ball.z).length() < 0.7:
+	if phase != "decision" or owner < 0 or kind not in ["pass","lob","shot","auto"] or not destination.is_finite() or not is_finite(bend) or not is_finite(power) or Vector2(destination.x-ball.x,destination.z-ball.z).length() < 0.7:
 		return points
 	var plan := launch_plan(destination,kind,bend,power)
 	var p: Vector3 = plan.origin
