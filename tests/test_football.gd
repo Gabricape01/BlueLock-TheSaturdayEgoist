@@ -132,4 +132,21 @@ func _initialize() -> void:
 				same=same and targets[i].is_equal_approx(sim.tactical_destination(i,a_id,r_id,samples))
 			sim.target=original
 			require(same,"AI does not read drawn endpoint %d/%d"%[d,scenario_index])
+	# Verify unique marking and separation as independent invariants.
+	for d in range(4):
+		for scenario_index in range(Scenarios.DATA.size()):
+			sim.reset(Scenarios.DATA[scenario_index][2],0,d)
+			var assignment: Dictionary = sim.assign_marks(1,3)
+			require(assignment.size()==2 and assignment.has(4) and assignment.has(5) and assignment[4]!=assignment[5] and assignment[4]!=1 and assignment[5]!=1,"unique cover %d/%d"%[d,scenario_index])
+			var crowded: Array[Vector3] = [Vector3.ZERO,Vector3.ZERO,Vector3(10,0,10),Vector3(-10,0,10),Vector3(10,0,-10),Vector3(-10,0,-10),Vector3(0,0,-21)]
+			var v0: Vector3 = sim.separated_velocity(0,Vector3.ZERO,crowded)
+			var v1: Vector3 = sim.separated_velocity(1,Vector3.ZERO,crowded)
+			require(v0.x>0.0 and v1.x<0.0 and v0.is_equal_approx(-v1) and v0.length()<=sim.speed_limit(0) and v1.length()<=sim.speed_limit(1),"bounded symmetric separation %d/%d"%[d,scenario_index])
+			var destination := Vector3(3,0,-16)
+			var first_result := run_action(sim,destination)
+			var first_state: Dictionary = sim.snapshot()
+			var first_roles := [sim.active_ally,sim.active_rival,sim.marks.duplicate()]
+			var restored: bool = sim.rewind()
+			var second_result := run_action(sim,destination)
+			require(restored and first_result==second_result and sim.snapshot()==first_state and first_roles==[sim.active_ally,sim.active_rival,sim.marks],"tactical deterministic replay %d/%d"%[d,scenario_index])
 	quit(failures)
