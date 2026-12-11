@@ -1,7 +1,7 @@
 # BLUE LOCK — The Saturday Egoist
 
 ## V5.7 — Arena base
-Arena indoor a moduli, erba procedurale, porte con rete a maglie, pannelli e copertura adattiva alla camera. Il motore e i personaggi provvisori V5.6.1 restano invariati. Usare l'artefatto CI `BlueLock-V5.8.1-Replay-Godot-Project` per il progetto con GLB rigenerati. Le immagini `V5.8.1-Actual-Gameplay-Screenshots` sono catture reali della scena Training.
+Arena indoor a moduli, erba procedurale, porte con rete a maglie, pannelli e copertura adattiva alla camera. Il motore e i personaggi provvisori V5.6.1 restano invariati. Usare l'artefatto CI `BlueLock-V5.9-Editor-Godot-Project` per il progetto con GLB rigenerati. Le immagini `V5.9-Actual-Gameplay-Screenshots` sono catture reali della scena Training.
 ## V5.6.1 — Character art
 
 I modelli pesati V5.6.1 vengono generati prima dell'importazione. Per provarli senza Python, scaricare l'artefatto CI `BlueLock-V5.6.1-Facial-Godot-Project` ed estrarre anche lo ZIP interno, poi importare `project.godot`. Lo ZIP del branch contiene ancora i GLB V5.1 di partenza: per ottenere quelli V5.6.1 eseguire dalla cartella del progetto:
@@ -62,3 +62,7 @@ Regia ON/OFF in gameplay: Hero automatically reframes passes, shots, curved shot
 
 ## V5.8.1 — Replay
 Replay dell'ultimo calcio a 60 campioni/s, massimo 12 s. Dopo un gol parte automaticamente se Regia ON. Il tasto Replay è disponibile a calcio concluso; velocità 0,25x/0,5x/1x, tre telecamere, ricomincia ed esci. Il replay non risimula il calcio e non altera fisica, obiettivi o salvataggi. Rewind e reset cancellano la registrazione. Il rallentatore riguarda il replay, non la simulazione live.
+
+
+## V5.9 — Scenario Lab
+Dal campo premi Editor. Trascina i sette giocatori, scegli possessore, destinatario, numero minimo di passaggi, gol e difficoltà. Carica un modello di partenza o un'azione salvata; Salva aggiorna la voce corrente, Salva copia ne crea una nuova. I dati sono locali (`user://custom_scenarios_v1.json`, massimo 100 azioni). Prova azione avvia il motore reale. Selezionare un livello originale dal menu ripristina gli scenari standard. Le azioni custom non modificano i record standard. La validazione controlla struttura, limiti e sovrapposizioni, non garantisce che una nuova azione sia vincibile. Il numero di giocatori è ancora fisso e le impostazioni IA usano i quattro livelli esistenti.
