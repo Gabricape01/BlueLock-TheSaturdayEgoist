@@ -54,7 +54,7 @@ jobs:
         run: |
           godot --headless --path . --script tests/test_football.gd 2>&1 | tee ci-logs/football.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/football.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/football.log)" -ge 404
+          test "$(grep -c '^PASS ' ci-logs/football.log)" -ge 548
       - name: Smoke test main scene
         run: |
           godot --headless --path . --quit-after 120 2>&1 | tee ci-logs/smoke.log
@@ -83,11 +83,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Configure Android SDK and debug signing
         run: |
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK missing}}"
-          sdkmanager --sdk_root="$sdk" "platform-tools" "build-tools;35.0.1" "platforms;android-35" "cmdline-tools;latest" "ndk;28.1.13356709" "cmake;3.10.2.4988404"
+          manager="$(find "$sdk/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)"
+          test -x "$manager"
+          "$manager" --sdk_root="$sdk" "platform-tools" "build-tools;35.0.1" "platforms;android-35" "ndk;28.1.13356709" "cmake;3.10.2.4988404"
           mkdir -p "$HOME/.config/godot" "$HOME/.android"
           if [ ! -f "$HOME/.android/debug.keystore" ]; then
             keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
