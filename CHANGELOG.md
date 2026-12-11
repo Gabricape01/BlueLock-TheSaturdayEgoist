@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.7 (arena base)
+- Procedural turf, batched markings and sloped goal nets, modular indoor walls, LED strips, access doors, signs and camera-aware roof.
+- Rebalance field lighting with cool fill, keep deterministic football and provisional facial character models unchanged.
+- Add 14 arena assertions and three actual gameplay captures. CI and mobile visual performance pending.
+
 ## 5.6.1 facial polish (CI pending)
 - Five blend shapes and visual-only automatic blink, focus, joy, effort and surprise linked to play state. Character Lab supports expression selection.
 - 49 additional runtime checks, exported morph target validation and a 21-frame real Godot portrait render suite. Gameplay untouched.
