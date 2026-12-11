@@ -9,6 +9,18 @@ const TOON = preload("res://engine/toon.gdshader")
 const OUTLINE = preload("res://engine/character_outline.gdshader")
 const Face = preload("res://engine/facial_controller.gd")
 var faces: Array[Face] = []
+const Tape = preload("res://engine/replay_tape.gd")
+var tape := Tape.new()
+var replay_button: Button
+var replay_ui: CanvasLayer
+var replay_caption: Label
+var replay_speed_button: Button
+var replay_angle_button: Button
+var replay_saved: Dictionary = {}
+var replay_camera: Dictionary = {}
+var auto_replay_age := -1.0
+const REPLAY_ANGLES := ["Hero","Laterale","Porta"]
+
 const NUMBERS := [9,11,8,10,13,7,1]
 var sim = Football.new()
 var camera: CameraRig
@@ -210,6 +222,9 @@ func play_clip(i: int, name: String, loop: bool, speed: float=1.0) -> void:
 	clips[i]=name
 
 func reset_scenario() -> void:
+	if tape.playing: stop_replay()
+	tape.clear()
+	auto_replay_age=-1.0
 	sim.reset(Scenarios.DATA[scenario][2],0,level)
 	for face in faces: face.reset()
 	arena.clear_effects()
@@ -234,6 +249,9 @@ func reset_scenario() -> void:
 	update_scene(0.0)
 
 func _physics_process(dt: float) -> void:
+	if tape.playing:
+		step_replay(dt)
+		return
 	if not paused and not completed: sim.tick(dt)
 	if not paused:
 		if not direct_gesture: receive_age+=dt
@@ -266,6 +284,18 @@ func _physics_process(dt: float) -> void:
 		last_owner=sim.owner
 	update_offscreen()
 	arena.adjust_walls(camera.position)
+	if not paused:
+		if tape.recording:
+			tape.append_frame(visual_frame())
+			if sim.phase not in ["windup","flight"]:
+				tape.recording=false
+				if sim.phase=="goal" and camera.cinematic_enabled: auto_replay_age=0.65
+				update_hud()
+		elif auto_replay_age>=0.0:
+			auto_replay_age-=dt
+			if auto_replay_age<=0.0:
+				auto_replay_age=-1.0
+				start_replay()
 
 func update_scene(dt: float) -> void:
 	for i in range(actors.size()):
@@ -416,6 +446,8 @@ func build_ui() -> void:
 	actions.add_child(view_button)
 	cinematic_button=button("Regia ON",toggle_cinematic)
 	actions.add_child(cinematic_button)
+	replay_button=button("Replay",start_replay)
+	actions.add_child(replay_button)
 	actions.add_child(button("Centra",center_camera))
 	rewind_button=button("↶ Rewind",rewind)
 	actions.add_child(rewind_button)
@@ -429,6 +461,7 @@ func build_ui() -> void:
 	root.add_child(info)
 	info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	info.offset_left=25; info.offset_top=-139; info.offset_bottom=-116
+	build_replay_ui()
 
 func toggle_cinematic() -> void:
 	cancel_gesture()
@@ -454,7 +487,10 @@ func center_camera() -> void:
 	camera.reset_view(point+Vector3.FORWARD*CameraRig.HERO_LOOK_AHEAD)
 	update_hud()
 func rewind() -> void:
+	if tape.playing: stop_replay()
 	if sim.rewind():
+		tape.clear()
+		auto_replay_age=-1.0
 		arena.clear_effects()
 		completed=false
 		for i in range(clips.size()): clips[i]=""
@@ -498,6 +534,7 @@ func update_hud() -> void:
 	next_button.disabled=not completed
 	rewind_button.disabled=sim.history.is_empty()
 	view_button.text=CameraRig.MODES[camera.mode]
+	if replay_button!=null: replay_button.disabled=tape.recording or tape.frames.size()<2 or sim.phase in ["flight","windup"]
 
 func update_offscreen() -> void:
 	if hint_labels.is_empty(): return
@@ -637,6 +674,8 @@ func end_drag(point: Vector2) -> void:
 		if not plan.is_empty():
 			if sim.kick(plan.destination,"auto",plan.bend,1.0,direct_gesture):
 				kick_age=0.0
+				auto_replay_age=-1.0
+				tape.begin(visual_frame())
 				seen_contact=0
 				keeper_pose_age=10.0
 				update_hud()
@@ -655,6 +694,9 @@ func focus_nearest(point: Vector2) -> void:
 		camera.focus_player(actors[closest].position)
 		update_hud()
 func _unhandled_input(event: InputEvent) -> void:
+	if tape.playing:
+		if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE: stop_replay()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_Q: camera.orbit(Vector2(45,0)); update_hud()
@@ -706,3 +748,165 @@ func _unhandled_input(event: InputEvent) -> void:
 			view_button.text="Libera"
 		elif touch.size()==1 and not pinch_active: drag(event.position,event.relative)
 		touch[event.index]=event.position
+
+# Record presentation state, never mutate the simulator during playback.
+func visual_frame() -> Dictionary:
+	var frame := {"ball":ball_model.transform,"actors":[],"animations":[],"faces":[],"phase":sim.phase,"passes":sim.passes,"ring":holder_ring.visible,"ring_pos":holder_ring.position,"net_age":arena.net_age,"net_side":arena.active_net}
+	for i in range(actors.size()):
+		frame.actors.append(actors[i].transform)
+		var player := animators[i]
+		var item := {"clip":"","time":0.0,"speed":1.0,"playing":false}
+		if player!=null:
+			item.clip=String(player.assigned_animation)
+			if not item.clip.is_empty():
+				item.time=player.current_animation_position
+			item.speed=player.speed_scale
+			item.playing=player.is_playing()
+		frame.animations.append(item)
+		var weights: Array[float] = []
+		var mesh: MeshInstance3D = faces[i].mesh
+		if mesh!=null:
+			for j in range(mesh.get_blend_shape_count()): weights.append(mesh.get_blend_shape_value(j))
+		frame.faces.append(weights)
+	return frame
+
+func apply_visual_frame(frame: Dictionary, resume: bool=false) -> void:
+	ball_model.transform=frame.ball
+	for i in range(actors.size()):
+		actors[i].transform=frame.actors[i]
+		var player := animators[i]
+		var item: Dictionary = frame.animations[i]
+		if player!=null and not item.clip.is_empty() and player.has_animation(item.clip):
+			if player.assigned_animation!=item.clip: player.play(item.clip)
+			player.seek(float(item.time),true)
+			player.speed_scale=float(item.speed)
+			if resume and item.playing: player.play()
+			else: player.pause()
+		var mesh: MeshInstance3D = faces[i].mesh
+		if mesh!=null:
+			for j in range(frame.faces[i].size()): mesh.set_blend_shape_value(j,float(frame.faces[i][j]))
+	holder_ring.visible=frame.ring if resume else false
+	holder_ring.position=frame.ring_pos
+	arena.update_display(frame.phase,frame.passes)
+	for side in arena.net_materials:
+		arena.net_materials[side].set_shader_parameter("age",frame.net_age if side==frame.net_side else 10.0)
+
+func build_replay_ui() -> void:
+	replay_ui=CanvasLayer.new()
+	replay_ui.layer=5
+	add_child(replay_ui)
+	var surface := Control.new()
+	replay_ui.add_child(surface)
+	surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	surface.mouse_filter=Control.MOUSE_FILTER_STOP
+	var top := make_panel()
+	surface.add_child(top)
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top.offset_left=16; top.offset_right=-16; top.offset_top=14; top.offset_bottom=76
+	var title_row := HBoxContainer.new()
+	top.add_child(title_row)
+	replay_caption=Label.new()
+	replay_caption.add_theme_font_size_override("font_size",24)
+	replay_caption.add_theme_color_override("font_color",Color("9ce6ff"))
+	replay_caption.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	title_row.add_child(replay_caption)
+	title_row.add_child(button("Esci",stop_replay))
+	var bottom := make_panel()
+	surface.add_child(bottom)
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_left=16; bottom.offset_right=-16; bottom.offset_top=-80; bottom.offset_bottom=-14
+	var controls := HBoxContainer.new()
+	bottom.add_child(controls)
+	replay_speed_button=button("0,5x",cycle_replay_rate)
+	controls.add_child(replay_speed_button)
+	replay_angle_button=button("Hero",cycle_replay_angle)
+	controls.add_child(replay_angle_button)
+	controls.add_child(button("Ricomincia",restart_replay))
+	replay_ui.visible=false
+
+func cycle_replay_rate() -> void:
+	tape.rate=1.0 if tape.rate==0.5 else (0.25 if tape.rate==1.0 else 0.5)
+	replay_speed_button.text="%.2fx"%tape.rate
+
+func cycle_replay_angle() -> void:
+	tape.angle=(tape.angle+1)%REPLAY_ANGLES.size()
+	replay_angle_button.text=REPLAY_ANGLES[tape.angle]
+	if tape.playing: show_replay_frame()
+
+func restart_replay() -> void:
+	tape.cursor=0.0
+	if tape.playing: show_replay_frame()
+
+func start_replay() -> void:
+	if tape.playing or sim.phase in ["windup","flight"] or not tape.start(): return
+	auto_replay_age=-1.0
+	cancel_gesture()
+	touch.clear()
+	pinch_active=false
+	replay_saved=visual_frame()
+	replay_camera={"focus":camera.focus,"yaw":camera.yaw,"pitch":camera.pitch,"distance":camera.distance,"offset":camera.offset,"mode":camera.mode,"target_fov":camera.target_fov,"framing":camera.framing,"transform":camera.transform,"fov":camera.fov,"look_point":camera.look_point}
+	camera.set_process(false)
+	for player in animators:
+		if player!=null: player.pause()
+	for label in markers: label.visible=false
+	trail_mesh.visible=false
+	ui.visible=false
+	replay_ui.visible=true
+	show_replay_frame()
+
+func show_replay_frame() -> void:
+	var frame := tape.sample()
+	if frame.is_empty(): return
+	apply_visual_frame(frame)
+	var point: Vector3 = frame.ball.origin
+	camera.offset=Vector3.ZERO
+	camera.focus=point+Vector3(0,0.2,-1.3)
+	match tape.angle:
+		0:
+			camera.yaw=0.18
+			camera.pitch=0.69
+			camera.distance=16.0
+			camera.target_fov=50.0
+		1:
+			camera.yaw=1.15
+			camera.pitch=0.35
+			camera.distance=12.0
+			camera.target_fov=54.0
+		2:
+			camera.yaw=-0.55
+			camera.pitch=0.30
+			camera.distance=10.0
+			camera.target_fov=58.0
+			camera.focus=point.lerp(Vector3(0,1.0,-22),0.32)
+	camera.update_view(true)
+	arena.adjust_walls(camera.position)
+	replay_caption.text="REPLAY  /  %s  ·  %.1f / %.1f s"%[REPLAY_ANGLES[tape.angle],tape.cursor,tape.duration()]
+
+func step_replay(dt: float) -> void:
+	if tape.advance(dt):
+		stop_replay()
+		return
+	show_replay_frame()
+
+func stop_replay() -> void:
+	if not tape.playing: return
+	tape.playing=false
+	apply_visual_frame(replay_saved,true)
+	camera.focus=replay_camera.focus
+	camera.yaw=replay_camera.yaw
+	camera.pitch=replay_camera.pitch
+	camera.distance=replay_camera.distance
+	camera.offset=replay_camera.offset
+	camera.mode=replay_camera.mode
+	camera.target_fov=replay_camera.target_fov
+	camera.framing=replay_camera.framing
+	camera.transform=replay_camera.transform
+	camera.fov=replay_camera.fov
+	camera.look_point=replay_camera.look_point
+	camera.set_process(true)
+	for label in markers: label.visible=true
+	trail_mesh.visible=true
+	replay_ui.visible=false
+	ui.visible=true
+	arena.adjust_walls(camera.position)
+	update_hud()
