@@ -25,15 +25,12 @@ var objective: Label
 var info: Label
 var status: Label
 var view_button: Button
-var power_slider: HSlider
 var next_button: Button
 var rewind_button: Button
 var pause_button: Button
-var mode_buttons: Array[Button] = []
 var hint_labels: Array[Label] = []
 var scenario := 0
 var level := 1
-var kind := "pass"
 var paused := false
 var completed := false
 var record := {}
@@ -190,7 +187,6 @@ func reset_scenario() -> void:
 	kick_age=0.0
 	receive_age=10.0
 	receive_actor=-1
-	kind="pass"
 	cancel_gesture()
 	touch.clear()
 	pinch_active=false
@@ -353,18 +349,10 @@ func build_ui() -> void:
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation",8)
 	stack.add_child(actions)
-	for entry in [["Passaggio","pass"],["Pallonetto","lob"],["Tiro","shot"]]:
-		var b := button(entry[0],set_kind.bind(entry[1]))
-		b.toggle_mode=true
-		actions.add_child(b)
-		mode_buttons.append(b)
-	var power := Label.new()
-	power.text="Forza"
-	actions.add_child(power)
-	power_slider=HSlider.new()
-	power_slider.min_value=0.7; power_slider.max_value=1.3; power_slider.step=0.05; power_slider.value=1.0
-	power_slider.custom_minimum_size=Vector2(93,40)
-	actions.add_child(power_slider)
+	var guide := Label.new()
+	guide.text="DISEGNA IL CALCIO"
+	guide.add_theme_color_override("font_color",Color("91dcff"))
+	actions.add_child(guide)
 	var stretch := Control.new()
 	stretch.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	stretch.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -378,16 +366,13 @@ func build_ui() -> void:
 	next_button=button("Avanti →",next_scenario)
 	actions.add_child(next_button)
 	info=Label.new()
-	info.text="Disegna una curva unica dal pallone · la linea blu mostra il calcio possibile · due dita: zoom/sposta"
+	info.text="Disegna dal pallone: vicino = rasoterra, lontano = più forza · due dita: zoom/sposta"
 	info.add_theme_font_size_override("font_size",15)
 	info.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	root.add_child(info)
 	info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	info.offset_left=25; info.offset_top=-139; info.offset_bottom=-116
 
-func set_kind(value: String) -> void:
-	kind=value
-	update_hud()
 func cycle_view() -> void:
 	cancel_gesture()
 	camera.next_view()
@@ -442,7 +427,6 @@ func update_hud() -> void:
 	next_button.disabled=not completed
 	rewind_button.disabled=sim.history.is_empty()
 	view_button.text=CameraRig.MODES[camera.mode]
-	for i in range(mode_buttons.size()): mode_buttons[i].set_pressed_no_signal(kind==["pass","lob","shot"][i])
 
 func update_offscreen() -> void:
 	if hint_labels.is_empty(): return
@@ -466,7 +450,7 @@ func cancel_gesture() -> void:
 	drag_points.clear()
 	if aim_overlay!=null:
 		aim_overlay.set_points(drag_points)
-		aim_overlay.set_prediction(PackedVector2Array())
+		aim_overlay.set_sector(PackedVector2Array())
 func near_ball(point: Vector2) -> bool:
 	return sim.phase=="decision" and receive_age>=RECEIVE_SETTLE and not completed and sim.owner>=0 and not camera.is_position_behind(sim.ball) and camera.unproject_position(sim.ball).distance_to(point)<58.0
 func start_drag(point: Vector2, forced: String="") -> void:
@@ -474,80 +458,99 @@ func start_drag(point: Vector2, forced: String="") -> void:
 	drag_kind=forced if forced!="" else ("aim" if near_ball(point) else "orbit")
 	if drag_kind=="aim":
 		camera.set_aim_locked(true)
-		drag_points=PackedVector2Array([camera.unproject_position(sim.ball),point])
+		drag_points=PackedVector2Array([camera.unproject_position(sim.ball)])
+		aim_overlay.set_sector(gesture_sector())
 		aim_overlay.set_points(drag_points)
 func drag(point: Vector2, relative: Vector2) -> void:
 	if paused: return
 	match drag_kind:
 		"aim":
 			if drag_points.is_empty() or drag_points[-1].distance_to(point)>3.0:
-				drag_points.append(point)
+					drag_points.append(point)
 				aim_overlay.set_points(drag_points)
-				update_preview(point)
 		"orbit": camera.orbit(relative); view_button.text="Libera"
 		"pan": camera.pan(relative); view_button.text="Libera"
+func gesture_sector() -> PackedVector2Array:
+	var polygon := PackedVector2Array([camera.unproject_position(sim.ball)])
+	var face: Vector3 = sim.players[sim.owner].face
+	for i in range(41):
+		var angle := deg_to_rad(lerpf(-Football.GESTURE_HALF_ANGLE,Football.GESTURE_HALF_ANGLE,i/40.0))
+		var p: Vector3 = sim.ball+face.rotated(Vector3.UP,angle)*Football.GESTURE_RANGE
+		if camera.is_position_behind(p): return PackedVector2Array()
+		polygon.append(camera.unproject_position(p))
+	polygon.append(polygon[0])
+	return polygon
+
 func screen_target(point: Vector2) -> Variant:
 	var origin := camera.project_ray_origin(point)
 	var direction := camera.project_ray_normal(point)
-	if kind=="shot":
-		return Plane(Vector3(0,0,1),-Football.HALF_LENGTH).intersects_ray(origin,direction)
-	return Plane(Vector3.UP,0).intersects_ray(origin,direction)
-func aim_plan(point: Vector2) -> Dictionary:
-	if drag_points.size()<2:
-		return {}
-	var destination = screen_target(point)
-	if destination is Vector3:
-		if kind=="shot":
-			destination.y=clampf(destination.y,Football.RADIUS,5.0)
-		else:
-			destination.x=clampf(destination.x,-Football.HALF_WIDTH-2,Football.HALF_WIDTH+2)
-			destination.z=clampf(destination.z,-Football.HALF_LENGTH-2,Football.HALF_LENGTH+2)
-			destination.y=Football.RADIUS
-		var bend := 0.0
-		var chord := point-drag_points[0]
-		if chord.length()>1.0:
-			# A straight gesture remains straight at every camera angle.
-			var flat := Vector3(destination.x-sim.ball.x,0,destination.z-sim.ball.z)
-			var lateral := Vector3(-flat.z,0,flat.x).normalized()
-			var world_mid: Vector3 = sim.ball.lerp(destination,0.5)
-			var screen_lateral := camera.unproject_position(world_mid+lateral)-camera.unproject_position(world_mid)
-			var normal := Vector2(-chord.y,chord.x).normalized()
-			var orientation := signf(normal.dot(screen_lateral))
-			# One dominant arc, weighted by forward progress rather than sample count.
-			var direction := chord.normalized()
-			var signed_area := 0.0
-			var weight_sum := 0.0
-			for i in range(1,drag_points.size()):
-				var sample := drag_points[i-1].lerp(drag_points[i],0.5)
-				var progress := (sample-drag_points[0]).dot(direction)/chord.length()
-				if progress<=0.0 or progress>=1.0: continue
-				var weight := absf((drag_points[i]-drag_points[i-1]).dot(direction))
-				signed_area+=(sample-drag_points[0]).dot(normal)*weight
-				weight_sum+=weight
-			var deviation := signed_area/maxf(weight_sum,1.0)
-			var dead_zone := maxf(3.0,chord.length()*0.015)
-			bend=clampf(signf(deviation)*maxf(0.0,absf(deviation)-dead_zone)*orientation/maxf(24.0,chord.length()*0.18),-1.0,1.0)
-		return {"destination":destination,"bend":bend}
-	return {}
+	var goal = Plane(Vector3(0,0,1),-Football.HALF_LENGTH).intersects_ray(origin,direction)
+	if goal is Vector3 and absf(goal.x)<=Football.GOAL_HALF+0.35 and goal.y>=Football.RADIUS and goal.y<=Football.GOAL_HEIGHT+0.25:
+		return goal
+	var ground = Plane(Vector3.UP,Football.RADIUS).intersects_ray(origin,direction)
+	if ground is Vector3:
+		if absf(ground.x)>Football.HALF_WIDTH or absf(ground.z)>Football.HALF_LENGTH: return null
+	return ground
 
-func update_preview(point: Vector2) -> void:
-	var plan := aim_plan(point)
-	var projected := PackedVector2Array()
-	if not plan.is_empty():
-		for p in sim.preview_path(plan.destination,kind,plan.bend,power_slider.value):
-			if camera.is_position_behind(p): break
-			projected.append(camera.unproject_position(p))
-	aim_overlay.set_prediction(projected)
+# Compare the entire drawn gesture with the projected free-flight path, up to its target.
+func fit_error(destination: Vector3, bend: float, chord: Vector2) -> float:
+	var path: PackedVector3Array = sim.preview_path(destination,"auto",bend,1.0)
+	if path.size()<2: return INF
+	var line := PackedVector2Array()
+	var axis := chord.normalized()
+	for p in path:
+		if camera.is_position_behind(p): break
+		var projected := camera.unproject_position(p)
+		line.append(projected)
+		if (projected-drag_points[0]).dot(axis)>=chord.length(): break
+	if line.size()<2: return INF
+	var error := 0.0
+	var total := 0.0
+	# Segment-length weighting avoids bias from different touch sampling rates.
+	for i in range(1,drag_points.size()):
+		var weight := drag_points[i].distance_to(drag_points[i-1])
+		var sample := drag_points[i-1].lerp(drag_points[i],0.5)
+		var nearest := INF
+		for j in range(1,line.size()):
+			var closest := Geometry2D.get_closest_point_to_segment(sample,line[j-1],line[j])
+			nearest=minf(nearest,sample.distance_squared_to(closest))
+		error+=nearest*weight
+		total+=weight
+	# Prefer a simple straight kick when the improvement is negligible.
+	return error/maxf(total,1.0)+absf(bend)*2.0
+
+func aim_plan(point: Vector2) -> Dictionary:
+	if drag_points.size()<2: return {}
+	var destination = screen_target(point)
+	if not destination is Vector3 or not sim.gesture_allowed(destination): return {}
+	var chord := point-drag_points[0]
+	if chord.length()<20.0: return {}
+	var best := 0.0
+	var best_error := fit_error(destination,0.0,chord)
+	for i in range(-4,5):
+		var bend := i*0.25
+		var error := fit_error(destination,bend,chord)
+		if error<best_error:
+			best=bend
+			best_error=error
+	var center := best
+	for i in range(-3,4):
+		var bend := clampf(center+i*0.0625,-1.0,1.0)
+		var error := fit_error(destination,bend,chord)
+		if error<best_error:
+			best=bend
+			best_error=error
+	return {"destination":destination,"bend":best}
 
 func end_drag(point: Vector2) -> void:
-	if drag_kind=="aim" and drag_points.size()>1 and drag_points[0].distance_to(point)>20.0:
+	if drag_kind=="aim" and not drag_points.is_empty() and drag_points[0].distance_to(point)>20.0:
 		if drag_points[-1].distance_to(point)>0.1: drag_points.append(point)
 		var plan := aim_plan(point)
 		if not plan.is_empty():
-			if sim.kick(plan.destination,kind,plan.bend,power_slider.value):
+			if sim.kick(plan.destination,"auto",plan.bend):
 				kick_age=0.0
 				update_hud()
-		else: status.text="Inquadratura non valida: ruota e mira di nuovo."
+		else: status.text="Fuori dal raggio di calcio: mira all'interno del campo e dell'imbuto."
 	cancel_gesture()
 func focus_nearest(point: Vector2) -> void:
 	var closest := -1
