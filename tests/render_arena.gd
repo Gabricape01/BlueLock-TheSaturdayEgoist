@@ -9,7 +9,8 @@ func capture() -> void:
 	var game = load("res://gameplay/Training.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
-	game.paused=true
+	game.toggle_pause()
+	game.set_physics_process(false)
 	var camera = game.camera
 	var original_focus: Vector3=camera.focus
 	# Hero camera: the real default perspective from the first scenario.
@@ -45,8 +46,51 @@ func capture() -> void:
 	game.arena.goal_impact(Vector3(0.6,1.1,-22))
 	game.arena.tick_visuals(0.13)
 	await save_frame("04_GoalEffect")
+	# Real simulation steps: capture actual moving-ball states, not concept art.
+	if not await capture_kick(game,0,Vector3(-5,0.11,7),"pass",0.0,"05_CinematicPass"):
+		quit(1)
+		return
+	if not await capture_kick(game,4,Vector3(2.6,1.2,-22),"curve",0.85,"06_CinematicCurve"):
+		quit(1)
+		return
+	camera.reset_view(Vector3.ZERO)
+	camera.direct_goal(Vector3(0.6,1.1,-22),Vector3(0,0,-12))
+	camera.update_view(true)
+	game.arena.update_display("goal",2)
+	game.arena.goal_impact(Vector3(0.6,1.1,-22))
+	game.arena.tick_visuals(0.13)
+	game.arena.adjust_walls(camera.position)
+	await save_frame("07_GoalCamera_Demo")
 	camera.focus=original_focus
 	quit(0)
+
+func capture_kick(game: Node, scenario: int, target: Vector3, expected: String, bend: float, label: String) -> bool:
+	game.scenario=scenario
+	game.scenario_select.select(scenario)
+	game.reset_scenario()
+	game.set_physics_process(false)
+	if not game.sim.kick(target,"auto",bend):
+		push_error("Capture kick rejected: "+label)
+		return false
+	for i in range(90):
+		game.sim.tick()
+		game.kick_age+=1.0/60.0
+		if game.sim.phase=="flight" and game.sim.elapsed>=0.15: break
+	if game.sim.phase!="flight":
+		push_error("Capture flight ended too early: "+label)
+		return false
+	game.camera.direct_action(game.sim.ball,game.sim.velocity,game.sim.kick_type,float(game.sim.spin))
+	if game.camera.framing!=expected:
+		push_error("Unexpected camera framing: "+game.camera.framing)
+		return false
+	game.camera.update_view(true)
+	game.update_scene(1.0/60.0)
+	game.update_hud()
+	game.update_offscreen()
+	game.arena.update_display(game.sim.phase,game.sim.passes)
+	game.arena.adjust_walls(game.camera.position)
+	await save_frame(label)
+	return true
 
 func save_frame(label: String) -> void:
 	await process_frame
