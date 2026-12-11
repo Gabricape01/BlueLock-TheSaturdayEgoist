@@ -84,4 +84,28 @@ func _initialize() -> void:
 	for invalid_value in [INF,NAN,-INF]:
 		sim.reset(empty_field,0,1)
 		require(not sim.kick(Vector3(invalid_value,0,-5),"pass") and not sim.kick(Vector3(0,0,-5),"pass",invalid_value) and not sim.kick(Vector3(0,0,-5),"pass",0.0,invalid_value) and sim.history.is_empty(),"reject nonfinite "+str(invalid_value))
+	# Exercise the real action loop for every scenario, difficulty and kick type.
+	for level in range(4):
+		for scenario in range(Scenarios.DATA.size()):
+			for mode in ["pass","lob","shot"]:
+				sim.reset(Scenarios.DATA[scenario][2],0,level)
+				var aim := Vector3(2,0.8,-19)
+				var before_preview: Dictionary = sim.snapshot()
+				var preview: PackedVector3Array = sim.preview_path(aim,mode,0.3,1.1)
+				var unchanged: bool = sim.snapshot()==before_preview and sim.history.is_empty()
+				var accepted: bool = sim.kick(aim,mode,0.3,1.1)
+				var plan_ok: bool = preview.size()>1 and preview[0].is_equal_approx(sim.ball)
+				var p: Vector3 = sim.ball
+				var v: Vector3 = sim.launch_velocity
+				var curve: float = sim.launch_spin
+				for step in range(4):
+					var sample: Dictionary = sim.advance_ball(p,v,curve,EngineSim.STEP)
+					p=sample.pos
+					v=sample.vel
+					curve=sample.spin
+				plan_ok=plan_ok and preview.size()>1 and preview[1].is_equal_approx(p)
+				for tick_index in range(600):
+					sim.tick()
+					if sim.phase not in ["windup","flight"]: break
+				require(unchanged and accepted and plan_ok and sim.phase in ["decision","goal","lost","out"] and sim.ball.is_finite(),"preview and action lifecycle %d/%d/%s"%[level,scenario,mode])
 	quit(failures)
