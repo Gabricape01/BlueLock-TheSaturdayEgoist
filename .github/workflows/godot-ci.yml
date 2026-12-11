@@ -1,0 +1,108 @@
+name: Godot 4.6 - validate and build
+on:
+  push:
+    branches: [main, 'v*']
+    paths-ignore: ['**.md']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GODOT_VERSION: '4.6'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate source GLB assets
+        run: |
+          mkdir -p ci-logs
+          python3 tests/validate_assets.py | tee ci-logs/assets.log
+      - name: Install Godot
+        run: |
+          release="$GODOT_VERSION-stable"
+          base="https://github.com/godotengine/godot-builds/releases/download/$release"
+          curl -fL --retry 3 "$base/Godot_v${release}_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mkdir -p "$RUNNER_TEMP/bin"
+          install -m 755 "$RUNNER_TEMP/Godot_v${release}_linux.x86_64" "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Import project
+        run: |
+          godot --version | tee ci-logs/version.log
+          godot --headless --path . --editor --import 2>&1 | tee ci-logs/import.log
+          ! grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/import.log
+      - name: Football regression tests
+        run: |
+          godot --headless --path . --script tests/test_football.gd 2>&1 | tee ci-logs/football.log
+          ! grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/football.log
+          test "$(grep -c '^PASS ' ci-logs/football.log)" -ge 54
+      - name: Smoke test main scene
+        run: |
+          godot --headless --path . --quit-after 120 2>&1 | tee ci-logs/smoke.log
+          ! grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/smoke.log
+      - name: Install matching export templates
+        run: |
+          release="$GODOT_VERSION-stable"
+          base="https://github.com/godotengine/godot-builds/releases/download/$release"
+          curl -fL --retry 3 "$base/Godot_v${release}_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/godot-templates"
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv "$RUNNER_TEMP/godot-templates/templates" "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable"
+      - name: Export Windows debug
+        run: |
+          mkdir -p ci-build/windows
+          godot --headless --path . --export-debug "Windows Desktop" "$PWD/ci-build/windows/TheSaturdayEgoist.exe" 2>&1 | tee ci-logs/windows.log
+          test -s ci-build/windows/TheSaturdayEgoist.exe
+          ! grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/windows.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TheSaturdayEgoist-Windows-debug
+          path: ci-build/windows/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configure Android SDK and debug signing
+        run: |
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK missing}}"
+          sdkmanager --sdk_root="$sdk" "platform-tools" "build-tools;35.0.1" "platforms;android-35" "cmdline-tools;latest" "ndk;28.1.13356709" "cmake;3.10.2.4988404"
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\n' "$JAVA_HOME" "$sdk" "$HOME/.android/debug.keystore" > "$HOME/.config/godot/editor_settings-4.6.tres"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+      - name: Export Android debug APK
+        run: |
+          mkdir -p ci-build/android
+          godot --headless --path . --export-debug Android "$PWD/ci-build/android/TheSaturdayEgoist.apk" 2>&1 | tee ci-logs/android.log
+          test -s ci-build/android/TheSaturdayEgoist.apk
+          ! grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/android.log
+          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.1/apksigner" verify --verbose ci-build/android/TheSaturdayEgoist.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TheSaturdayEgoist-Android-debug
+          path: ci-build/android/TheSaturdayEgoist.apk
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Godot-test-logs
+          path: ci-logs/
+          retention-days: 7
