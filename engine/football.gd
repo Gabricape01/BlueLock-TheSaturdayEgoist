@@ -162,13 +162,54 @@ func launch_plan(destination: Vector3, kind: String, bend: float, power: float) 
 	var up := 0.0
 	if kind == "lob": up = 0.5 * 9.81 * time + 0.12
 	if kind == "shot": up = (destination.y - origin.y) / maxf(time,0.1) + 0.5 * 9.81 * time
+	# Bend denotes the side of the drawn arc, not the side of acceleration.
+	# Launch outwards, then curve back towards the chosen endpoint.
+	var initial_spin := -clampf(bend,-1.0,1.0) * (12.0 if kind == "shot" else 5.0)
 	var initial_velocity := flat.normalized() * speed + Vector3.UP * up
-	var initial_spin := clampf(bend,-1.0,1.0) * (4.8 if kind == "shot" else 2.8)
+	if kind=="shot" or absf(bend)>0.001:
+		var normal := Vector3.FORWARD if kind=="shot" and destination.z<origin.z else flat.normalized()
+		var lateral := Vector3(-normal.z,0,normal.x)
+		var heading := flat.normalized()
+		# Solve the launch parameters using the actual integrator, not a scripted path.
+		# No correction takes place once the ball is in flight.
+		for iteration in range(6):
+			origin = players[owner].pos + heading*0.42 + Vector3.UP*RADIUS
+			initial_velocity=heading*speed+Vector3.UP*up
+			var crossing := aim_crossing(origin,initial_velocity,initial_spin,destination,normal)
+			if not crossing.reached: break
+			var error: Vector3 = destination-crossing.pos
+			var side_error := error.dot(lateral)
+			if absf(side_error)<0.035 and (kind!="shot" or absf(error.y)<0.035): break
+			heading=(heading+lateral*clampf(side_error/maxf(distance,0.7),-0.18,0.18)).normalized()
+			if kind=="shot":
+				up=clampf(up+clampf(error.y/maxf(float(crossing.time),0.05),-4.0,4.0),-8.0,18.0)
+		origin = players[owner].pos + heading*0.42 + Vector3.UP*RADIUS
+		initial_velocity=heading*speed+Vector3.UP*up
+		face=heading
 	return {"origin":origin,"face":face,"velocity":initial_velocity,"spin":initial_spin}
+
+# Interpolated crossing of the target plane, using the same fixed-step physics as play.
+func aim_crossing(origin: Vector3, initial_velocity: Vector3, initial_spin: float, destination: Vector3, normal: Vector3) -> Dictionary:
+	var p := origin
+	var v := initial_velocity
+	var curve := initial_spin
+	for i in range(240):
+		var next := advance_ball(p,v,curve,STEP)
+		var q: Vector3 = next.pos
+		var before := (p-destination).dot(normal)
+		var after := (q-destination).dot(normal)
+		if before<0.0 and after>=0.0:
+			var fraction := -before/(after-before)
+			return {"reached":true,"pos":p.lerp(q,fraction),"time":(i+fraction)*STEP}
+		p=q
+		v=next.vel
+		curve=next.spin
+		if v.length()<0.2: break
+	return {"reached":false,"pos":p,"time":0.0}
 
 func preview_path(destination: Vector3, kind: String, bend: float, power: float) -> PackedVector3Array:
 	var points := PackedVector3Array()
-	if phase != "decision" or owner < 0 or not destination.is_finite() or Vector2(destination.x-ball.x,destination.z-ball.z).length() < 0.7:
+	if phase != "decision" or owner < 0 or kind not in ["pass","lob","shot"] or not destination.is_finite() or not is_finite(bend) or not is_finite(power) or Vector2(destination.x-ball.x,destination.z-ball.z).length() < 0.7:
 		return points
 	var plan := launch_plan(destination,kind,bend,power)
 	var p: Vector3 = plan.origin
