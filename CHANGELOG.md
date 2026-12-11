@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.3 (partial, CI pending)
+- Reject unsupported kick types and non-finite gesture inputs before mutating state.
+- Clear transient launch and timing state on reset and rewind.
+- Add 350 parameterized checks (100 rolling, 100 mirrored spin, 144 launch/rewind, 6 invalid inputs) to the existing football regression script. These do not replace full match, UI or device tests.
+- No Android device validation or campaign integration yet. Existing camera and asset checks remain unchanged.
+
 ## 5.2 (in development)
 - Elevated Hero camera with adjustable orbit, zoom and pan; smooth interpolation for preset transitions and receiving decisions.
 - Automatic tracking is limited to Hero mode. Tactical, free and close-up modes preserve manual framing.
