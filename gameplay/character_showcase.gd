@@ -4,6 +4,10 @@ const MODELS := ["Grise","Isagi","Bachira","Rin","Barou","Nagi","BLMan"]
 const CLIPS := ["Idle","Run","Sprint","Pass","Shot","Receive"]
 const TOON = preload("res://engine/toon.gdshader")
 const OUTLINE = preload("res://engine/character_outline.gdshader")
+const Face = preload("res://engine/facial_controller.gd")
+const EXPRESSIONS := ["Neutral","Focus","Joy","Effort","Surprise","Blink"]
+var face := Face.new()
+var expression_index := 0
 var model: Node3D
 var animation: AnimationPlayer
 var camera: Camera3D
@@ -55,7 +59,7 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size",25)
 	layer.add_child(title)
 	var hint := Label.new()
-	hint.text="← / → personaggio     ↑ / ↓ animazione     Q / E ruota     Z / X zoom     F volto/corpo     P pausa"
+	hint.text="← / → personaggio     ↑ / ↓ animazione     Q / E ruota     Z / X zoom     F volto/corpo     P pausa     V espressione"
 	hint.position=Vector2(24,60)
 	layer.add_child(hint)
 	select_model()
@@ -68,6 +72,8 @@ func select_model() -> void:
 	model=scene.instantiate() as Node3D
 	add_child(model)
 	paint(model)
+	face.bind(model)
+	face.reset()
 	animation=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
 	select_clip()
 
@@ -77,7 +83,7 @@ func select_clip() -> void:
 		item.loop_mode=Animation.LOOP_LINEAR
 		animation.play(CLIPS[clip_index])
 		if frozen: animation.pause()
-	title.text="EGO ENGINE / CHARACTER LAB   ·   "+MODELS[index]+"   /   "+CLIPS[clip_index]
+	title.text="EGO ENGINE / CHARACTER LAB   ·   "+MODELS[index]+"   /   "+CLIPS[clip_index]+"   /   "+EXPRESSIONS[expression_index]
 
 func paint(node: Node) -> void:
 	if node is MeshInstance3D and node.mesh!=null:
@@ -95,6 +101,7 @@ func paint(node: Node) -> void:
 	for child in node.get_children(): paint(child)
 
 func _process(dt: float) -> void:
+	if not frozen: face.step(dt,EXPRESSIONS[expression_index])
 	if Input.is_physical_key_pressed(KEY_Q): yaw+=dt
 	if Input.is_physical_key_pressed(KEY_E): yaw-=dt
 	if Input.is_physical_key_pressed(KEY_Z): distance=maxf(1.0,distance-dt)
@@ -111,6 +118,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_RIGHT: index=posmod(index+1,MODELS.size()); select_model()
 			KEY_UP: clip_index=posmod(clip_index+1,CLIPS.size()); select_clip()
 			KEY_DOWN: clip_index=posmod(clip_index-1,CLIPS.size()); select_clip()
+			KEY_V:
+				expression_index=posmod(expression_index+1,EXPRESSIONS.size())
+				face.step(0.0,EXPRESSIONS[expression_index])
+				title.text="EGO ENGINE / CHARACTER LAB   ·   "+MODELS[index]+"   /   "+CLIPS[clip_index]+"   /   "+EXPRESSIONS[expression_index]
 			KEY_F: portrait=not portrait; distance=3.2
 			KEY_P:
 				frozen=not frozen
