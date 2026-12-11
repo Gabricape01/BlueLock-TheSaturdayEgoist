@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.5.4 (control and spin, CI pending)
+- Improve friendly first-touch control for high-speed passes (42 + 6 × individual control in m/s relative speed), retaining actual contact height/radius, opponent interceptions, and contested balls.
+- Increase automatic kick spin with speed/distance and solve initial heading against the target, reducing spin only when the requested bend is not physically reachable. Compare the raw stroke and projected arc in both directions. No in-flight steering.
+- Add 33 regression checks for actual fast receptions, rival deflections, and visible left/right curved passes and shots. V5.5.3 corrected CI run 57 passed, including 48/48 configurations and both exports.
+
 ## 5.5.3 (advanced gameplay, CI pending)
 - Add catch/parry distinction from impact speed, reach and height, dissipative live rebounds and contact event feedback.
 - Allow an optional quick gesture within 450 ms of reception to strike the ball from the actual impact point, including elevated contacts. Keep direct reception state in rewind. Visual first-time and keeper animations are provisional.
