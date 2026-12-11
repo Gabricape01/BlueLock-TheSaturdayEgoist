@@ -53,4 +53,35 @@ func _initialize() -> void:
 		for i in range(Scenarios.DATA.size()):
 			sim.reset(Scenarios.DATA[i][2],0,d)
 			require(sim.players.size()==7 and sim.phase=="decision","scenario %d difficulty %d resets"%[i+1,d])
+	# V5.3: parameterized physical and replay regressions (350 cases).
+	for speed_index in range(10):
+		for direction_index in range(10):
+			var angle := TAU * direction_index / 10.0
+			var initial := Vector3(cos(angle),0,sin(angle)) * (speed_index+1.0)
+			var result: Dictionary = sim.advance_ball(Vector3(0,EngineSim.RADIUS,0),initial,0.0,EngineSim.STEP)
+			require(result.vel.is_finite() and absf(result.vel.length()-maxf(0.0,initial.length()-2.9*EngineSim.STEP))<0.001 and absf(result.pos.y-EngineSim.RADIUS)<0.001,"rolling %d/%d"%[speed_index,direction_index])
+	for speed_index in range(10):
+		for bend_index in range(10):
+			var curve := (bend_index+1)*0.4
+			var v := Vector3(0,0,-(speed_index+2.0))
+			var left: Dictionary = sim.advance_ball(Vector3(0,EngineSim.RADIUS,0),v,-curve,EngineSim.STEP)
+			var right: Dictionary = sim.advance_ball(Vector3(0,EngineSim.RADIUS,0),v,curve,EngineSim.STEP)
+			require(left.pos.x<0 and right.pos.x>0 and absf(left.pos.x+right.pos.x)<0.00001 and absf(left.vel.z-right.vel.z)<0.00001,"mirrored spin %d/%d"%[speed_index,bend_index])
+	for level in range(4):
+		for scenario in range(12):
+			for kind in ["pass","lob","shot"]:
+				sim.reset(Scenarios.DATA[scenario][2],0,level)
+				var initial_ball: Vector3 = sim.ball
+				var destination := Vector3(2,0.8,-19)
+				var accepted: bool = sim.kick(destination,kind)
+				var launch: Vector3 = sim.launch_velocity
+				var restored: bool = sim.rewind()
+				var again: bool = sim.kick(destination,kind)
+				require(accepted and restored and again and sim.ball.is_finite() and sim.launch_velocity.is_equal_approx(launch) and initial_ball.is_finite(),"launch rewind %d/%d/%s"%[level,scenario,kind])
+	for invalid_kind in ["","invalid","PASS"]:
+		sim.reset(empty_field,0,1)
+		require(not sim.kick(Vector3(0,0,-5),invalid_kind) and sim.history.is_empty(),"reject kind "+invalid_kind)
+	for invalid_value in [INF,NAN,-INF]:
+		sim.reset(empty_field,0,1)
+		require(not sim.kick(Vector3(invalid_value,0,-5),"pass") and not sim.kick(Vector3(0,0,-5),"pass",invalid_value) and not sim.kick(Vector3(0,0,-5),"pass",0.0,invalid_value) and sim.history.is_empty(),"reject nonfinite "+str(invalid_value))
 	quit(failures)
