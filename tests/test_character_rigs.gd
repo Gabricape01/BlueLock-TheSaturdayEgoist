@@ -1,5 +1,6 @@
 extends SceneTree
 const NAMES := ["Grise","Isagi","Bachira","Rin","Barou","Nagi","BLMan"]
+const Face = preload("res://engine/facial_controller.gd")
 var failures := 0
 
 func require(condition: bool, message: String) -> void:
@@ -29,5 +30,16 @@ func check_models() -> void:
 					player.play(clip)
 					player.advance(0.23)
 					require(rig!=null and rig.get_bone_global_pose(0).origin.is_finite(),character+" pose "+clip)
+		var face := Face.new()
+		face.bind(model)
+		require(face.mesh!=null and face.mesh.get_blend_shape_count()==5,character+" five facial morphs")
+		for k in range(Face.SHAPES.size()):
+			face.reset()
+			face.step(0.0,Face.SHAPES[k])
+			var idx: int = face.indices[k]
+			require(idx>=0 and face.mesh.get_blend_shape_value(idx)>0.8,character+" expression "+Face.SHAPES[k])
+		face.reset()
+		face.step(3.65,"Neutral")
+		require(face.indices[0]>=0 and face.mesh.get_blend_shape_value(face.indices[0])>0.9,character+" automatic blink")
 		model.free()
 	quit(failures)
