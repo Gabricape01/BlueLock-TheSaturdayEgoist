@@ -134,7 +134,12 @@ func advance_ball(pos: Vector3, vel: Vector3, curve: float, dt: float) -> Dictio
 	vel.z = flat.z
 	vel.y = 0.0 if on_ground else vel.y - 9.81 * dt
 	pos += vel * dt
-	if pos.y < RADIUS:
+	# A resting ball is already on the ground. Vector3 float rounding can
+	# make its y slightly smaller than RADIUS; do not apply impact damping
+	# every tick or a ground pass loses speed far too quickly.
+	if on_ground:
+		pos.y = RADIUS
+	elif pos.y < RADIUS:
 		pos.y = RADIUS
 		vel.y = -vel.y * 0.42 if vel.y < -1.15 else 0.0
 		vel.x *= 0.92
