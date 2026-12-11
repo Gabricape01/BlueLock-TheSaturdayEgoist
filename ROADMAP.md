@@ -20,7 +20,8 @@ The game is a private offline Android gift for Grise. Finish the football vertic
 | 5.6.1 | Character art | Character-specific eyes, facial silhouettes, hairstyles and keeper visor; close-up inspection |
 | 5.7 | Arena base (parallel art track) | Indoor stadium, turf, nets, modular architecture and actual gameplay renders |
 | 5.7.1 | Arena polish | Metallic panels, turf lighting, dynamic signs, cosmetic net ripple and 2x MSAA; device review pending |
-| 5.8 | Cinematic camera | Action framing, replay and slow motion |
+| 5.8 | Cinematic camera | Optional contextual pass/shot/curve/goal framing, locked gesture projection |
+| 5.8.1 | Replay | Deterministic recorded playback and cinematic slow motion |
 | 5.9 | Scenario editor | Author playable situations without code changes |
 | 5.8 | Presentation | Arena, lighting, HUD, audio and effects tuned for mobile |
 | 5.9 | Defensive play | Goalkeeper and defensive decision scenarios |
