@@ -54,7 +54,13 @@ jobs:
         run: |
           godot --headless --path . --script tests/test_football.gd 2>&1 | tee ci-logs/football.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/football.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/football.log)" -ge 548
+          test "$(grep -c '^PASS ' ci-logs/football.log)" -ge 837
+      - name: Scenario playability search
+        run: |
+          godot --headless --path . --script tests/test_scenario_playability.gd 2>&1 | tee ci-logs/playability.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/playability.log; then exit 1; fi
+          test "$(grep -Ec '^(SOLVED|UNRESOLVED) ' ci-logs/playability.log)" -eq 48
+          grep '^SCENARIO COVERAGE ' ci-logs/playability.log
       - name: Smoke test main scene
         run: |
           godot --headless --path . --quit-after 120 2>&1 | tee ci-logs/smoke.log
