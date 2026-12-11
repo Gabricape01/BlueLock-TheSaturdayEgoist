@@ -42,6 +42,13 @@ func _initialize() -> void:
 	require(absf(a.pos.x)<0.001 and absf(b.pos.x)>0.001,"spin changes physical direction")
 	var c: Dictionary = sim.advance_ball(Vector3(0,0.12,0),Vector3(0,3,-8),0.0,0.1)
 	require(c.pos.y>.12 and c.vel.y<3.0,"gravity and loft")
+	var rolling_pos := Vector3(0, EngineSim.RADIUS, 0)
+	var rolling_vel := Vector3(0, 0, -10.0)
+	for step in range(60):
+		var rolling: Dictionary = sim.advance_ball(rolling_pos, rolling_vel, 0.0, EngineSim.STEP)
+		rolling_pos = rolling.pos
+		rolling_vel = rolling.vel
+	require(absf(rolling_vel.length()-7.1)<0.02 and absf(rolling_pos.z+8.53)<0.04 and is_equal_approx(rolling_pos.y, EngineSim.RADIUS),"ground rolling uses friction without repeated impact damping")
 	for d in range(4):
 		for i in range(Scenarios.DATA.size()):
 			sim.reset(Scenarios.DATA[i][2],0,d)
