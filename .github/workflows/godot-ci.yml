@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Generate V5.6 weighted characters
+      - name: Generate V5.6.1 character art
         run: |
           python3 -m venv "$RUNNER_TEMP/character-venv"
           "$RUNNER_TEMP/character-venv/bin/pip" install numpy==2.2.6 scipy==1.15.3 trimesh==4.6.13
@@ -78,11 +78,11 @@ jobs:
       - name: Package complete Godot project including regenerated models
         run: |
           mkdir -p ci-build/source
-          git ls-files | zip -q ci-build/source/BlueLock-V5.6-Godot.zip -@
+          git ls-files | zip -q ci-build/source/BlueLock-V5.6.1-Godot.zip -@
       - uses: actions/upload-artifact@v4
         with:
-          name: BlueLock-V5.6-Godot-Project
-          path: ci-build/source/BlueLock-V5.6-Godot.zip
+          name: BlueLock-V5.6.1-Godot-Project
+          path: ci-build/source/BlueLock-V5.6.1-Godot.zip
           retention-days: 7
           if-no-files-found: error
       - name: Install matching export templates
