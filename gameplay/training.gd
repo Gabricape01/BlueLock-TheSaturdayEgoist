@@ -40,7 +40,11 @@ var kick_age := 0.0
 var receive_age := 10.0
 var receive_actor := -1
 var receive_origin := Vector3.ZERO
-const RECEIVE_SETTLE := 0.18
+const FIRST_TOUCH_WINDOW := 0.45
+const RECEIVE_SETTLE := 0.12
+var direct_gesture := false
+var keeper_pose_age := 10.0
+var seen_contact := 0
 var drag_kind := ""
 var drag_points := PackedVector2Array()
 var touch := {}
@@ -201,13 +205,18 @@ func reset_scenario() -> void:
 func _physics_process(dt: float) -> void:
 	if not paused and not completed: sim.tick(dt)
 	if not paused:
-		receive_age+=dt
+		if not direct_gesture: receive_age+=dt
+		keeper_pose_age+=dt
+		if sim.contact_serial!=seen_contact:
+			seen_contact=sim.contact_serial
+			if sim.last_contact in ["catch","parry"]: keeper_pose_age=0.0
+			update_hud()
 		if sim.phase=="windup" or sim.phase=="flight": kick_age+=dt
 		if sim.phase=="flight": camera_follow=true
 		elif sim.phase not in ["windup"]: camera_follow=false
 		if sim.phase=="decision" and last_phase=="flight":
 			receive_actor=sim.owner
-			receive_origin=ball_model.position
+			receive_origin=sim.first_touch_point if sim.first_touch_available else ball_model.position
 			receive_age=0.0
 			camera_follow=false
 			camera.frame_decision(sim.players[sim.owner].pos)
@@ -233,14 +242,17 @@ func update_scene(dt: float) -> void:
 		elif p.vel.length()>5.5 and sim.phase=="flight": play_clip(i,"Sprint",true,clampf(p.vel.length()/7.0,0.8,1.4))
 		elif p.vel.length()>0.5 and sim.phase=="flight": play_clip(i,"Run",true,clampf(p.vel.length()/5.0,0.8,1.5))
 		else: play_clip(i,"Idle",true)
-	if sim.phase=="decision" and receive_age<RECEIVE_SETTLE:
-		ball_model.position=receive_origin.lerp(sim.ball,smoothstep(0.0,RECEIVE_SETTLE,receive_age))
+		if i==6:
+			var lean := sin(clampf(keeper_pose_age/0.55,0.0,1.0)*PI)*sim.keeper_side*0.65
+			actors[i].rotation.z=lean
+	if sim.phase=="decision" and receive_age<FIRST_TOUCH_WINDOW+RECEIVE_SETTLE:
+		ball_model.position=receive_origin.lerp(sim.ball,smoothstep(FIRST_TOUCH_WINDOW,FIRST_TOUCH_WINDOW+RECEIVE_SETTLE,receive_age))
 	else:
 		ball_model.position=sim.ball
 	if sim.velocity.length()>0.1 and dt>0.0:
 		var axis := Vector3.UP.cross(sim.velocity)
 		if axis.length()>0.01: ball_model.rotate(axis.normalized(),sim.velocity.length()*dt/Football.RADIUS)
-	holder_ring.visible=sim.owner>=0 and sim.phase=="decision" and receive_age>=RECEIVE_SETTLE
+	holder_ring.visible=sim.owner>=0 and sim.phase=="decision"
 	if holder_ring.visible: holder_ring.position=sim.players[sim.owner].pos+Vector3.UP*0.025
 	var mesh := trail_mesh.mesh as ImmediateMesh
 	mesh.clear_surfaces()
@@ -366,7 +378,7 @@ func build_ui() -> void:
 	next_button=button("Avanti →",next_scenario)
 	actions.add_child(next_button)
 	info=Label.new()
-	info.text="Disegna dal pallone: vicino = rasoterra, lontano = più forza · due dita: zoom/sposta"
+	info.text="Disegna dal pallone · più lontano = più forza · gesto rapido alla ricezione = di prima"
 	info.add_theme_font_size_override("font_size",15)
 	info.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	root.add_child(info)
@@ -418,7 +430,7 @@ func update_hud() -> void:
 	objective.text=d[1]+"   |   Passaggi: %d / %d"%[sim.passes,d[3]]
 	var text := "Palla: "+str(sim.players[sim.owner].name)+" · leggi gli spazi e disegna." if sim.owner>=0 else "Pallone in gioco · corsa e intercetto in tempo reale."
 	if sim.reason!="": text=sim.reason
-	if sim.phase=="windup": text="Esecuzione..."
+	if sim.phase=="windup": text="Di prima!" if sim.first_time_kick else "Esecuzione..."
 	if sim.phase=="goal" and not completed: text="Gol, ma obiettivo passaggi non completato. Usa Rewind."
 	if completed: text="PROVA COMPLETATA · "+str(record.size())+" record registrati."
 	if paused: text="IN PAUSA · premi Riprendi."
@@ -445,6 +457,7 @@ func update_offscreen() -> void:
 			label.position=edge
 
 func cancel_gesture() -> void:
+	direct_gesture=false
 	drag_kind=""
 	if camera!=null: camera.set_aim_locked(false)
 	drag_points.clear()
@@ -452,13 +465,14 @@ func cancel_gesture() -> void:
 		aim_overlay.set_points(drag_points)
 		aim_overlay.set_sector(PackedVector2Array())
 func near_ball(point: Vector2) -> bool:
-	return sim.phase=="decision" and receive_age>=RECEIVE_SETTLE and not completed and sim.owner>=0 and not camera.is_position_behind(sim.ball) and camera.unproject_position(sim.ball).distance_to(point)<58.0
+	return sim.phase=="decision" and receive_age>=RECEIVE_SETTLE and not completed and sim.owner>=0 and not camera.is_position_behind(ball_model.position) and camera.unproject_position(ball_model.position).distance_to(point)<58.0
 func start_drag(point: Vector2, forced: String="") -> void:
 	if paused: return
 	drag_kind=forced if forced!="" else ("aim" if near_ball(point) else "orbit")
 	if drag_kind=="aim":
 		camera.set_aim_locked(true)
-		drag_points=PackedVector2Array([camera.unproject_position(sim.ball)])
+		direct_gesture=sim.first_touch_available and receive_age<FIRST_TOUCH_WINDOW
+		drag_points=PackedVector2Array([camera.unproject_position(ball_model.position)])
 		aim_overlay.set_sector(gesture_sector())
 		aim_overlay.set_points(drag_points)
 func drag(point: Vector2, relative: Vector2) -> void:
@@ -506,7 +520,7 @@ func screen_target(point: Vector2) -> Variant:
 
 # Compare the entire drawn gesture with the projected free-flight path, up to its target.
 func fit_error(destination: Vector3, bend: float, chord: Vector2) -> float:
-	var path: PackedVector3Array = sim.preview_path(destination,"auto",bend,1.0)
+	var path: PackedVector3Array = sim.preview_path(destination,"auto",bend,1.0,direct_gesture)
 	if path.size()<2: return INF
 	var line := PackedVector2Array()
 	var axis := chord.normalized()
@@ -529,7 +543,7 @@ func fit_error(destination: Vector3, bend: float, chord: Vector2) -> float:
 		error+=nearest*weight
 		total+=weight
 	# Prefer a simple straight kick when the improvement is negligible.
-	return error/maxf(total,1.0)+absf(bend)*2.0
+	return error/maxf(total,1.0)+0.4*line[-1].distance_squared_to(drag_points[-1])+absf(bend)*2.0
 
 func aim_plan(point: Vector2) -> Dictionary:
 	if drag_points.size()<2: return {}
@@ -539,15 +553,15 @@ func aim_plan(point: Vector2) -> Dictionary:
 	if chord.length()<20.0: return {}
 	var best := 0.0
 	var best_error := fit_error(destination,0.0,chord)
-	for i in range(-4,5):
-		var bend := i*0.25
+	for i in range(-6,7):
+		var bend := i/6.0
 		var error := fit_error(destination,bend,chord)
 		if error<best_error:
 			best=bend
 			best_error=error
 	var center := best
 	for i in range(-3,4):
-		var bend := clampf(center+i*0.0625,-1.0,1.0)
+		var bend := clampf(center+i*0.0277778,-1.0,1.0)
 		var error := fit_error(destination,bend,chord)
 		if error<best_error:
 			best=bend
@@ -559,8 +573,10 @@ func end_drag(point: Vector2) -> void:
 		if drag_points[-1].distance_to(point)>0.1: drag_points.append(point)
 		var plan := aim_plan(point)
 		if not plan.is_empty():
-			if sim.kick(plan.destination,"auto",plan.bend):
+			if sim.kick(plan.destination,"auto",plan.bend,1.0,direct_gesture):
 				kick_age=0.0
+				seen_contact=0
+				keeper_pose_age=10.0
 				update_hud()
 		else: status.text="Fuori dal raggio di calcio: mira all'interno del campo e dell'imbuto."
 	cancel_gesture()
