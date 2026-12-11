@@ -167,4 +167,20 @@ func _initialize() -> void:
 					opposite=maxf(opposite,-point.x*signf(bend_value))
 				var valid_arc := side>0.015 and opposite<0.15 if absf(bend_value)>0.01 else absf(plan.velocity.x)<0.001
 				require(valid_arc,"single arc bows to drawn side %s/%s/%s"%[distance,strength,bend_value])
+	# Continuous contact: entry time, moving defenders, high balls, and separation.
+	for radius in [0.35,0.48,0.65]:
+		for speed in [2.0,4.0,8.0,16.0]:
+			var start := Vector3(-speed*0.5,0.5,0)
+			var finish_point := Vector3(speed*0.5,0.5,0)
+			var t: float = sim.contact_fraction(start,finish_point,Vector3.ZERO,Vector3.ZERO,radius,1.28)
+			require(absf(t-(0.5-radius/speed))<0.0001,"swept entry %s/%s"%[radius,speed])
+			var moving: float = sim.contact_fraction(start,finish_point,Vector3(-speed*0.25,0,0),Vector3(speed*0.25,0,0),radius,1.28)
+			require(absf(moving-maxf(0.0,0.5-radius/(speed*0.5)))<0.0001,"relative moving contact %s/%s"%[radius,speed])
+			var miss: float = sim.contact_fraction(start+Vector3.UP*2,finish_point+Vector3.UP*2,Vector3.ZERO,Vector3.ZERO,radius,1.28)
+			require(miss<0.0,"high ball stays out of reach %s/%s"%[radius,speed])
+			var wide: float = sim.contact_fraction(start+Vector3(0,0,radius+0.1),finish_point+Vector3(0,0,radius+0.1),Vector3.ZERO,Vector3.ZERO,radius,1.28)
+			require(wide<0.0,"wide ball misses player %s/%s"%[radius,speed])
+	for height in [0.8,1.28,2.0]:
+		var descending: float = sim.contact_fraction(Vector3(0,height+1.0,0),Vector3(0,height-0.5,0),Vector3.ZERO,Vector3.ZERO,0.48,height)
+		require(absf(descending-2.0/3.0)<0.0001,"descending ball enters reach %s"%height)
 	quit(failures)
