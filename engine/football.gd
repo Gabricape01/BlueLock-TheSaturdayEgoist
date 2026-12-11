@@ -220,6 +220,12 @@ func launch_plan(destination: Vector3, kind: String, bend: float, power: float, 
 	# Launch outwards, then curve back towards the chosen endpoint.
 	var initial_spin := -clampf(bend,-1.0,1.0) * (lerpf(5.0,12.0,smoothstep(6.0,24.0,distance)) if kind=="auto" else (12.0 if kind=="shot" else 5.0))
 	var initial_velocity := flat.normalized() * speed + Vector3.UP * up
+	if kind=="auto" and absf(bend)>0.001:
+		# Scale spin with speed and distance: a long powerful shot needs much
+		# more lateral acceleration than a short pass to show the same arc.
+		var strength := clampf(2.2*speed*speed/maxf(distance,2.0),12.0,52.0)
+		initial_spin=-clampf(bend,-1.0,1.0)*strength
+		return solve_auto_arc(destination,flat.normalized(),speed,up,initial_spin,direct,auto_goal)
 	if kind=="shot" or auto_goal or absf(bend)>0.001:
 		var normal := Vector3.FORWARD if (kind=="shot" or auto_goal) and destination.z<origin.z else flat.normalized()
 		var lateral := Vector3(-normal.z,0,normal.x)
@@ -241,6 +247,40 @@ func launch_plan(destination: Vector3, kind: String, bend: float, power: float, 
 		initial_velocity=heading*speed+Vector3.UP*up
 		face=heading
 	return {"origin":origin,"face":face,"velocity":initial_velocity,"spin":initial_spin}
+
+# Fit a stronger but physically reachable single arc. All corrections happen
+# before the kick. If a tight bend cannot reach the target, reduce spin.
+func solve_auto_arc(destination: Vector3, direction: Vector3, speed: float, base_up: float, curve: float, direct: bool, goal: bool) -> Dictionary:
+	var normal := Vector3.FORWARD if goal else direction
+	var lateral := Vector3(-normal.z,0,normal.x)
+	var distance := maxf(0.7,Vector3(destination.x-ball.x,0,destination.z-ball.z).length())
+	var fallback := {}
+	var best_error := INF
+	for attempt in range(7):
+		var heading := direction
+		var up := base_up
+		var trial_spin := curve*pow(0.72,attempt)
+		# Start with an outward heading; the spin bends the ball back in.
+		heading=(direction-lateral*clampf(trial_spin*distance/(2.5*speed*speed),-0.8,0.8)).normalized()
+		for iteration in range(16):
+			var origin: Vector3 = first_touch_point if direct else players[owner].pos+heading*0.42+Vector3.UP*RADIUS
+			var v := heading*speed+Vector3.UP*up
+			var hit := aim_crossing(origin,v,trial_spin,destination,normal)
+			if not hit.reached: break
+			var error: Vector3 = destination-hit.pos
+			var side_error := error.dot(lateral)
+			var score := absf(side_error)+(absf(error.y) if goal else 0.0)
+			if score<best_error:
+				best_error=score
+				fallback={"origin":origin,"face":heading,"velocity":v,"spin":trial_spin}
+			if absf(side_error)<0.06 and (not goal or absf(error.y)<0.06):
+				return {"origin":origin,"face":heading,"velocity":v,"spin":trial_spin}
+			heading=(heading+lateral*clampf(side_error/distance,-0.28,0.28)).normalized()
+			if heading.dot(normal)<0.35: break
+			if goal: up=clampf(up+clampf(error.y/maxf(float(hit.time),0.05),-4.0,4.0),-8.0,18.0)
+	# Straight physical solution is preferable to a ball that never reaches.
+	if best_error<0.15: return fallback
+	return launch_plan(destination,"auto",0.0,1.0,direct)
 
 # Interpolated crossing of the target plane, using the same fixed-step physics as play.
 func aim_crossing(origin: Vector3, initial_velocity: Vector3, initial_spin: float, destination: Vector3, normal: Vector3) -> Dictionary:
@@ -473,6 +513,16 @@ func contact_fraction(old_ball: Vector3, new_ball: Vector3, old_player: Vector3,
 	return lo
 
 # Separate a catch from a parry using actual impact speed and reach.
+# Friendly first touch absorbs fast deliveries inside the actual contact volume.
+# Opponents retain the original interception difficulty; contested balls remain loose.
+func control_limit(i: int, height: float) -> float:
+	var p: Dictionary = players[i]
+	if i==6: return 32.0
+	if i<3: return 42.0+6.0*float(p.control)
+	var limit: float = 10.0+9.0*float(p.control)
+	if i==5 and height>0.45: limit+=2.0
+	return limit
+
 func keeper_response(relative_speed: float, height: float, distance: float) -> String:
 	var limit := lerpf(28.0,22.0,smoothstep(0.55,2.4,height))
 	limit-=4.0*smoothstep(0.2,0.65,distance)
@@ -581,8 +631,7 @@ func tick(dt: float = STEP) -> void:
 		var gap := Vector2(point.x-player_at_contact.x,point.z-player_at_contact.z).length()
 		# Relative ball speed limits clean control. Keeper can stop stronger shots.
 		var relative: Vector3 = velocity-p.vel
-		var limit: float = (32.0 if i == 6 else 10.0+9.0*p.control)
-		if i==5 and lerpf(old.y,ball.y,t)>0.45: limit+=2.0
+		var limit := control_limit(i,point.y)
 		hits.append({"i":i,"t":t,"dist":gap,"clean":relative.length() <= limit,"speed":relative.length()})
 	if not hits.is_empty():
 		hits.sort_custom(func(a,b): return a.i<b.i if absf(a.t-b.t)<0.000001 else a.t<b.t)
