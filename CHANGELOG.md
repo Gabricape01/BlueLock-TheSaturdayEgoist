@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.6 (character overhaul, CI pending)
+- Generate seven individually proportioned characters with signature hair locks, facial and kit detail, material-batched geometry and 15-joint weighted skin.
+- Preserve six authored animations, add three-band toon lighting, selective ink outlines and bone-attached shirt numbers.
+- Add separate CharacterShowcase scene; validate normalized joint weights and imported rigs/animations. CI packages regenerated source assets; raw branch archive requires regeneration.
+- Final artistic likeness, facial rig, refined deformation and motion quality require further review. V5.5.4 CI run 62 passed, 48/48 scenarios and both exports.
+
 ## 5.5.4 (control and spin, CI pending)
 - Improve friendly first-touch control for high-speed passes (42 + 6 × individual control in m/s relative speed), retaining actual contact height/radius, opponent interceptions, and contested balls.
 - Increase automatic kick spin with speed/distance and solve initial heading against the target, reducing spin only when the requested bend is not physically reachable. Compare the raw stroke and projected arc in both directions. No in-flight steering.
