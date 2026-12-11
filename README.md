@@ -1,7 +1,7 @@
 # BLUE LOCK — The Saturday Egoist
 
 ## V5.7 — Arena base
-Arena indoor a moduli, erba procedurale, porte con rete a maglie, pannelli e copertura adattiva alla camera. Il motore e i personaggi provvisori V5.6.1 restano invariati. Usare l'artefatto CI `BlueLock-V5.8-Cinematic-Godot-Project` per il progetto con GLB rigenerati. Le immagini `V5.8-Actual-Gameplay-Screenshots` sono catture reali della scena Training.
+Arena indoor a moduli, erba procedurale, porte con rete a maglie, pannelli e copertura adattiva alla camera. Il motore e i personaggi provvisori V5.6.1 restano invariati. Usare l'artefatto CI `BlueLock-V5.8.1-Replay-Godot-Project` per il progetto con GLB rigenerati. Le immagini `V5.8.1-Actual-Gameplay-Screenshots` sono catture reali della scena Training.
 ## V5.6.1 — Character art
 
 I modelli pesati V5.6.1 vengono generati prima dell'importazione. Per provarli senza Python, scaricare l'artefatto CI `BlueLock-V5.6.1-Facial-Godot-Project` ed estrarre anche lo ZIP interno, poi importare `project.godot`. Lo ZIP del branch contiene ancora i GLB V5.1 di partenza: per ottenere quelli V5.6.1 eseguire dalla cartella del progetto:
@@ -58,3 +58,7 @@ Prima di portare la campagna: test su Android reale, FPS e gesture, raggiungibil
 
 ## V5.8 — Cinematic camera
 Regia ON/OFF in gameplay: Hero automatically reframes passes, shots, curved shots and goals. Manual orbit and locked drawing projection take priority. No time scaling or replays yet. Seven captures include actual simulated kicks and two controlled goal-effect demonstrations.
+
+
+## V5.8.1 — Replay
+Replay dell'ultimo calcio a 60 campioni/s, massimo 12 s. Dopo un gol parte automaticamente se Regia ON. Il tasto Replay è disponibile a calcio concluso; velocità 0,25x/0,5x/1x, tre telecamere, ricomincia ed esci. Il replay non risimula il calcio e non altera fisica, obiettivi o salvataggi. Rewind e reset cancellano la registrazione. Il rallentatore riguarda il replay, non la simulazione live.
