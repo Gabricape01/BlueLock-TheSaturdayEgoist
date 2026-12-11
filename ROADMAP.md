@@ -7,7 +7,8 @@ The game is a private offline Android gift for Grise. Finish the football vertic
 | 5.1 | Godot training prototype | Existing local Android export; baseline preserved |
 | 5.1.1 | Development infrastructure | Asset checks, all football regressions, scene smoke test, Android and Windows debug artifacts |
 | 5.2 | Camera and aiming | Readable elevated third-person Hero view, free orbit/zoom, responsive touch and mouse controls |
-| 5.3 | Gesture trajectories | Clear pass/shot previews, consistent power and curve, cancel/retry |
+| 5.3 | Stabilization and regression coverage | 350 new parameterized checks; validate CI before further gesture and match work |
+| 5.3 follow-up | Gesture trajectories | Clear pass/shot previews, consistent power and curve, cancel/retry |
 | 5.4 | Off-ball AI | Intelligent runs and positioning; defenders contest plausible interceptions |
 | 5.5 | Ball physics | Reliable receiving, loose balls, goalkeeper interactions, deterministic rewind |
 | 5.6 | Character quality | Anime-inspired recognizable characters and Grise, mobile-friendly skinning |
