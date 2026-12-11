@@ -60,6 +60,11 @@ jobs:
           godot --headless --path . --script tests/test_camera.gd 2>&1 | tee ci-logs/camera.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/camera.log; then exit 1; fi
           test "$(grep -c '^PASS ' ci-logs/camera.log)" -eq 13
+      - name: Arena geometry and occlusion tests
+        run: |
+          godot --headless --path . --script tests/test_arena.gd 2>&1 | tee ci-logs/arena.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/arena.log; then exit 1; fi
+          test "$(grep -c '^PASS ' ci-logs/arena.log)" -eq 14
       - name: Football regression tests
         run: |
           godot --headless --path . --script tests/test_football.gd 2>&1 | tee ci-logs/football.log
@@ -86,14 +91,25 @@ jobs:
           path: ci-portraits/
           if-no-files-found: error
           retention-days: 7
+      - name: Render actual V5.7 gameplay views
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_arena.gd 2>&1 | tee ci-logs/arena-render.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/arena-render.log; then exit 1; fi
+          test "$(find ci-arena -name '*.png' | wc -l)" -eq 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V5.7-Actual-Gameplay-Screenshots
+          path: ci-arena/
+          if-no-files-found: error
+          retention-days: 7
       - name: Package complete Godot project including regenerated models
         run: |
           mkdir -p ci-build/source
-          git ls-files | zip -q ci-build/source/BlueLock-V5.6.1-Facial-Godot.zip -@
+          git ls-files | zip -q ci-build/source/BlueLock-V5.7-Arena-Godot.zip -@
       - uses: actions/upload-artifact@v4
         with:
-          name: BlueLock-V5.6.1-Facial-Godot-Project
-          path: ci-build/source/BlueLock-V5.6.1-Facial-Godot.zip
+          name: BlueLock-V5.7-Arena-Godot-Project
+          path: ci-build/source/BlueLock-V5.7-Arena-Godot.zip
           retention-days: 7
           if-no-files-found: error
       - name: Install matching export templates
