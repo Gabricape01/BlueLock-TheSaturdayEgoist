@@ -391,6 +391,33 @@ func tactical_destination(i: int, ally_chaser: int, rival_chaser: int, samples: 
 		dest=anchor.lerp(dest,0.65)
 	return Vector3(clampf(dest.x,-HALF_WIDTH+0.25,HALF_WIDTH-0.25),0,clampf(dest.z,-HALF_LENGTH+0.25,HALF_LENGTH-0.25))
 
+# Earliest swept contact between moving player and moving ball, including reachable height.
+# Returns -1 if their contact volumes never overlap during this simulation step.
+func contact_fraction(old_ball: Vector3, new_ball: Vector3, old_player: Vector3, new_player: Vector3, radius: float, max_height: float) -> float:
+	var a := Vector2(old_ball.x-old_player.x,old_ball.z-old_player.z)
+	var b := Vector2(new_ball.x-new_player.x,new_ball.z-new_player.z)-a
+	var lo := 0.0
+	var hi := 1.0
+	var c := a.length_squared()-radius*radius
+	var speed_sq := b.length_squared()
+	if speed_sq<0.00000001:
+		if c>0.0: return -1.0
+	else:
+		var dot := a.dot(b)
+		var disc := dot*dot-speed_sq*c
+		if disc<0.0: return -1.0
+		lo=maxf(lo,(-dot-sqrt(disc))/speed_sq)
+		hi=minf(hi,(-dot+sqrt(disc))/speed_sq)
+	var dy := new_ball.y-old_ball.y
+	if absf(dy)<0.000001:
+		if old_ball.y>max_height: return -1.0
+	elif dy>0.0:
+		hi=minf(hi,(max_height-old_ball.y)/dy)
+	else:
+		lo=maxf(lo,(max_height-old_ball.y)/dy)
+	if lo>hi: return -1.0
+	return lo
+
 func finish(result: String, text: String) -> void:
 	phase = result
 	reason = text
@@ -480,34 +507,33 @@ func tick(dt: float = STEP) -> void:
 		var p := players[i]
 		var radius := 0.65 if i == 6 else 0.48
 		var max_height := 2.42 if i == 6 else 1.28
-		var a: Vector3 = Vector3(old.x,0,old.z)-p.pos
-		var b := Vector3(ball.x-old.x,0,ball.z-old.z)
-		var t := 0.0
-		if b.length_squared() > 0.000001:
-			t = clampf(-a.dot(b)/b.length_squared(),0.0,1.0)
-		if t>crossing or (a+b*t).length() > radius or lerpf(old.y,ball.y,t)>max_height: continue
+		var t := contact_fraction(old,ball,positions[i],p.pos,radius,max_height)
+		if t<0.0 or t>crossing: continue
+		var point := old.lerp(ball,t)
+		var player_at_contact := positions[i].lerp(p.pos,t)
+		var gap := Vector2(point.x-player_at_contact.x,point.z-player_at_contact.z).length()
 		# Relative ball speed limits clean control. Keeper can stop stronger shots.
 		var relative: Vector3 = velocity-p.vel
 		var limit: float = (32.0 if i == 6 else 10.0+9.0*p.control)
 		if i==5 and lerpf(old.y,ball.y,t)>0.45: limit+=2.0
-		hits.append({"i":i,"t":t,"dist":(a+b*t).length(),"clean":relative.length() <= limit})
+		hits.append({"i":i,"t":t,"dist":gap,"clean":relative.length() <= limit})
 	if not hits.is_empty():
-		hits.sort_custom(func(a,b): return a.t+a.dist*0.1 < b.t+b.dist*0.1)
+		hits.sort_custom(func(a,b): return a.i<b.i if absf(a.t-b.t)<0.000001 else a.t<b.t)
 		var hit: Dictionary = hits[0]
 		var i: int = hit.i
-		if hits.size()>1 and players[hits[1].i].team != players[i].team and absf(hits[1].dist-hit.dist)<0.12:
+		if hits.size()>1 and players[hits[1].i].team != players[i].team and absf(hits[1].t-hit.t)<0.20 and absf(hits[1].dist-hit.dist)<0.12:
 			# Simultaneous challenge: loose ball, not an arbitrary winner.
 			ball_deflected = true
 			contact_cooldown[i]=elapsed+0.20
 			contact_cooldown[hits[1].i]=elapsed+0.20
 			velocity = velocity*0.36+Vector3(0,0.8,0)
-			ball += Vector3(0,0.03,-0.25)
+			ball = old.lerp(ball,hit.t)
 			return
 		if not hit.clean:
 			ball_deflected = true
 			contact_cooldown[i]=elapsed+0.20
 			velocity = velocity*0.44 + players[i].face*1.1 + Vector3.UP*0.55
-			ball += velocity.normalized()*0.32
+			ball = old.lerp(ball,hit.t)
 			return
 		owner = i
 		last_receiver = i
