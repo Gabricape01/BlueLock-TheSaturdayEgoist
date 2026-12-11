@@ -1,0 +1,21 @@
+# Development roadmap
+
+The game is a private offline Android gift for Grise. Finish the football vertical slice before integrating the campaign.
+
+| Version | Scope | Acceptance criteria |
+|---|---|---|
+| 5.1 | Godot training prototype | Existing local Android export; baseline preserved |
+| 5.1.1 | Development infrastructure | Asset checks, all football regressions, scene smoke test, Android and Windows debug artifacts |
+| 5.2 | Camera and aiming | Readable elevated third-person Hero view, free orbit/zoom, responsive touch and mouse controls |
+| 5.3 | Gesture trajectories | Clear pass/shot previews, consistent power and curve, cancel/retry |
+| 5.4 | Off-ball AI | Intelligent runs and positioning; defenders contest plausible interceptions |
+| 5.5 | Ball physics | Reliable receiving, loose balls, goalkeeper interactions, deterministic rewind |
+| 5.6 | Character quality | Anime-inspired recognizable characters and Grise, mobile-friendly skinning |
+| 5.7 | Football animations | Smooth transitions, accurate foot contact, receiving and shooting |
+| 5.8 | Presentation | Arena, lighting, HUD, audio and effects tuned for mobile |
+| 5.9 | Defensive play | Goalkeeper and defensive decision scenarios |
+| 6.0 | Football vertical slice | Complete enjoyable match tested on an actual Android phone |
+| 6.1 | Scenario editor | Repeatable scenario creation and validation |
+| 6.2–7.0 | Campaign | Selection arcs, clubs, Flow, story and personalized gift ending |
+
+The order is a working plan, not a promise of feature completion. Reassess after device testing.
