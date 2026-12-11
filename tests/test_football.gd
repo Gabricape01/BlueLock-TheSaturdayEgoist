@@ -108,4 +108,28 @@ func _initialize() -> void:
 					sim.tick()
 					if sim.phase not in ["windup","flight"]: break
 				require(unchanged and accepted and plan_ok and sim.phase in ["decision","goal","lost","out"] and sim.ball.is_finite(),"preview and action lifecycle %d/%d/%s"%[level,scenario,mode])
+	# Tactical roles must remain deterministic, bounded and independent of the drawn endpoint.
+	for d in range(4):
+		for scenario_index in range(Scenarios.DATA.size()):
+			sim.reset(Scenarios.DATA[scenario_index][2],0,d)
+			sim.kick(Vector3(0,0,-12),"pass")
+			for frame in range(25): sim.tick()
+			var samples: Array[Dictionary] = sim.predict()
+			var a_id: int = sim.choose_chaser(0,3,samples)
+			var r_id: int = sim.choose_chaser(3,6,samples)
+			require(a_id>=0 and a_id<3 and r_id>=3 and r_id<6,"AI team role assignment %d/%d"%[d,scenario_index])
+			var targets: Array[Vector3] = []
+			var bounded := true
+			for i in range(7):
+				var dest: Vector3 = sim.tactical_destination(i,a_id,r_id,samples)
+				targets.append(dest)
+				bounded=bounded and dest.is_finite() and absf(dest.x)<=EngineSim.HALF_WIDTH and absf(dest.z)<=EngineSim.HALF_LENGTH
+			require(bounded and targets[6].z<=-17.5 and absf(targets[6].x)<=EngineSim.GOAL_HALF+0.65,"AI bounded roles and keeper %d/%d"%[d,scenario_index])
+			var original: Vector3 = sim.target
+			sim.target=Vector3(13,0,20)
+			var same := true
+			for i in range(7):
+				same=same and targets[i].is_equal_approx(sim.tactical_destination(i,a_id,r_id,samples))
+			sim.target=original
+			require(same,"AI does not read drawn endpoint %d/%d"%[d,scenario_index])
 	quit(failures)
