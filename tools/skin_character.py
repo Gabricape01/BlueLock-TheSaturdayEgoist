@@ -84,8 +84,14 @@ def skin_character(g):
                 ids[mask,1]=index[other]
                 w[mask,1]=alpha[mask]
                 w[mask,0]=1-alpha[mask]
-        group = groups.setdefault(material, {'p':[],'n':[],'j':[],'w':[],'f':[],'morph':[],'count':0})
+        group = groups.setdefault(material, {'p':[],'n':[],'j':[],'w':[],'f':[],'morph':[],'uv':[],'count':0})
         group['morph'].append(expression_deltas(part,p) @ m[:3,:3].T)
+        # UVs are required by Godot's morph tangent generation. Untextured
+        # material geometry gets a stable planar projection on its widest axes.
+        axes=np.argsort(np.ptp(p,axis=0))[-2:]
+        uv=p[:,axes]
+        uv=(uv-uv.min(axis=0))/np.maximum(np.ptp(uv,axis=0),1e-6)
+        group['uv'].append(uv.astype('<f4'))
         group['p'].append(world.astype('<f4'))
         group['n'].append(normal.astype('<f4'))
         group['j'].append(ids)
@@ -100,6 +106,7 @@ def skin_character(g):
         attr={}
         for key,semantic,component,kind in [('p','POSITION',5126,'VEC3'),('n','NORMAL',5126,'VEC3'),('j','JOINTS_0',5123,'VEC4'),('w','WEIGHTS_0',5126,'VEC4')]:
             attr[semantic]=acc(np.concatenate(group[key]),component,kind,34962)
+        attr['TEXCOORD_0']=acc(np.concatenate(group['uv']),5126,'VEC2',34962)
         targets=[{'POSITION':acc(np.concatenate(group['morph'],axis=1)[k].astype('<f4'),5126,'VEC3',34962)} for k in range(len(EXPRESSION_NAMES))]
         primitives.append({'attributes':attr,'indices':acc(np.concatenate(group['f']).astype('<u4'),5125,'SCALAR',34963),'material':g['mat'](material),'targets':targets})
     # Keep one mesh, one skin, and the original bone animation targets.
