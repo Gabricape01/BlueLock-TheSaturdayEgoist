@@ -54,7 +54,7 @@ jobs:
         run: |
           godot --headless --path . --script tests/test_character_rigs.gd 2>&1 | tee ci-logs/character-rigs.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/character-rigs.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/character-rigs.log)" -eq 105
+          test "$(grep -c '^PASS ' ci-logs/character-rigs.log)" -eq 154
       - name: Camera regression tests
         run: |
           godot --headless --path . --script tests/test_camera.gd 2>&1 | tee ci-logs/camera.log
@@ -75,14 +75,25 @@ jobs:
         run: |
           godot --headless --path . --quit-after 120 2>&1 | tee ci-logs/smoke.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/smoke.log; then exit 1; fi
+      - name: Render character portraits in Godot
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --rendering-method gl_compatibility --script tests/render_portraits.gd 2>&1 | tee ci-logs/portraits.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/portraits.log; then exit 1; fi
+          test "$(find ci-portraits -name '*.png' | wc -l)" -eq 21
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CharacterLab-Real-Godot-Portraits
+          path: ci-portraits/
+          if-no-files-found: error
+          retention-days: 7
       - name: Package complete Godot project including regenerated models
         run: |
           mkdir -p ci-build/source
-          git ls-files | zip -q ci-build/source/BlueLock-V5.6.1-Godot.zip -@
+          git ls-files | zip -q ci-build/source/BlueLock-V5.6.1-Facial-Godot.zip -@
       - uses: actions/upload-artifact@v4
         with:
-          name: BlueLock-V5.6.1-Godot-Project
-          path: ci-build/source/BlueLock-V5.6.1-Godot.zip
+          name: BlueLock-V5.6.1-Facial-Godot-Project
+          path: ci-build/source/BlueLock-V5.6.1-Facial-Godot.zip
           retention-days: 7
           if-no-files-found: error
       - name: Install matching export templates
