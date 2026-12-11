@@ -1,0 +1,51 @@
+extends SceneTree
+# Capture the actual playable scene, with HUD and the current character assets.
+func _initialize() -> void:
+	call_deferred("capture")
+
+func capture() -> void:
+	root.size=Vector2i(1280,720)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://ci-arena"))
+	var game = load("res://gameplay/Training.tscn").instantiate()
+	root.add_child(game)
+	await process_frame
+	game.paused=true
+	var camera = game.camera
+	var original_focus: Vector3=camera.focus
+	# Hero camera: the real default perspective from the first scenario.
+	await save_frame("01_Gameplay")
+	# Low camera view demonstrates indoor ceiling and lighting.
+	camera.mode=1
+	camera.focus=Vector3(0,0,-12)
+	camera.yaw=0.25
+	camera.pitch=0.25
+	camera.distance=17.5
+	camera.target_fov=65.0
+	camera.update_view(true)
+	game.arena.adjust_walls(camera.position)
+	await save_frame("02_InsideArena")
+	# Tactical camera: overview of the playing area and side wall modules.
+	camera.focus=Vector3.ZERO
+	camera.yaw=0.20
+	camera.pitch=1.19
+	camera.distance=42.0
+	camera.target_fov=55.0
+	camera.update_view(true)
+	game.arena.adjust_walls(camera.position)
+	await save_frame("03_Tactical")
+	camera.focus=original_focus
+	quit(0)
+
+func save_frame(label: String) -> void:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var im := root.get_texture().get_image()
+	if im==null or im.is_empty():
+		push_error("Missing arena rendering")
+		quit(1)
+		return
+	if im.save_png("res://ci-arena/"+label+".png")!=OK:
+		push_error("Cannot save arena rendering")
+		quit(1)
+		return
+	print("RENDER ARENA ",label)
