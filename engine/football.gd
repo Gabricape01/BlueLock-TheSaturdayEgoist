@@ -46,6 +46,9 @@ var last_contact := ""
 var contact_serial := 0
 var keeper_action := ""
 var keeper_side := 0.0
+var first_touch_point := Vector3.ZERO
+var first_touch_available := false
+var first_time_kick := false
 
 func reset(positions: Array, holder: int, level: int) -> void:
 	players.clear()
@@ -81,6 +84,9 @@ func reset(positions: Array, holder: int, level: int) -> void:
 	contact_serial=0
 	keeper_action=""
 	keeper_side=0.0
+	first_touch_point=Vector3.ZERO
+	first_touch_available=false
+	first_time_kick=false
 	history.clear()
 	trail.clear()
 	attach_ball()
@@ -91,7 +97,7 @@ func attach_ball() -> void:
 		ball = p.pos + p.face * 0.42 + Vector3.UP * RADIUS
 
 func snapshot() -> Dictionary:
-	return {"players":players.duplicate(true),"ball":ball,"owner":owner,"passes":passes,"interceptions":interceptions,"last_receiver":last_receiver}
+	return {"players":players.duplicate(true),"ball":ball,"owner":owner,"passes":passes,"interceptions":interceptions,"last_receiver":last_receiver,"first_touch_point":first_touch_point,"first_touch_available":first_touch_available}
 
 func rewind() -> bool:
 	if history.is_empty():
@@ -126,6 +132,11 @@ func rewind() -> bool:
 	contact_serial=0
 	keeper_action=""
 	keeper_side=0.0
+	first_touch_point=Vector3.ZERO
+	first_touch_available=false
+	first_time_kick=false
+	first_touch_point=state.get("first_touch_point",Vector3.ZERO)
+	first_touch_available=state.get("first_touch_available",false)
 	return true
 
 # A wide directional sector centred on the holder's facing, in world metres.
@@ -138,7 +149,7 @@ func gesture_allowed(destination: Vector3) -> bool:
 func automatic_goal(destination: Vector3) -> bool:
 	return absf(destination.z+HALF_LENGTH)<0.05
 
-func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 1.0) -> bool:
+func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 1.0, first_time: bool = false) -> bool:
 	if phase != "decision" or owner < 0 or kind not in ["pass", "lob", "shot", "auto"] or not destination.is_finite() or not is_finite(bend) or not is_finite(power):
 		return false
 	var delta := destination - ball
@@ -152,12 +163,13 @@ func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 
 	support_anchor.clear()
 	for p in players: support_anchor.append(p.pos)
 	last_receiver = -1
-	var plan := launch_plan(destination,kind,bend,power)
+	var direct := first_time and first_touch_available
+	var plan := launch_plan(destination,kind,bend,power,direct)
 	players[kicker].face = plan.face
 	ball = plan.origin
 	launch_velocity = plan.velocity
 	launch_spin = plan.spin
-	windup = 0.29
+	windup = 0.10 if direct else 0.29
 	elapsed = 0.0
 	stopped_time = 0.0
 	contact_cooldown.clear()
@@ -170,16 +182,21 @@ func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 
 	contact_serial=0
 	keeper_action=""
 	keeper_side=0.0
+	first_touch_point=Vector3.ZERO
+	first_touch_available=false
+	first_time_kick=false
+	first_time_kick=direct
 	trail.clear()
 	phase = "windup"
 	reason = ""
 	return true
 
 # Shared, side-effect-free launch calculation for the gesture preview and actual kick.
-func launch_plan(destination: Vector3, kind: String, bend: float, power: float) -> Dictionary:
+func launch_plan(destination: Vector3, kind: String, bend: float, power: float, first_time: bool = false) -> Dictionary:
 	var flat := Vector3(destination.x-ball.x,0,destination.z-ball.z)
 	var face := flat.normalized()
-	var origin: Vector3 = players[owner].pos + face * 0.42 + Vector3.UP * RADIUS
+	var direct := first_time and first_touch_available
+	var origin: Vector3 = first_touch_point if direct else players[owner].pos + face * 0.42 + Vector3.UP * RADIUS
 	flat = Vector3(destination.x-origin.x,0,destination.z-origin.z)
 	var distance := flat.length()
 	var speed := sqrt(2.0 * 2.9 * distance + 5.5 * 5.5)
@@ -210,7 +227,7 @@ func launch_plan(destination: Vector3, kind: String, bend: float, power: float) 
 		# Solve the launch parameters using the actual integrator, not a scripted path.
 		# No correction takes place once the ball is in flight.
 		for iteration in range(6):
-			origin = players[owner].pos + heading*0.42 + Vector3.UP*RADIUS
+			origin = first_touch_point if direct else players[owner].pos + heading*0.42 + Vector3.UP*RADIUS
 			initial_velocity=heading*speed+Vector3.UP*up
 			var crossing := aim_crossing(origin,initial_velocity,initial_spin,destination,normal)
 			if not crossing.reached: break
@@ -220,7 +237,7 @@ func launch_plan(destination: Vector3, kind: String, bend: float, power: float) 
 			heading=(heading+lateral*clampf(side_error/maxf(distance,0.7),-0.18,0.18)).normalized()
 			if kind=="shot" or auto_goal:
 				up=clampf(up+clampf(error.y/maxf(float(crossing.time),0.05),-4.0,4.0),-8.0,18.0)
-		origin = players[owner].pos + heading*0.42 + Vector3.UP*RADIUS
+		origin = first_touch_point if direct else players[owner].pos + heading*0.42 + Vector3.UP*RADIUS
 		initial_velocity=heading*speed+Vector3.UP*up
 		face=heading
 	return {"origin":origin,"face":face,"velocity":initial_velocity,"spin":initial_spin}
@@ -244,11 +261,11 @@ func aim_crossing(origin: Vector3, initial_velocity: Vector3, initial_spin: floa
 		if v.length()<0.2: break
 	return {"reached":false,"pos":p,"time":0.0}
 
-func preview_path(destination: Vector3, kind: String, bend: float, power: float) -> PackedVector3Array:
+func preview_path(destination: Vector3, kind: String, bend: float, power: float, first_time: bool = false) -> PackedVector3Array:
 	var points := PackedVector3Array()
 	if phase != "decision" or owner < 0 or kind not in ["pass","lob","shot","auto"] or not destination.is_finite() or not is_finite(bend) or not is_finite(power) or Vector2(destination.x-ball.x,destination.z-ball.z).length() < 0.7:
 		return points
-	var plan := launch_plan(destination,kind,bend,power)
+	var plan := launch_plan(destination,kind,bend,power,first_time)
 	var p: Vector3 = plan.origin
 	var v: Vector3 = plan.velocity
 	var curve: float = plan.spin
@@ -606,6 +623,8 @@ func tick(dt: float = STEP) -> void:
 		if i!=6: last_contact="receive" if i<3 else "interception"
 		last_receiver = i
 		if i < 3:
+			first_touch_point=old.lerp(ball,hit.t)
+			first_touch_available=true
 			if i != kicker: passes += 1
 			finish("decision",str(players[i].name)+" controlla il pallone.")
 			attach_ball()
