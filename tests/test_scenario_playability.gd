@@ -39,6 +39,8 @@ func solve(index: int, level: int) -> Dictionary:
 			sim.passes=node.state.passes
 			sim.interceptions=node.state.interceptions
 			sim.last_receiver=node.state.last_receiver
+			sim.first_touch_point=node.state.first_touch_point
+			sim.first_touch_available=node.state.first_touch_available
 			sim.phase="decision"
 			sim.history.clear()
 			for action in candidates(sim,bool(data[4]) and sim.passes>=int(data[3])):
