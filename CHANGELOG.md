@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.8.1 (replay)
+- Record bounded visual snapshots of the last kick; interpolate ball, actors, clip positions and facial weights. Three camera angles, three rates, restart and exit. Auto replay after a goal with cinematic direction enabled.
+- Freeze simulation during playback; restore camera, live visuals and UI on exit. Clear recording on reset and rewind. No changes to football engine or global time scale.
+- Add 18 replay checks and three real recorded-shot replay screenshots. V5.8 CI passed 48/48 scenarios and both exports.
+
 ## 5.8 (cinematic camera)
 - Optional auto framing of passes, shots, curved shots and goals; smooth transitions back to Hero with manual view and aiming precedence.
 - Eight camera checks, seven real Godot captures including actual simulated pass and shot, controlled goal demonstrations. Retain arena polish and existing football mechanics.
