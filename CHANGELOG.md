@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.6.1 facial polish (CI pending)
+- Five blend shapes and visual-only automatic blink, focus, joy, effort and surprise linked to play state. Character Lab supports expression selection.
+- 49 additional runtime checks, exported morph target validation and a 21-frame real Godot portrait render suite. Gameplay untouched.
+
 ## 5.6.1 (character art, CI pending)
 - Replace shared recolored hair locks with individually authored swept geometry and scalp caps, distinctive eye openings, eyeliner, irises, eyebrows and jaw proportions. Add synthetic keeper face plate and visor.
 - Add portrait framing and animation pause to Character Lab; verify facial/hair components and preserve skin and clip tests.
