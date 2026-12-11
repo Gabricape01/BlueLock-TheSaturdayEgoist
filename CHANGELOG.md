@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.2 (in development)
+- Elevated Hero camera with adjustable orbit, zoom and pan; smooth interpolation for preset transitions and receiving decisions.
+- Automatic tracking is limited to Hero mode. Tactical, free and close-up modes preserve manual framing.
+- Lock the camera projection while drawing a pass or shot; release it when the gesture ends or is cancelled.
+- Add 13 headless camera assertions to CI. Visual framing, touch behavior and performance still need real-device testing.
+
 ## 5.1.1 (in development)
 - Added Godot 4.6 CI workflow: GLB validation, project import, football regression, main-scene smoke check and debug exports.
 - Added ignore rules for generated builds, signing keys and logs.
