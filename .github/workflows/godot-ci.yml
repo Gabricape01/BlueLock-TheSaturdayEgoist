@@ -27,6 +27,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Generate V5.6 weighted characters
+        run: |
+          python3 -m venv "$RUNNER_TEMP/character-venv"
+          "$RUNNER_TEMP/character-venv/bin/pip" install numpy==2.2.6 scipy==1.15.3 trimesh==4.6.13
+          "$RUNNER_TEMP/character-venv/bin/python" tools/generate_characters.py
       - name: Validate source GLB assets
         run: |
           mkdir -p ci-logs
@@ -45,6 +50,11 @@ jobs:
           godot --version | tee ci-logs/version.log
           godot --headless --path . --editor --import 2>&1 | tee ci-logs/import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/import.log; then exit 1; fi
+      - name: Character rig import tests
+        run: |
+          godot --headless --path . --script tests/test_character_rigs.gd 2>&1 | tee ci-logs/character-rigs.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/character-rigs.log; then exit 1; fi
+          test "$(grep -c '^PASS ' ci-logs/character-rigs.log)" -eq 105
       - name: Camera regression tests
         run: |
           godot --headless --path . --script tests/test_camera.gd 2>&1 | tee ci-logs/camera.log
@@ -65,6 +75,16 @@ jobs:
         run: |
           godot --headless --path . --quit-after 120 2>&1 | tee ci-logs/smoke.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/smoke.log; then exit 1; fi
+      - name: Package complete Godot project including regenerated models
+        run: |
+          mkdir -p ci-build/source
+          git ls-files | zip -q ci-build/source/BlueLock-V5.6-Godot.zip -@
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlueLock-V5.6-Godot-Project
+          path: ci-build/source/BlueLock-V5.6-Godot.zip
+          retention-days: 7
+          if-no-files-found: error
       - name: Install matching export templates
         run: |
           release="$GODOT_VERSION-stable"
