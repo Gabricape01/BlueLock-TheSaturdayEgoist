@@ -15,13 +15,14 @@ func candidates(sim, allow_shot: bool) -> Array:
 		if i==sim.owner: continue
 		var point: Vector3 = sim.players[i].pos
 		for lead in [Vector3.ZERO,Vector3(0,0,-2.5),Vector3(2,0,-1),Vector3(-2,0,-1)]:
-			result.append([point+lead,"pass",0.0,1.0])
-		result.append([point,"lob",0.0,1.0])
+			for bend in [0.0,-0.5,0.5]:
+				if sim.gesture_allowed(point+lead): result.append([point+lead,"auto",bend,1.0])
 	if allow_shot:
 		for x in [-3.1,-2.0,0.0,2.0,3.1]:
 			for y in [0.35,1.9]:
 				for bend in [-0.5,0.0,0.5]:
-					result.append([Vector3(x,y,-Football.HALF_LENGTH),"shot",bend,1.15])
+					var aim := Vector3(x,y,-Football.HALF_LENGTH)
+					if sim.gesture_allowed(aim): result.append([aim,"auto",bend,1.0])
 	return result
 
 func solve(index: int, level: int) -> Dictionary:
