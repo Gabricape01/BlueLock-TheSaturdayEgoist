@@ -6,6 +6,38 @@ All geometry is original procedural geometry; no external model dependencies.
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+EXPRESSION_NAMES = ['Blink','Focus','Joy','Effort','Surprise']
+
+def expression_deltas(part,p):
+    """Five local-space morph targets; non-facial geometry stays unchanged."""
+    result=np.zeros((len(EXPRESSION_NAMES),len(p),3),dtype='<f4')
+    x,y,z=p.T
+    if part in ('Eyeliner','Sclera','Iris','Pupil','Eye glint'):
+        result[0,:,1]=(.119-y)*.96
+        if part!='Eyeliner': result[0,:,2]=-.010
+        result[1,:,1]=(.119-y)*.40
+        result[3,:,1]=(.119-y)*.56
+        result[4,:,1]=(y-.119)*.22
+    elif part=='Brow':
+        side=np.sign(x.mean())
+        inner=np.clip(1-np.abs(x)/.08,0,1)
+        result[1,:,1]=-.008*inner
+        result[2,:,1]=.004
+        result[3,:,1]=-.011*inner
+        result[4,:,1]=.010
+    elif part=='Mouth line':
+        edge=np.clip(np.abs(x)/.024,0,1)
+        result[2,:,1]=.010*edge-.002
+        result[2,:,0]=x*.14
+        result[3,:,1]=(y-.045)*2.0-.005
+        result[4,:,1]=(y-.045)*3.0-.004
+    elif part=='Visor luminous eye':
+        result[0,:,1]=(.132-y)*.90
+        result[1,:,1]=(.132-y)*.38
+        result[3,:,1]=(.132-y)*.60
+        result[4,:,1]=(y-.132)*.28
+    return result
+
 def skin_character(g):
     nodes, meshes = g['nodes'], g['meshes']
     root, hip = g['root'], g['hip']
@@ -52,7 +84,8 @@ def skin_character(g):
                 ids[mask,1]=index[other]
                 w[mask,1]=alpha[mask]
                 w[mask,0]=1-alpha[mask]
-        group = groups.setdefault(material, {'p':[],'n':[],'j':[],'w':[],'f':[],'count':0})
+        group = groups.setdefault(material, {'p':[],'n':[],'j':[],'w':[],'f':[],'morph':[],'count':0})
+        group['morph'].append(expression_deltas(part,p) @ m[:3,:3].T)
         group['p'].append(world.astype('<f4'))
         group['n'].append(normal.astype('<f4'))
         group['j'].append(ids)
@@ -67,10 +100,11 @@ def skin_character(g):
         attr={}
         for key,semantic,component,kind in [('p','POSITION',5126,'VEC3'),('n','NORMAL',5126,'VEC3'),('j','JOINTS_0',5123,'VEC4'),('w','WEIGHTS_0',5126,'VEC4')]:
             attr[semantic]=acc(np.concatenate(group[key]),component,kind,34962)
-        primitives.append({'attributes':attr,'indices':acc(np.concatenate(group['f']).astype('<u4'),5125,'SCALAR',34963),'material':g['mat'](material)})
+        targets=[{'POSITION':acc(np.concatenate(group['morph'],axis=1)[k].astype('<f4'),5126,'VEC3',34962)} for k in range(len(EXPRESSION_NAMES))]
+        primitives.append({'attributes':attr,'indices':acc(np.concatenate(group['f']).astype('<u4'),5125,'SCALAR',34963),'material':g['mat'](material),'targets':targets})
     # Keep one mesh, one skin, and the original bone animation targets.
     meshes.clear()
-    meshes.append({'name':'Weighted anime character','primitives':primitives})
+    meshes.append({'name':'Weighted anime character','primitives':primitives,'weights':[0.0]*len(EXPRESSION_NAMES),'extras':{'targetNames':EXPRESSION_NAMES}})
     mesh_node=g['node']('CharacterMesh',parent=root)
     nodes[mesh_node].update(mesh=0,skin=0)
     # glTF stores MAT4 columns in sequence, unlike NumPy row-major matrices.
