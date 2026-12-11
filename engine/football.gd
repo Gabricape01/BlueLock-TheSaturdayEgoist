@@ -42,6 +42,10 @@ var active_ally := -1
 var active_rival := -1
 var next_role_update := 0.0
 var marks: Dictionary = {}
+var last_contact := ""
+var contact_serial := 0
+var keeper_action := ""
+var keeper_side := 0.0
 
 func reset(positions: Array, holder: int, level: int) -> void:
 	players.clear()
@@ -73,6 +77,10 @@ func reset(positions: Array, holder: int, level: int) -> void:
 	active_rival = -1
 	next_role_update = 0.0
 	marks.clear()
+	last_contact=""
+	contact_serial=0
+	keeper_action=""
+	keeper_side=0.0
 	history.clear()
 	trail.clear()
 	attach_ball()
@@ -114,6 +122,10 @@ func rewind() -> bool:
 	active_rival = -1
 	next_role_update = 0.0
 	marks.clear()
+	last_contact=""
+	contact_serial=0
+	keeper_action=""
+	keeper_side=0.0
 	return true
 
 # A wide directional sector centred on the holder's facing, in world metres.
@@ -154,6 +166,10 @@ func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 
 	active_rival = -1
 	next_role_update = 0.0
 	marks.clear()
+	last_contact=""
+	contact_serial=0
+	keeper_action=""
+	keeper_side=0.0
 	trail.clear()
 	phase = "windup"
 	reason = ""
@@ -439,6 +455,19 @@ func contact_fraction(old_ball: Vector3, new_ball: Vector3, old_player: Vector3,
 	if lo>hi: return -1.0
 	return lo
 
+# Separate a catch from a parry using actual impact speed and reach.
+func keeper_response(relative_speed: float, height: float, distance: float) -> String:
+	var limit := lerpf(28.0,22.0,smoothstep(0.55,2.4,height))
+	limit-=4.0*smoothstep(0.2,0.65,distance)
+	return "catch" if relative_speed<=limit else "parry"
+
+func parry_velocity(incoming: Vector3, impact: Vector3, keeper_pos: Vector3) -> Vector3:
+	var side := signf(impact.x-keeper_pos.x)
+	if is_zero_approx(side): side=1.0 if incoming.x>=0.0 else -1.0
+	# Redirect away from the goal, dissipate kinetic energy, never teleport.
+	var result := Vector3(side*maxf(2.0,absf(incoming.x)*0.45),maxf(0.5,absf(incoming.y)*0.28),maxf(2.0,absf(incoming.z)*0.36))
+	return result.limit_length(incoming.length()*0.72)
+
 func finish(result: String, text: String) -> void:
 	phase = result
 	reason = text
@@ -537,26 +566,44 @@ func tick(dt: float = STEP) -> void:
 		var relative: Vector3 = velocity-p.vel
 		var limit: float = (32.0 if i == 6 else 10.0+9.0*p.control)
 		if i==5 and lerpf(old.y,ball.y,t)>0.45: limit+=2.0
-		hits.append({"i":i,"t":t,"dist":gap,"clean":relative.length() <= limit})
+		hits.append({"i":i,"t":t,"dist":gap,"clean":relative.length() <= limit,"speed":relative.length()})
 	if not hits.is_empty():
 		hits.sort_custom(func(a,b): return a.i<b.i if absf(a.t-b.t)<0.000001 else a.t<b.t)
 		var hit: Dictionary = hits[0]
 		var i: int = hit.i
+		contact_serial+=1
 		if hits.size()>1 and players[hits[1].i].team != players[i].team and absf(hits[1].t-hit.t)<0.20 and absf(hits[1].dist-hit.dist)<0.12:
 			# Simultaneous challenge: loose ball, not an arbitrary winner.
+			last_contact="challenge"
 			ball_deflected = true
 			contact_cooldown[i]=elapsed+0.20
 			contact_cooldown[hits[1].i]=elapsed+0.20
 			velocity = velocity*0.36+Vector3(0,0.8,0)
 			ball = old.lerp(ball,hit.t)
 			return
-		if not hit.clean:
+		if i==6:
+			var impact := old.lerp(ball,hit.t)
+			var keeper_pos: Vector3 = positions[6].lerp(players[6].pos,hit.t)
+			keeper_side=signf(impact.x-keeper_pos.x)
+			keeper_action=keeper_response(hit.speed,impact.y,hit.dist)
+			last_contact=keeper_action
+			if keeper_action=="parry":
+				ball_deflected=true
+				contact_cooldown[6]=elapsed+0.32
+				velocity=parry_velocity(velocity,impact,keeper_pos)
+				spin*=0.30
+				ball=impact
+				reason="Respinta di Blue Lock Man: pallone ancora in gioco!"
+				return
+		elif not hit.clean:
+			last_contact="deflection"
 			ball_deflected = true
 			contact_cooldown[i]=elapsed+0.20
 			velocity = velocity*0.44 + players[i].face*1.1 + Vector3.UP*0.55
 			ball = old.lerp(ball,hit.t)
 			return
 		owner = i
+		if i!=6: last_contact="receive" if i<3 else "interception"
 		last_receiver = i
 		if i < 3:
 			if i != kicker: passes += 1
