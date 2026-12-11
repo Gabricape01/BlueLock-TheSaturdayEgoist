@@ -1,7 +1,7 @@
 # BLUE LOCK — The Saturday Egoist
 ## V5.6.1 — Character art
 
-I modelli pesati V5.6.1 vengono generati prima dell'importazione. Per provarli senza Python, scaricare l'artefatto CI `BlueLock-V5.6.1-Godot-Project` ed estrarre anche lo ZIP interno, poi importare `project.godot`. Lo ZIP del branch contiene ancora i GLB V5.1 di partenza: per ottenere quelli V5.6.1 eseguire dalla cartella del progetto:
+I modelli pesati V5.6.1 vengono generati prima dell'importazione. Per provarli senza Python, scaricare l'artefatto CI `BlueLock-V5.6.1-Facial-Godot-Project` ed estrarre anche lo ZIP interno, poi importare `project.godot`. Lo ZIP del branch contiene ancora i GLB V5.1 di partenza: per ottenere quelli V5.6.1 eseguire dalla cartella del progetto:
 
 ```powershell
 py -3.12 -m venv .venv
@@ -9,7 +9,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe tools/generate_characters.py
 ```
 
-Aprire `gameplay/CharacterShowcase.tscn` e premere F6 per ispezionare i sette personaggi, cambiare animazione, ruotare e zoomare. F alterna ritratto e figura intera; P mette in pausa l'animazione. I volti e i capelli sono ridisegnati in geometria 3D specifica per personaggio; la somiglianza artistica resta da verificare visivamente. F5 avvia il gioco. I modelli sono procedurali con skin a 15 ossa e sei clip ereditate; il rig è predisposto per il rifacimento delle animazioni. Non sono ancora asset artistici definitivi, né dispongono di rig facciale.
+Aprire `gameplay/CharacterShowcase.tscn` e premere F6 per ispezionare i sette personaggi, cambiare animazione, ruotare e zoomare. F alterna ritratto e figura intera; P mette in pausa l'animazione; V cambia espressione (neutra, concentrazione, gioia, sforzo, sorpresa, occhi chiusi). I volti e i capelli sono ridisegnati in geometria 3D specifica per personaggio; la somiglianza artistica resta da verificare visivamente. F5 avvia il gioco. I modelli sono procedurali con skin a 15 ossa e sei clip ereditate; il rig è predisposto per il rifacimento delle animazioni. Non sono ancora asset artistici definitivi, ma dispongono ora di cinque blend shape facciali (non di un rig facciale completo).
 
 ## Documentazione del prototipo V5.1
 
