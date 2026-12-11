@@ -201,4 +201,25 @@ func _initialize() -> void:
 		var crossing: Dictionary = sim.aim_crossing(plan.origin,plan.velocity,plan.spin,aim,Vector3.FORWARD)
 		require(crossing.reached and crossing.pos.distance_to(aim)<0.25,"auto goal convergence %s"%bend)
 		require(sim.kick(aim,"auto",bend) and sim.launch_velocity.is_equal_approx(plan.velocity),"auto release uses fitted launch %s"%bend)
+	# Keeper response is monotonic with impact speed, height and reach.
+	for height in [0.2,0.8,1.4,2.2]:
+		for reach in [0.1,0.35,0.6]:
+			require(sim.keeper_response(12.0,height,reach)=="catch" and sim.keeper_response(35.0,height,reach)=="parry","keeper catch versus parry %s/%s"%[height,reach])
+			for side in [-1.0,1.0]:
+				var incoming := Vector3(side*3.0,1.0,-30.0)
+				var result: Vector3 = sim.parry_velocity(incoming,Vector3(side*reach,height,-21),Vector3(0,0,-21))
+				require(result.is_finite() and result.z>0 and result.x*side>0 and result.length()<=incoming.length()*0.72+0.001,"keeper parry dissipation %s/%s/%s"%[height,reach,side])
+	# First-time kicks originate at the contact point rather than the resting foot.
+	for height in [EngineSim.RADIUS,0.6,1.15]:
+		for bend_value in [-0.5,0.0,0.5]:
+			sim.reset(empty_field,0,1)
+			sim.first_touch_point=sim.ball+Vector3(0.1,height-EngineSim.RADIUS,0.0)
+			sim.first_touch_available=true
+			var contact: Vector3 = sim.first_touch_point
+			var aim := Vector3(0,1.0,-22.0)
+			var plan: Dictionary = sim.launch_plan(aim,"auto",bend_value,1.0,true)
+			var preview: PackedVector3Array = sim.preview_path(aim,"auto",bend_value,1.0,true)
+			require(plan.origin.is_equal_approx(contact) and preview.size()>1 and preview[0].is_equal_approx(contact),"direct contact origin %s/%s"%[height,bend_value])
+			require(sim.kick(aim,"auto",bend_value,1.0,true) and sim.first_time_kick and sim.windup<0.15 and sim.ball.is_equal_approx(contact),"direct faster release %s/%s"%[height,bend_value])
+			require(sim.rewind() and sim.first_touch_available and sim.first_touch_point.is_equal_approx(contact),"direct rewind %s/%s"%[height,bend_value])
 	quit(failures)
