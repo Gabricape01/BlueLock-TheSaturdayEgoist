@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.9 (Scenario Lab)
+- Tactical visual editor with drag placement, 0.25 m grid, initial holder, required receiver, goal/pass objective and difficulty. Twelve built-in templates, local validated JSON library and live custom playtest.
+- Custom tests never overwrite standard progress. Existing replay, camera and engine preserved.
+- Add 25 validation/persistence/integration checks and three real editor/playtest captures. V5.8.1 passed all CI steps; new editor CI pending.
+
 ## 5.8.1 (replay)
 - Record bounded visual snapshots of the last kick; interpolate ball, actors, clip positions and facial weights. Three camera angles, three rates, restart and exit. Auto replay after a goal with cinematic direction enabled.
 - Freeze simulation during playback; restore camera, live visuals and UI on exit. Clear recording on reset and rewind. No changes to football engine or global time scale.
