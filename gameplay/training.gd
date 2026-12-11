@@ -245,7 +245,7 @@ func update_scene(dt: float) -> void:
 		elif p.vel.length()>0.5 and sim.phase=="flight": play_clip(i,"Run",true,clampf(p.vel.length()/5.0,0.8,1.5))
 		else: play_clip(i,"Idle",true)
 		if i==6:
-			var lean := sin(clampf(keeper_pose_age/0.55,0.0,1.0)*PI)*sim.keeper_side*0.65
+			var lean: float = sin(clampf(keeper_pose_age/0.55,0.0,1.0)*PI)*float(sim.keeper_side)*0.65
 			actors[i].rotation.z=lean
 	if sim.phase=="decision" and receive_age<FIRST_TOUCH_WINDOW+RECEIVE_SETTLE:
 		ball_model.position=receive_origin.lerp(sim.ball,smoothstep(FIRST_TOUCH_WINDOW,FIRST_TOUCH_WINDOW+RECEIVE_SETTLE,receive_age))
