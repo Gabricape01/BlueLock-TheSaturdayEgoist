@@ -225,7 +225,7 @@ func launch_plan(destination: Vector3, kind: String, bend: float, power: float, 
 		# more lateral acceleration than a short pass to show the same arc.
 		var strength := clampf(2.2*speed*speed/maxf(distance,2.0),12.0,52.0)
 		initial_spin=-clampf(bend,-1.0,1.0)*strength
-		return solve_auto_arc(destination,flat.normalized(),speed,up,initial_spin,direct,auto_goal)
+		return solve_auto_arc(destination,flat.normalized(),speed,up,initial_spin,direct,auto_goal,power)
 	if kind=="shot" or auto_goal or absf(bend)>0.001:
 		var normal := Vector3.FORWARD if (kind=="shot" or auto_goal) and destination.z<origin.z else flat.normalized()
 		var lateral := Vector3(-normal.z,0,normal.x)
@@ -250,7 +250,7 @@ func launch_plan(destination: Vector3, kind: String, bend: float, power: float, 
 
 # Fit a stronger but physically reachable single arc. All corrections happen
 # before the kick. If a tight bend cannot reach the target, reduce spin.
-func solve_auto_arc(destination: Vector3, direction: Vector3, speed: float, base_up: float, curve: float, direct: bool, goal: bool) -> Dictionary:
+func solve_auto_arc(destination: Vector3, direction: Vector3, speed: float, base_up: float, curve: float, direct: bool, goal: bool, power: float) -> Dictionary:
 	var normal := Vector3.FORWARD if goal else direction
 	var lateral := Vector3(-normal.z,0,normal.x)
 	var distance := maxf(0.7,Vector3(destination.x-ball.x,0,destination.z-ball.z).length())
@@ -280,7 +280,7 @@ func solve_auto_arc(destination: Vector3, direction: Vector3, speed: float, base
 			if goal: up=clampf(up+clampf(error.y/maxf(float(hit.time),0.05),-4.0,4.0),-8.0,18.0)
 	# Straight physical solution is preferable to a ball that never reaches.
 	if best_error<0.15: return fallback
-	return launch_plan(destination,"auto",0.0,1.0,direct)
+	return launch_plan(destination,"auto",0.0,power,direct)
 
 # Interpolated crossing of the target plane, using the same fixed-step physics as play.
 func aim_crossing(origin: Vector3, initial_velocity: Vector3, initial_spin: float, destination: Vector3, normal: Vector3) -> Dictionary:
