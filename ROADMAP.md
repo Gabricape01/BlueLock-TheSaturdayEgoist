@@ -10,6 +10,7 @@ The game is a private offline Android gift for Grise. Finish the football vertic
 | 5.3 | Stabilization and regression coverage | 350 new parameterized checks; validate CI before further gesture and match work |
 | 5.3 follow-up | Gesture trajectories | Clear pass/shot previews, consistent power and curve, cancel/retry |
 | 5.4 | Off-ball AI | Intelligent runs and positioning; defenders contest plausible interceptions |
+| 5.4.1 | Tactical polish | Stable pursuit roles, unique cover, separation and bounded playability search across 48 configurations; device review still required |
 | 5.5 | Ball physics | Reliable receiving, loose balls, goalkeeper interactions, deterministic rewind |
 | 5.6 | Character quality | Anime-inspired recognizable characters and Grise, mobile-friendly skinning |
 | 5.7 | Football animations | Smooth transitions, accurate foot contact, receiving and shooting |
