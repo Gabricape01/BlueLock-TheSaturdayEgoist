@@ -1,0 +1,562 @@
+extends Node3D
+const Football = preload("res://engine/football.gd")
+const Arena = preload("res://engine/arena.gd")
+const CameraRig = preload("res://engine/camera_rig.gd")
+const Scenarios = preload("res://gameplay/scenarios.gd")
+const AimOverlay = preload("res://interface/aim_overlay.gd")
+const MODELS := [preload("res://assets/Grise.glb"),preload("res://assets/Isagi.glb"),preload("res://assets/Bachira.glb"),preload("res://assets/Rin.glb"),preload("res://assets/Barou.glb"),preload("res://assets/Nagi.glb"),preload("res://assets/BLMan.glb")]
+const TOON = preload("res://engine/toon.gdshader")
+const NUMBERS := [9,11,8,10,13,7,1]
+var sim = Football.new()
+var camera: CameraRig
+var actors: Array[Node3D] = []
+var animators: Array[AnimationPlayer] = []
+var clips: Array[String] = []
+var markers: Array[Label3D] = []
+var ball_model: MeshInstance3D
+var holder_ring: MeshInstance3D
+var trail_mesh: MeshInstance3D
+var ui: CanvasLayer
+var aim_overlay: AimOverlay
+var scenario_select: OptionButton
+var difficulty_select: OptionButton
+var heading: Label
+var objective: Label
+var info: Label
+var status: Label
+var view_button: Button
+var power_slider: HSlider
+var next_button: Button
+var rewind_button: Button
+var pause_button: Button
+var mode_buttons: Array[Button] = []
+var hint_labels: Array[Label] = []
+var scenario := 0
+var level := 1
+var kind := "pass"
+var paused := false
+var completed := false
+var record := {}
+var last_phase := ""
+var last_owner := -1
+var kick_age := 0.0
+var receive_age := 10.0
+var receive_actor := -1
+var drag_kind := ""
+var drag_points := PackedVector2Array()
+var touch := {}
+var pinch_active := false
+var last_tap := -10.0
+var last_tap_pos := Vector2.ZERO
+var camera_follow := false
+var arena: Arena
+var toon_cache := {}
+
+func _ready() -> void:
+	var env := WorldEnvironment.new()
+	env.environment=Environment.new()
+	env.environment.background_mode=Environment.BG_COLOR
+	env.environment.background_color=Color("0e1c2a")
+	env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color=Color("d4e6f8")
+	env.environment.ambient_light_energy=0.85
+	add_child(env)
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees=Vector3(-60,-32,0)
+	light.light_energy=1.25
+	light.shadow_enabled=true
+	light.directional_shadow_max_distance=60.0
+	add_child(light)
+	arena=Arena.new()
+	add_child(arena)
+	for i in range(MODELS.size()):
+		var actor := Node3D.new()
+		add_child(actor)
+		var model = MODELS[i].instantiate()
+		actor.add_child(model)
+		apply_toon(model)
+		actors.append(actor)
+		animators.append(model.find_child("AnimationPlayer",true,false) as AnimationPlayer)
+		clips.append("")
+		var label := Label3D.new()
+		label.text=Football.PROFILES[i][0]+" #"+str(NUMBERS[i])
+		label.font_size=54
+		label.pixel_size=0.007
+		label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		label.outline_size=9
+		label.modulate=Color("a9eaff") if i<3 else Color("ffc1be")
+		label.position.y=1.99
+		actor.add_child(label)
+		markers.append(label)
+		for side in [-1,1]:
+			var number := Label3D.new()
+			number.text=str(NUMBERS[i])
+			number.font_size=64
+			number.pixel_size=0.0017
+			number.outline_size=0
+			number.position=Vector3(0,1.21,0.12*side)
+			if side<0: number.rotation.y=PI
+			actor.add_child(number)
+	ball_model=MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius=Football.RADIUS
+	sphere.height=Football.RADIUS*2.0
+	ball_model.mesh=sphere
+	var white := StandardMaterial3D.new()
+	white.albedo_color=Color("f5f7ed")
+	ball_model.material_override=white
+	add_child(ball_model)
+	# Visible dark panels on a three-dimensional football.
+	for axis in [Vector3.UP,Vector3.DOWN,Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+		var panel := MeshInstance3D.new()
+		var patch := SphereMesh.new()
+		patch.radius=0.040
+		patch.height=0.014
+		panel.mesh=patch
+		var ink := StandardMaterial3D.new()
+		ink.albedo_color=Color("142033")
+		panel.material_override=ink
+		ball_model.add_child(panel)
+		panel.position=axis*0.105
+		panel.quaternion=Quaternion(Vector3.UP,axis)
+	holder_ring=MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius=0.52
+	torus.outer_radius=0.60
+	holder_ring.mesh=torus
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color=Color("8ff4ff")
+	holder_ring.material_override=glow
+	add_child(holder_ring)
+	trail_mesh=MeshInstance3D.new()
+	trail_mesh.mesh=ImmediateMesh.new()
+	var trail_mat := StandardMaterial3D.new()
+	trail_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	trail_mat.albedo_color=Color("a2e8ff")
+	trail_mesh.material_override=trail_mat
+	add_child(trail_mesh)
+	camera=CameraRig.new()
+	camera.fov=52.0
+	camera.far=120.0
+	add_child(camera)
+	camera.current=true
+	load_record()
+	build_ui()
+	reset_scenario()
+
+func apply_toon(node: Node) -> void:
+	var mesh_instance := node as MeshInstance3D
+	if mesh_instance!=null and mesh_instance.mesh!=null:
+		for i in range(mesh_instance.mesh.get_surface_count()):
+			var original = mesh_instance.mesh.surface_get_material(i)
+			if original is StandardMaterial3D:
+				var color: Color = original.albedo_color
+				var key := color.to_html()
+				if not toon_cache.has(key):
+					var mat := ShaderMaterial.new()
+					mat.shader=TOON
+					mat.set_shader_parameter("base_color",color)
+					toon_cache[key]=mat
+				mesh_instance.set_surface_override_material(i,toon_cache[key])
+	for child in node.get_children(): apply_toon(child)
+
+func play_clip(i: int, name: String, loop: bool, speed: float=1.0) -> void:
+	var player := animators[i]
+	if player==null or clips[i]==name: return
+	var key := StringName(name)
+	if not player.has_animation(key):
+		for candidate in player.get_animation_list():
+			if str(candidate).get_file().to_lower()==name.to_lower(): key=candidate; break
+	if not player.has_animation(key): return
+	player.get_animation(key).loop_mode=Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
+	# The procedural clips are articulated rigid parts, not a weighted skeleton.
+	player.play(key,0.12,speed)
+	clips[i]=name
+
+func reset_scenario() -> void:
+	sim.reset(Scenarios.DATA[scenario][2],0,level)
+	paused=false
+	completed=false
+	last_phase=""
+	last_owner=-1
+	kick_age=0.0
+	receive_age=10.0
+	receive_actor=-1
+	kind="pass"
+	cancel_gesture()
+	camera.reset_view(sim.players[0].pos+Vector3.FORWARD*5.0)
+	camera_follow=false
+	for i in range(7):
+		clips[i]=""
+		play_clip(i,"Idle",true)
+	update_hud()
+	update_scene(0.0)
+
+func _physics_process(dt: float) -> void:
+	if not paused and not completed: sim.tick(dt)
+	if not paused:
+		receive_age+=dt
+		if sim.phase=="windup" or sim.phase=="flight": kick_age+=dt
+		if sim.phase=="flight": camera_follow=true
+		if sim.phase=="decision" and last_phase=="flight":
+			receive_actor=sim.owner
+			receive_age=0.0
+			camera.offset=Vector3.ZERO
+			camera_follow=false
+			camera.focus=sim.players[sim.owner].pos+Vector3.FORWARD*4.0
+			camera.update_view()
+		if camera_follow: camera.follow(sim.ball+Vector3.FORWARD*2.0,dt)
+		update_scene(dt)
+		check_objective()
+	if last_phase!=sim.phase or last_owner!=sim.owner:
+		update_hud()
+		last_phase=sim.phase
+		last_owner=sim.owner
+	update_offscreen()
+	arena.adjust_walls(camera.position)
+
+func update_scene(dt: float) -> void:
+	for i in range(actors.size()):
+		var p: Dictionary = sim.players[i]
+		actors[i].position=p.pos
+		actors[i].rotation.y=atan2(p.face.x,p.face.z)
+		if i==sim.kicker and sim.phase in ["windup","flight"] and kick_age<0.7:
+			play_clip(i,"Shot" if sim.kick_type=="shot" else "Pass",false,1.75)
+		elif i==receive_actor and receive_age<0.65 and sim.phase=="decision": play_clip(i,"Receive",false)
+		elif p.vel.length()>5.5 and sim.phase=="flight": play_clip(i,"Sprint",true,clampf(p.vel.length()/7.0,0.8,1.4))
+		elif p.vel.length()>0.5 and sim.phase=="flight": play_clip(i,"Run",true,clampf(p.vel.length()/5.0,0.8,1.5))
+		else: play_clip(i,"Idle",true)
+	ball_model.position=sim.ball
+	if sim.velocity.length()>0.1 and dt>0.0:
+		var axis := Vector3.UP.cross(sim.velocity)
+		if axis.length()>0.01: ball_model.rotate(axis.normalized(),sim.velocity.length()*dt/Football.RADIUS)
+	holder_ring.visible=sim.owner>=0 and sim.phase=="decision"
+	if holder_ring.visible: holder_ring.position=sim.players[sim.owner].pos+Vector3.UP*0.025
+	var mesh := trail_mesh.mesh as ImmediateMesh
+	mesh.clear_surfaces()
+	if sim.trail.size()>1 and sim.phase=="flight":
+		mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+		for p in sim.trail: mesh.surface_add_vertex(p)
+		mesh.surface_end()
+
+func check_objective() -> void:
+	if completed: return
+	var d: Array = Scenarios.DATA[scenario]
+	var enough: bool = sim.passes>=d[3]
+	var receiver_ok: bool = d[5]<0 or sim.last_receiver==d[5]
+	if enough and receiver_ok and ((d[4] and sim.phase=="goal") or (not d[4] and sim.phase=="decision")):
+		completed=true
+		record[str(scenario)+":"+str(level)]=true
+		save_record()
+		update_hud()
+
+func load_record() -> void:
+	var file := FileAccess.open("user://training_51.json",FileAccess.READ)
+	if file!=null:
+		var data = JSON.parse_string(file.get_as_text())
+		if data is Dictionary: record=data
+func save_record() -> void:
+	var file := FileAccess.open("user://training_51.json",FileAccess.WRITE)
+	if file!=null: file.store_string(JSON.stringify(record))
+
+func button(text: String, action: Callable) -> Button:
+	var b := Button.new()
+	b.text=text
+	b.custom_minimum_size=Vector2(80,46)
+	b.pressed.connect(action)
+	return b
+func make_panel() -> PanelContainer:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color=Color(0.025,0.07,0.13,0.88)
+	style.border_color=Color("467b9e")
+	style.set_border_width_all(1)
+	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]: style.set_content_margin(side,9.0)
+	panel.add_theme_stylebox_override("panel",style)
+	return panel
+func build_ui() -> void:
+	ui=CanvasLayer.new()
+	add_child(ui)
+	var root := Control.new()
+	root.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	ui.add_child(root)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var theme_resource := Theme.new()
+	theme_resource.default_font_size=19
+	root.theme=theme_resource
+	aim_overlay=AimOverlay.new()
+	root.add_child(aim_overlay)
+	aim_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	aim_overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	for i in range(7):
+		var label := Label.new()
+		label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		label.add_theme_color_override("font_color",Color("b0efff") if i<3 else Color("ffbab9"))
+		label.add_theme_color_override("font_shadow_color",Color.BLACK)
+		label.add_theme_constant_override("shadow_offset_x",2)
+		label.add_theme_constant_override("shadow_offset_y",2)
+		root.add_child(label)
+		hint_labels.append(label)
+	var top := make_panel()
+	root.add_child(top)
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top.offset_left=12; top.offset_top=10; top.offset_right=-12; top.offset_bottom=76
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation",10)
+	top.add_child(bar)
+	var texts := VBoxContainer.new()
+	texts.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	bar.add_child(texts)
+	heading=Label.new()
+	heading.add_theme_font_size_override("font_size",23)
+	heading.add_theme_color_override("font_color",Color("91dcff"))
+	texts.add_child(heading)
+	objective=Label.new()
+	objective.add_theme_font_size_override("font_size",16)
+	texts.add_child(objective)
+	scenario_select=OptionButton.new()
+	for i in range(Scenarios.DATA.size()): scenario_select.add_item("%02d · %s"%[i+1,Scenarios.DATA[i][0]])
+	scenario_select.custom_minimum_size=Vector2(225,45)
+	scenario_select.item_selected.connect(func(i): scenario=i; reset_scenario())
+	bar.add_child(scenario_select)
+	difficulty_select=OptionButton.new()
+	for name in ["Assistita","Standard","Egoista","World Class"]: difficulty_select.add_item(name)
+	difficulty_select.select(level)
+	difficulty_select.item_selected.connect(func(i): level=i; reset_scenario())
+	bar.add_child(difficulty_select)
+	pause_button=button("Pausa",toggle_pause)
+	bar.add_child(pause_button)
+	var bottom := make_panel()
+	root.add_child(bottom)
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_left=12; bottom.offset_right=-12; bottom.offset_top=-112; bottom.offset_bottom=-10
+	var stack := VBoxContainer.new()
+	bottom.add_child(stack)
+	status=Label.new()
+	status.add_theme_font_size_override("font_size",19)
+	status.add_theme_color_override("font_color",Color("a9eaff"))
+	stack.add_child(status)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation",8)
+	stack.add_child(actions)
+	for entry in [["Passaggio","pass"],["Pallonetto","lob"],["Tiro","shot"]]:
+		var b := button(entry[0],set_kind.bind(entry[1]))
+		b.toggle_mode=true
+		actions.add_child(b)
+		mode_buttons.append(b)
+	var power := Label.new()
+	power.text="Forza"
+	actions.add_child(power)
+	power_slider=HSlider.new()
+	power_slider.min_value=0.7; power_slider.max_value=1.3; power_slider.step=0.05; power_slider.value=1.0
+	power_slider.custom_minimum_size=Vector2(93,40)
+	actions.add_child(power_slider)
+	var stretch := Control.new()
+	stretch.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	stretch.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	actions.add_child(stretch)
+	view_button=button("Hero",cycle_view)
+	actions.add_child(view_button)
+	actions.add_child(button("Centra",center_camera))
+	rewind_button=button("↶ Rewind",rewind)
+	actions.add_child(rewind_button)
+	actions.add_child(button("Reset",reset_scenario))
+	next_button=button("Avanti →",next_scenario)
+	actions.add_child(next_button)
+	info=Label.new()
+	info.text="Trascina dal pallone per giocare · dal campo per ruotare · due dita: zoom/sposta"
+	info.add_theme_font_size_override("font_size",15)
+	info.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	root.add_child(info)
+	info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	info.offset_left=25; info.offset_top=-139; info.offset_bottom=-116
+
+func set_kind(value: String) -> void:
+	kind=value
+	update_hud()
+func cycle_view() -> void:
+	camera.next_view()
+	update_hud()
+func center_camera() -> void:
+	var point: Vector3 = sim.players[sim.owner].pos if sim.owner>=0 else sim.ball
+	camera.reset_view(point+Vector3.FORWARD*4.0)
+	update_hud()
+func rewind() -> void:
+	if sim.rewind():
+		completed=false
+		for i in range(clips.size()): clips[i]=""
+		paused=false
+		last_phase=""
+		camera_follow=false
+		cancel_gesture()
+		center_camera()
+		update_hud()
+func next_scenario() -> void:
+	scenario=(scenario+1)%Scenarios.DATA.size()
+	scenario_select.select(scenario)
+	reset_scenario()
+func toggle_pause() -> void:
+	paused=not paused
+	cancel_gesture()
+	for player in animators:
+		if player!=null:
+			if paused: player.pause()
+			else: player.play()
+	update_hud()
+func update_hud() -> void:
+	if heading==null: return
+	var d: Array = Scenarios.DATA[scenario]
+	heading.text="EGO ENGINE  /  %02d · %s"%[scenario+1,d[0]]
+	objective.text=d[1]+"   |   Passaggi: %d / %d"%[sim.passes,d[3]]
+	var text := "Palla: "+str(sim.players[sim.owner].name)+" · leggi gli spazi e disegna." if sim.owner>=0 else "Pallone in gioco · corsa e intercetto in tempo reale."
+	if sim.reason!="": text=sim.reason
+	if sim.phase=="windup": text="Esecuzione..."
+	if sim.phase=="goal" and not completed: text="Gol, ma obiettivo passaggi non completato. Usa Rewind."
+	if completed: text="PROVA COMPLETATA · "+str(record.size())+" record registrati."
+	if paused: text="IN PAUSA · premi Riprendi."
+	status.text=text
+	pause_button.text="Riprendi" if paused else "Pausa"
+	next_button.disabled=not completed
+	rewind_button.disabled=sim.history.is_empty()
+	view_button.text=CameraRig.MODES[camera.mode]
+	for i in range(mode_buttons.size()): mode_buttons[i].set_pressed_no_signal(kind==["pass","lob","shot"][i])
+
+func update_offscreen() -> void:
+	if hint_labels.is_empty(): return
+	var size := get_viewport().get_visible_rect().size
+	for i in range(7):
+		var label := hint_labels[i]
+		var point: Vector3 = actors[i].position+Vector3.UP*1.1
+		var screen := camera.unproject_position(point)
+		var behind := camera.is_position_behind(point)
+		if behind: screen=size-screen
+		var rect := Rect2(36,95,size.x-72,maxf(1.0,size.y-260))
+		label.visible=not paused and sim.phase=="decision" and (behind or not rect.has_point(screen))
+		if label.visible:
+			var edge := Vector2(clampf(screen.x,rect.position.x,rect.end.x-100),clampf(screen.y,rect.position.y,rect.end.y))
+			label.text=("◀ " if screen.x<size.x/2 else "▶ ")+str(sim.players[i].name)
+			label.position=edge
+
+func cancel_gesture() -> void:
+	drag_kind=""
+	drag_points.clear()
+	if aim_overlay!=null: aim_overlay.set_points(drag_points)
+func near_ball(point: Vector2) -> bool:
+	return sim.phase=="decision" and not completed and sim.owner>=0 and not camera.is_position_behind(sim.ball) and camera.unproject_position(sim.ball).distance_to(point)<58.0
+func start_drag(point: Vector2, forced: String="") -> void:
+	if paused: return
+	drag_kind=forced if forced!="" else ("aim" if near_ball(point) else "orbit")
+	if drag_kind=="aim":
+		drag_points=PackedVector2Array([camera.unproject_position(sim.ball),point])
+		aim_overlay.set_points(drag_points)
+func drag(point: Vector2, relative: Vector2) -> void:
+	if paused: return
+	match drag_kind:
+		"aim":
+			if drag_points.is_empty() or drag_points[-1].distance_to(point)>3.0:
+				drag_points.append(point)
+				aim_overlay.set_points(drag_points)
+		"orbit": camera.orbit(relative); view_button.text="Libera"
+		"pan": camera.pan(relative)
+func screen_target(point: Vector2) -> Variant:
+	var origin := camera.project_ray_origin(point)
+	var direction := camera.project_ray_normal(point)
+	if kind=="shot":
+		return Plane(Vector3(0,0,1),-Football.HALF_LENGTH).intersects_ray(origin,direction)
+	return Plane(Vector3.UP,0).intersects_ray(origin,direction)
+func end_drag(point: Vector2) -> void:
+	if drag_kind=="aim" and drag_points.size()>1 and drag_points[0].distance_to(point)>20.0:
+		var destination = screen_target(point)
+		if destination is Vector3:
+			if kind!="shot":
+				destination.x=clampf(destination.x,-Football.HALF_WIDTH-2,Football.HALF_WIDTH+2)
+				destination.z=clampf(destination.z,-Football.HALF_LENGTH-2,Football.HALF_LENGTH+2)
+				destination.y=Football.RADIUS
+			var bend := 0.0
+			var chord := point-drag_points[0]
+			if chord.length()>1.0:
+				# A straight gesture remains straight at every camera angle.
+				var flat := Vector3(destination.x-sim.ball.x,0,destination.z-sim.ball.z)
+				var lateral := Vector3(-flat.z,0,flat.x).normalized()
+				var world_mid: Vector3 = sim.ball.lerp(destination,0.5)
+				var screen_lateral := camera.unproject_position(world_mid+lateral)-camera.unproject_position(world_mid)
+				var normal := Vector2(-chord.y,chord.x).normalized()
+				var orientation := signf(normal.dot(screen_lateral))
+				var deviation := 0.0
+				for sample in drag_points:
+					var signed_distance := (sample-drag_points[0]).dot(normal)
+					if absf(signed_distance)>absf(deviation): deviation=signed_distance
+				bend=clampf(deviation*orientation/85.0,-1.0,1.0)
+			if sim.kick(destination,kind,bend,power_slider.value):
+				kick_age=0.0
+				update_hud()
+		else: status.text="Inquadratura non valida: ruota e mira di nuovo."
+	cancel_gesture()
+func focus_nearest(point: Vector2) -> void:
+	var closest := -1
+	var dist := 65.0
+	for i in range(7):
+		var pos: Vector3 = actors[i].position+Vector3.UP*0.9
+		if camera.is_position_behind(pos): continue
+		var d := camera.unproject_position(pos).distance_to(point)
+		if d<dist: dist=d; closest=i
+	if closest>=0:
+		camera.focus=actors[closest].position+Vector3.UP*0.3
+		camera.offset=Vector3.ZERO
+		camera.distance=4.2
+		camera.pitch=0.35
+		camera.mode=3
+		camera.update_view()
+		update_hud()
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_Q: camera.orbit(Vector2(45,0))
+			KEY_E: camera.orbit(Vector2(-45,0))
+			KEY_C: cycle_view()
+			KEY_SPACE: center_camera()
+			KEY_R: rewind()
+			KEY_ESCAPE: toggle_pause()
+	if paused: return
+	if OS.has_feature("mobile") and (event is InputEventMouseButton or event is InputEventMouseMotion): return
+	if event is InputEventMouseButton:
+		if event.button_index==MOUSE_BUTTON_WHEEL_UP and event.pressed: camera.zoom(0.88)
+		elif event.button_index==MOUSE_BUTTON_WHEEL_DOWN and event.pressed: camera.zoom(1.14)
+		elif event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]:
+			if event.pressed:
+				if event.double_click and event.button_index==MOUSE_BUTTON_LEFT: focus_nearest(event.position); return
+				start_drag(event.position,"orbit" if event.button_index==MOUSE_BUTTON_RIGHT else ("pan" if event.button_index==MOUSE_BUTTON_MIDDLE else ""))
+			else: end_drag(event.position)
+	elif event is InputEventMouseMotion and drag_kind!="": drag(event.position,event.relative)
+	elif event is InputEventScreenTouch:
+		if event.pressed:
+			touch[event.index]=event.position
+			if touch.size()==1:
+				pinch_active=false
+				var now := Time.get_ticks_msec()/1000.0
+				if now-last_tap<0.30 and event.position.distance_to(last_tap_pos)<45:
+					focus_nearest(event.position)
+					last_tap=-10.0
+				else:
+					last_tap=now
+					last_tap_pos=event.position
+					start_drag(event.position)
+			else:
+				pinch_active=true
+				cancel_gesture()
+		else:
+			touch.erase(event.index)
+			if not pinch_active: end_drag(event.position)
+			if touch.is_empty(): pinch_active=false; cancel_gesture()
+	elif event is InputEventScreenDrag and touch.has(event.index):
+		if touch.size()==2:
+			var keys := touch.keys()
+			var other: Vector2 = touch[keys[1] if keys[0]==event.index else keys[0]]
+			var old: Vector2 = touch[event.index]
+			var before := maxf(1.0,old.distance_to(other))
+			var after := maxf(1.0,event.position.distance_to(other))
+			camera.zoom(before/after)
+			camera.pan((event.position-old)*0.5)
+		elif touch.size()==1 and not pinch_active: drag(event.position,event.relative)
+		touch[event.index]=event.position

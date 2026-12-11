@@ -1,0 +1,307 @@
+extends RefCounted
+## Headless simulation: metres, seconds, X lateral, -Z attacking.
+const HALF_WIDTH := 14.0
+const HALF_LENGTH := 22.0
+const GOAL_HALF := 3.66
+const GOAL_HEIGHT := 2.44
+const RADIUS := 0.11
+const STEP := 1.0 / 60.0
+const PROFILES := [
+	["Grise", 7.3, 10.0, 0.19, 0.90], ["Isagi", 7.1, 10.0, 0.13, 0.91],
+	["Bachira", 7.8, 11.0, 0.18, 0.97], ["Rin", 7.6, 10.5, 0.14, 0.94],
+	["Barou", 7.1, 9.0, 0.24, 0.86], ["Nagi", 6.8, 8.5, 0.21, 0.99],
+	["BLMan", 5.5, 12.0, 0.18, 0.95]]
+const LEVELS := [[0.78, 0.21, 1.20], [1.0, 0.0, 1.0], [1.08,-0.04,0.93], [1.16,-0.07,0.86]]
+var players: Array[Dictionary] = []
+var ball := Vector3.ZERO
+var velocity := Vector3.ZERO
+var spin := 0.0
+var owner := 0
+var kicker := -1
+var phase := "decision"
+var reason := ""
+var elapsed := 0.0
+var passes := 0
+var interceptions := 0
+var difficulty := 1
+var kick_type := "pass"
+var history: Array[Dictionary] = []
+var trail: Array[Vector3] = []
+var target := Vector3.ZERO
+var launch_velocity := Vector3.ZERO
+var launch_spin := 0.0
+var windup := 0.0
+var last_receiver := -1
+var stopped_time := 0.0
+var contact_cooldown := {}
+
+func reset(positions: Array, holder: int, level: int) -> void:
+	players.clear()
+	for i in range(7):
+		var p: Array = PROFILES[i]
+		players.append({"name":p[0], "pos": Vector3(positions[i][0],0,positions[i][1]), "vel":Vector3.ZERO, "speed":p[1], "accel":p[2], "react":p[3], "control":p[4], "team":0 if i < 3 else 1, "face":Vector3.FORWARD if i < 3 else Vector3.BACK})
+	owner = holder
+	kicker = -1
+	difficulty = clampi(level,0,3)
+	phase = "decision"
+	reason = ""
+	passes = 0
+	interceptions = 0
+	elapsed = 0.0
+	last_receiver = -1
+	velocity = Vector3.ZERO
+	spin = 0.0
+	contact_cooldown.clear()
+	history.clear()
+	trail.clear()
+	attach_ball()
+
+func attach_ball() -> void:
+	if owner >= 0:
+		var p: Dictionary = players[owner]
+		ball = p.pos + p.face * 0.42 + Vector3.UP * RADIUS
+
+func snapshot() -> Dictionary:
+	return {"players":players.duplicate(true),"ball":ball,"owner":owner,"passes":passes,"interceptions":interceptions,"last_receiver":last_receiver}
+
+func rewind() -> bool:
+	if history.is_empty():
+		return false
+	var state: Dictionary = history.pop_back()
+	players.assign(state.players)
+	ball = state.ball
+	owner = state.owner
+	passes = state.passes
+	interceptions = state.interceptions
+	last_receiver = state.last_receiver
+	velocity = Vector3.ZERO
+	spin = 0.0
+	elapsed = 0.0
+	phase = "decision"
+	reason = "Rewind: prova un'altra traiettoria."
+	trail.clear()
+	contact_cooldown.clear()
+	return true
+
+func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 1.0) -> bool:
+	if phase != "decision" or owner < 0:
+		return false
+	var delta := destination - ball
+	var flat := Vector3(delta.x,0,delta.z)
+	if flat.length() < 0.7:
+		return false
+	history.append(snapshot())
+	target = destination
+	kick_type = kind
+	kicker = owner
+	last_receiver = -1
+	players[kicker].face = flat.normalized()
+	attach_ball()
+	flat = Vector3(destination.x-ball.x,0,destination.z-ball.z)
+	var distance := flat.length()
+	var speed := sqrt(2.0 * 2.9 * distance + 5.5 * 5.5)
+	if kind == "shot": speed = clampf(distance * 1.45 + 9.0, 15.0, 31.0)
+	if kind == "lob": speed = clampf(distance * 0.8 + 4.0, 7.0, 17.0)
+	speed *= clampf(power,0.7,1.3)
+	var time := distance / speed
+	var up := 0.0
+	if kind == "lob": up = 0.5 * 9.81 * time + 0.12
+	if kind == "shot": up = (destination.y - ball.y) / maxf(time,0.1) + 0.5 * 9.81 * time
+	launch_velocity = flat.normalized() * speed + Vector3.UP * up
+	launch_spin = clampf(bend,-1.0,1.0) * (4.8 if kind == "shot" else 2.8)
+	windup = 0.29
+	elapsed = 0.0
+	stopped_time = 0.0
+	contact_cooldown.clear()
+	trail.clear()
+	phase = "windup"
+	reason = ""
+	return true
+
+# Same integrator is used for real ball and prediction; no target snapping.
+func advance_ball(pos: Vector3, vel: Vector3, curve: float, dt: float) -> Dictionary:
+	var flat := Vector3(vel.x,0,vel.z)
+	var on_ground := pos.y <= RADIUS + 0.001 and vel.y <= 0.0
+	if flat.length() > 0.01:
+		var lateral := Vector3(-flat.z,0,flat.x).normalized()
+		flat += lateral * curve * dt
+		flat = flat.move_toward(Vector3.ZERO, (2.9 if on_ground else 0.27) * dt)
+	vel.x = flat.x
+	vel.z = flat.z
+	vel.y = 0.0 if on_ground else vel.y - 9.81 * dt
+	pos += vel * dt
+	if pos.y < RADIUS:
+		pos.y = RADIUS
+		vel.y = -vel.y * 0.42 if vel.y < -1.15 else 0.0
+		vel.x *= 0.92
+		vel.z *= 0.92
+	return {"pos":pos,"vel":vel,"spin":curve * exp(-0.65 * dt)}
+
+func predict() -> Array[Dictionary]:
+	var samples: Array[Dictionary] = []
+	var p := ball
+	var v := velocity
+	var s := spin
+	# Eight 60 Hz simulation steps per future sample, 2.4 s horizon.
+	for i in range(18):
+		for j in range(8):
+			var next := advance_ball(p,v,s,STEP)
+			p = next.pos
+			v = next.vel
+			s = next.spin
+		if absf(p.x) > HALF_WIDTH or absf(p.z) > HALF_LENGTH:
+			break
+		samples.append({"pos":p,"time":(i+1)*8*STEP})
+	return samples
+
+func reaction(i: int) -> float:
+	return maxf(0.035, players[i].react + (LEVELS[difficulty][1] if i >= 3 else 0.0))
+
+func speed_limit(i: int) -> float:
+	return players[i].speed * (LEVELS[difficulty][0] if i >= 3 else 1.0)
+
+func reach_distance(i: int, time: float, direction: Vector3) -> float:
+	var p := players[i]
+	var t := maxf(0.0,time - maxf(0.0,reaction(i)-elapsed))
+	var start := clampf(p.vel.dot(direction),0.0,speed_limit(i))
+	var cap := speed_limit(i)
+	var ramp := minf(t,(cap-start)/p.accel)
+	return start*ramp + 0.5*p.accel*ramp*ramp + cap*(t-ramp)
+
+func intercept_point(i: int, samples: Array[Dictionary]) -> Vector3:
+	var p := players[i]
+	var best := Vector3(ball.x,0,ball.z)
+	var best_gap := INF
+	for sample in samples:
+		var point: Vector3 = sample.pos
+		if point.y > (2.45 if i == 6 else 1.35): continue
+		if i == 6 and point.z > -17.3: continue
+		var flat := Vector3(point.x,0,point.z)
+		var delta: Vector3 = flat-p.pos
+		var gap := delta.length()-reach_distance(i,sample.time,delta.normalized())
+		if gap < best_gap:
+			best_gap = gap
+			best = flat
+		if gap <= 0.48: return flat
+	return best
+
+func finish(result: String, text: String) -> void:
+	phase = result
+	reason = text
+	velocity = Vector3.ZERO
+	for p in players: p.vel = Vector3.ZERO
+
+func tick(dt: float = STEP) -> void:
+	if phase == "windup":
+		windup -= dt
+		if windup <= 0.0:
+			velocity = launch_velocity
+			spin = launch_spin
+			owner = -1
+			phase = "flight"
+		return
+	if phase != "flight": return
+	elapsed += dt
+	var old := ball
+	var next := advance_ball(ball,velocity,spin,dt)
+	ball = next.pos
+	velocity = next.vel
+	spin = next.spin
+	if trail.is_empty() or ball.distance_to(trail[-1]) > 0.32:
+		trail.append(ball)
+		if trail.size() > 35: trail.pop_front()
+	# Player motion and goalkeeper movement are independent of the drawn endpoint.
+	var future := predict()
+	for i in range(players.size()):
+		var p := players[i]
+		var dest := intercept_point(i,future)
+		if i == 6:
+			dest.x = clampf(dest.x,-GOAL_HALF-0.65,GOAL_HALF+0.65)
+			dest.z = clampf(dest.z,-21.5,-17.5)
+		if i == kicker and elapsed < 0.48: dest = p.pos
+		if elapsed < reaction(i): dest = p.pos
+		var delta: Vector3 = dest-p.pos
+		var desired := delta.normalized()*minf(speed_limit(i),delta.length()*7.0)
+		var previous: Vector3 = p.pos
+		p.vel = p.vel.move_toward(desired,p.accel*dt)
+		p.pos += p.vel*dt
+		p.pos.x = clampf(p.pos.x,-HALF_WIDTH+0.25,HALF_WIDTH-0.25)
+		p.pos.z = clampf(p.pos.z,-HALF_LENGTH+0.25,HALF_LENGTH-0.25)
+		if previous.distance_to(p.pos) > 0.003: p.face = (p.pos-previous).normalized()
+	# Compute crossing fraction, but allow a preceding interception within the same tick.
+	var crossing := 2.0
+	var outcome := ""
+	var message := ""
+	if old.z > -HALF_LENGTH and ball.z <= -HALF_LENGTH:
+		crossing = (-HALF_LENGTH-old.z)/(ball.z-old.z)
+		var cross := old.lerp(ball,crossing)
+		if absf(cross.x) < GOAL_HALF-RADIUS and cross.y < GOAL_HEIGHT-RADIUS:
+			outcome="goal"
+			message="GOL! Traiettoria valida."
+		else:
+			outcome="out"
+			message="Fuori: il pallone non entra nello specchio."
+	if absf(ball.x)>HALF_WIDTH and absf(old.x)<=HALF_WIDTH:
+		var edge := signf(ball.x)*HALF_WIDTH
+		var f := (edge-old.x)/(ball.x-old.x)
+		if f<crossing:
+			crossing=f
+			outcome="out"
+			message="Pallone fuori dal campo."
+	if ball.z>HALF_LENGTH and old.z<=HALF_LENGTH:
+		var f := (HALF_LENGTH-old.z)/(ball.z-old.z)
+		if f<crossing:
+			crossing=f
+			outcome="out"
+			message="Pallone fuori dal campo."
+	# Swept contact against every contender; earliest contact wins.
+	var hits: Array[Dictionary] = []
+	for i in range(players.size()):
+		if (i == kicker and elapsed < 0.48) or elapsed < float(contact_cooldown.get(i,0.0)): continue
+		var p := players[i]
+		var radius := 0.65 if i == 6 else 0.48
+		var max_height := 2.42 if i == 6 else 1.28
+		var a: Vector3 = Vector3(old.x,0,old.z)-p.pos
+		var b := Vector3(ball.x-old.x,0,ball.z-old.z)
+		var t := 0.0
+		if b.length_squared() > 0.000001:
+			t = clampf(-a.dot(b)/b.length_squared(),0.0,1.0)
+		if t>crossing or (a+b*t).length() > radius or lerpf(old.y,ball.y,t)>max_height: continue
+		# Relative ball speed limits clean control. Keeper can stop stronger shots.
+		var relative: Vector3 = velocity-p.vel
+		var limit: float = (32.0 if i == 6 else 10.0+9.0*p.control)
+		hits.append({"i":i,"t":t,"dist":(a+b*t).length(),"clean":relative.length() <= limit})
+	if not hits.is_empty():
+		hits.sort_custom(func(a,b): return a.t+a.dist*0.1 < b.t+b.dist*0.1)
+		var hit: Dictionary = hits[0]
+		var i: int = hit.i
+		if hits.size()>1 and players[hits[1].i].team != players[i].team and absf(hits[1].dist-hit.dist)<0.12:
+			# Simultaneous challenge: loose ball, not an arbitrary winner.
+			contact_cooldown[i]=elapsed+0.20
+			contact_cooldown[hits[1].i]=elapsed+0.20
+			velocity = velocity*0.36+Vector3(0,0.8,0)
+			ball += Vector3(0,0.03,-0.25)
+			return
+		if not hit.clean:
+			contact_cooldown[i]=elapsed+0.20
+			velocity = velocity*0.44 + players[i].face*1.1 + Vector3.UP*0.55
+			ball += velocity.normalized()*0.32
+			return
+		owner = i
+		last_receiver = i
+		if i < 3:
+			if i != kicker: passes += 1
+			finish("decision",str(players[i].name)+" controlla il pallone.")
+			attach_ball()
+		else:
+			interceptions += 1
+			finish("lost","Parata di Blue Lock Man." if i==6 else "Intercetto di "+str(players[i].name)+".")
+			attach_ball()
+		return
+	if outcome!="":
+		ball=old.lerp(ball,crossing)
+		finish(outcome,message)
+		return
+	if velocity.length() < 0.2: stopped_time += dt
+	else: stopped_time = 0.0
+	if elapsed > 9.0 or stopped_time > 2.0: finish("out","Pallone non raggiunto.")

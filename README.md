@@ -1,0 +1,41 @@
+# BLUE LOCK — The Saturday Egoist
+## V5.1 — Godot migration / football prototype
+
+Progetto sorgente Godot 4.3+ (GDScript, renderer Compatibility). Il gioco HTML 5.0 resta il riferimento narrativo e non è sovrascritto. Questa consegna è un prototipo isolato di allenamento: non contiene ancora gli episodi della campagna, i salvataggi del browser, XP o abilità speciali.
+
+### Avvio su PC
+1. Estrai lo ZIP. Installa Godot 4 (edizione standard, non .NET) da https://godotengine.org/download/windows/.
+2. Apri Godot, Importa, scegli `project.godot` in questa cartella. Attendi l'importazione dei sette GLB.
+3. Premi F6 con Training.tscn aperta o F5 per avviare il progetto.
+
+### Controlli
+- Trascina dal pallone per disegnare la traiettoria: Passaggio, Pallonetto o Tiro (modalità nella barra inferiore). Per il tiro mira alla porta avversaria, verso -Z. Il cursore Forza scala la velocità iniziale; un arco nel gesto applica spin.
+- Da qualunque altro punto del campo trascina per orbitare liberamente; mouse destro orbita sempre. Rotellina per zoom, tasto centrale per pan. Q/E ruota, C cambia camera, Spazio centra, R rewind, Esc pausa.
+- Android: un dito dal pallone disegna; un dito altrove ruota; due dita zoom/pan; doppio tocco vicino a un giocatore per avvicinarsi. Il pulsante camera alterna Hero, Libera, Tattica, Ravvicinata. Centra torna alla visuale iniziale.
+- In decisione la fisica è ferma, ma la camera è libera. Durante il volo si muovono sia compagni sia avversari. Rewind ripristina lo snapshot prima del calcio. Nessun costo o limite ai tentativi. I record delle prove completate vengono salvati in `user://training_51.json`.
+
+### Android (APK debug per test privato)
+Il progetto è predisposto, **non è un APK compilato**. Da Godot su Windows: installa i template di esportazione della stessa versione (Editor > Manage Export Templates), OpenJDK 17 e Android SDK; configura i relativi percorsi in Editor Settings > Export > Android. Poi Project > Export > Android > Export Project, seleziona APK e debug. Crea la cartella `build` se necessario. Il preset usa arm64, orientamento orizzontale, nessuna autorizzazione Internet esplicita. Per telefoni più vecchi abilita anche armeabi-v7a. Istruzioni ufficiali: https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html
+
+### Architettura
+- `engine/football.gd`: simulazione a 60 Hz separata dalla grafica, gravità, rotolamento, rimbalzo, spin, predizione dei punti futuri, velocità/accelerazione/reazione individuali, competizione sul pallone e rewind. Non imposta a priori chi riceve. Il portiere ha limiti di movimento e altezza separati. La fisica è semplificata e non usa RigidBody3D, per controllare la ripetibilità.
+- `engine/camera_rig.gd`: orbit, zoom, pan, quattro inquadrature.
+- `engine/arena.gd`: arena procedurale, porte e reti, illuminazione; pareti nascoste quando impediscono la visuale.
+- `engine/toon.gdshader`: materiale toon iniziale; non include contorni o skinning avanzato.
+- `gameplay/scenarios.gd`: 12 scenari configurabili, 10 ripresi dal prototipo più 2 per contesa e palla vagante.
+- `gameplay/training.gd`: collegamento tra simulazione, scene, asset, controlli touch/mouse e HUD.
+- `assets/*.glb`: sette varianti procedurali con palette, corporature e capelli differenziati e 6 clip ciascuna (Idle, Run, Sprint, Pass, Shot, Receive). Le parti sono articolate rigidamente: non sono ancora modelli finali con mesh pesata. Grise usa un aspetto provvisorio.
+- `tools/generate_characters.py`, `tools/character_base.py`: sorgenti Python per rigenerare gli asset (numpy, scipy, trimesh).
+
+### Collaudo
+Eseguito `python tests/validate_assets.py`: 7 GLB validati strutturalmente (header/chunk, riferimenti, buffer e sei animazioni). Godot e SDK Android non sono disponibili nell'ambiente di preparazione, quindi importazione, shader, gameplay, prestazioni, touch e compilazione APK non sono stati verificati nel motore. Il seguente test è incluso ma **non eseguito**:
+
+```
+godot --headless --path . --editor --import
+godot --headless --path . --script tests/test_football.gd
+```
+
+Il secondo comando verifica ricezione, intercetto, rewind, determinismo, gravità, effetto e inizializzazione delle 48 combinazioni scenario/difficoltà. Non è un test di completabilità di tutti gli scenari. In caso di errori di importazione o parsing, la console Godot indicherà file e riga.
+
+### Prossimi criteri
+Prima di portare la campagna: test su Android reale, FPS e gesture, raggiungibilità delle 12 prove, precisione dei filtranti e parate, maggiore qualità dei modelli (skinning, volto, acconciature), migliore qualità delle animazioni di ricezione/sprint e nuove animazioni del portiere. Il target grafico definitivo non è ancora raggiunto.
