@@ -33,10 +33,14 @@ for p in sorted((root/'assets').glob('*.glb')):
     else:
         assert {'Eyeliner','Sclera','Iris','Brow','Mouth line'}<=names
         assert sum(n.startswith('Authored hair lock') for n in names)>=5
+    assert doc['meshes'][0]['extras']['targetNames']==['Blink','Focus','Joy','Effort','Surprise']
     mixed=0
     vertices=0
     for primitive in doc['meshes'][0]['primitives']:
         attrs=primitive['attributes']
+        assert len(primitive['targets'])==5
+        for target in primitive['targets']:
+            assert doc['accessors'][target['POSITION']]['count']==doc['accessors'][attrs['POSITION']]['count']
         assert {'POSITION','NORMAL','JOINTS_0','WEIGHTS_0'}<=set(attrs)
         for js,ws in zip(rows(attrs['JOINTS_0'],'<4H'),rows(attrs['WEIGHTS_0'],'<4f')):
             assert all(j<15 for j in js) and all(0<=w<=1 for w in ws)
