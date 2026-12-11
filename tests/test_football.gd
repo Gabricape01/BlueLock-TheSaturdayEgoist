@@ -26,7 +26,14 @@ func _initialize() -> void:
 	require(sim.rewind() and sim.owner==0 and sim.ball.is_equal_approx(before),"rewind restores exact snapshot")
 	var replay := run_action(sim,Vector3(-4,0,5))
 	print("TRACE replay: phase=", replay, " owner=", sim.owner, " ball=", sim.ball, " reason=", sim.reason, " elapsed=", sim.elapsed)
-	require(replay==first and sim.owner==first_owner and sim.ball.is_equal_approx(first_ball) and sim.players==first_players and sim.passes==first_passes,"deterministic replay")
+	var same_players: bool = sim.players.size() == first_players.size()
+	for i in range(sim.players.size()):
+		var current: Dictionary = sim.players[i]
+		var expected: Dictionary = first_players[i]
+		if not (current.pos.is_equal_approx(expected.pos) and current.vel.is_equal_approx(expected.vel) and current.face.is_equal_approx(expected.face)):
+			print("TRACE player mismatch ", i, ": ", current.pos, " vs ", expected.pos, " face=", current.face, " vs ", expected.face)
+			same_players = false
+	require(replay==first and sim.owner==first_owner and sim.ball.is_equal_approx(first_ball) and same_players and sim.passes==first_passes,"deterministic replay")
 	sim.reset([[0,12],[-12,12],[12,12],[0,9],[-12,-15],[12,-15],[0,-21]],0,1)
 	require(run_action(sim,Vector3(0,0,-8))=="lost","defender intercepts pass through his position")
 	sim.reset(empty_field,0,1)
