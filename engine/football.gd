@@ -111,20 +111,11 @@ func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 
 	kick_type = kind
 	kicker = owner
 	last_receiver = -1
-	players[kicker].face = flat.normalized()
-	attach_ball()
-	flat = Vector3(destination.x-ball.x,0,destination.z-ball.z)
-	var distance := flat.length()
-	var speed := sqrt(2.0 * 2.9 * distance + 5.5 * 5.5)
-	if kind == "shot": speed = clampf(distance * 1.45 + 9.0, 15.0, 31.0)
-	if kind == "lob": speed = clampf(distance * 0.8 + 4.0, 7.0, 17.0)
-	speed *= clampf(power,0.7,1.3)
-	var time := distance / speed
-	var up := 0.0
-	if kind == "lob": up = 0.5 * 9.81 * time + 0.12
-	if kind == "shot": up = (destination.y - ball.y) / maxf(time,0.1) + 0.5 * 9.81 * time
-	launch_velocity = flat.normalized() * speed + Vector3.UP * up
-	launch_spin = clampf(bend,-1.0,1.0) * (4.8 if kind == "shot" else 2.8)
+	var plan := launch_plan(destination,kind,bend,power)
+	players[kicker].face = plan.face
+	ball = plan.origin
+	launch_velocity = plan.velocity
+	launch_spin = plan.spin
 	windup = 0.29
 	elapsed = 0.0
 	stopped_time = 0.0
@@ -134,6 +125,45 @@ func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 
 	phase = "windup"
 	reason = ""
 	return true
+
+# Shared, side-effect-free launch calculation for the gesture preview and actual kick.
+func launch_plan(destination: Vector3, kind: String, bend: float, power: float) -> Dictionary:
+	var flat := Vector3(destination.x-ball.x,0,destination.z-ball.z)
+	var face := flat.normalized()
+	var origin: Vector3 = players[owner].pos + face * 0.42 + Vector3.UP * RADIUS
+	flat = Vector3(destination.x-origin.x,0,destination.z-origin.z)
+	var distance := flat.length()
+	var speed := sqrt(2.0 * 2.9 * distance + 5.5 * 5.5)
+	if kind == "shot": speed = clampf(distance * 1.45 + 9.0, 15.0, 31.0)
+	if kind == "lob": speed = clampf(distance * 0.8 + 4.0, 7.0, 17.0)
+	speed *= clampf(power,0.7,1.3)
+	var time := distance / speed
+	var up := 0.0
+	if kind == "lob": up = 0.5 * 9.81 * time + 0.12
+	if kind == "shot": up = (destination.y - origin.y) / maxf(time,0.1) + 0.5 * 9.81 * time
+	var initial_velocity := flat.normalized() * speed + Vector3.UP * up
+	var initial_spin := clampf(bend,-1.0,1.0) * (4.8 if kind == "shot" else 2.8)
+	return {"origin":origin,"face":face,"velocity":initial_velocity,"spin":initial_spin}
+
+func preview_path(destination: Vector3, kind: String, bend: float, power: float) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	if phase != "decision" or owner < 0 or not destination.is_finite() or Vector2(destination.x-ball.x,destination.z-ball.z).length() < 0.7:
+		return points
+	var plan := launch_plan(destination,kind,bend,power)
+	var p: Vector3 = plan.origin
+	var v: Vector3 = plan.velocity
+	var curve: float = plan.spin
+	points.append(p)
+	for i in range(240):
+		var next := advance_ball(p,v,curve,STEP)
+		p = next.pos
+		v = next.vel
+		curve = next.spin
+		if i % 4 == 3 or absf(p.x)>HALF_WIDTH or absf(p.z)>HALF_LENGTH:
+			points.append(p)
+		if absf(p.x)>HALF_WIDTH or absf(p.z)>HALF_LENGTH or v.length()<0.2:
+			break
+	return points
 
 # Same integrator is used for real ball and prediction; no target snapping.
 func advance_ball(pos: Vector3, vel: Vector3, curve: float, dt: float) -> Dictionary:
