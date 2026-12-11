@@ -12,6 +12,8 @@ var index := 0
 var clip_index := 0
 var yaw := 0.35
 var distance := 3.2
+var portrait := false
+var frozen := false
 
 func _ready() -> void:
 	var world := WorldEnvironment.new()
@@ -53,7 +55,7 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size",25)
 	layer.add_child(title)
 	var hint := Label.new()
-	hint.text="← / → personaggio     ↑ / ↓ animazione     Q / E ruota     Z / X zoom"
+	hint.text="← / → personaggio     ↑ / ↓ animazione     Q / E ruota     Z / X zoom     F volto/corpo     P pausa"
 	hint.position=Vector2(24,60)
 	layer.add_child(hint)
 	select_model()
@@ -74,6 +76,7 @@ func select_clip() -> void:
 		var item := animation.get_animation(CLIPS[clip_index])
 		item.loop_mode=Animation.LOOP_LINEAR
 		animation.play(CLIPS[clip_index])
+		if frozen: animation.pause()
 	title.text="EGO ENGINE / CHARACTER LAB   ·   "+MODELS[index]+"   /   "+CLIPS[clip_index]
 
 func paint(node: Node) -> void:
@@ -96,8 +99,10 @@ func _process(dt: float) -> void:
 	if Input.is_physical_key_pressed(KEY_E): yaw-=dt
 	if Input.is_physical_key_pressed(KEY_Z): distance=maxf(1.0,distance-dt)
 	if Input.is_physical_key_pressed(KEY_X): distance=minf(5.5,distance+dt)
-	camera.position=Vector3(sin(yaw)*distance,1.30,cos(yaw)*distance)
-	camera.look_at(Vector3(0,1.02,0))
+	var height := (1.59*model.scale.y if is_instance_valid(model) else 1.59) if portrait else 1.02
+	var radius := distance*0.25 if portrait else distance
+	camera.position=Vector3(sin(yaw)*radius,height+0.12,cos(yaw)*radius)
+	camera.look_at(Vector3(0,height,0))
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -106,3 +111,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_RIGHT: index=posmod(index+1,MODELS.size()); select_model()
 			KEY_UP: clip_index=posmod(clip_index+1,CLIPS.size()); select_clip()
 			KEY_DOWN: clip_index=posmod(clip_index-1,CLIPS.size()); select_clip()
+			KEY_F: portrait=not portrait; distance=3.2
+			KEY_P:
+				frozen=not frozen
+				if animation!=null:
+					if frozen: animation.pause()
+					else: animation.play()
