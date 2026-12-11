@@ -191,6 +191,8 @@ func reset_scenario() -> void:
 	kick_age=0.0
 	receive_age=10.0
 	receive_actor=-1
+	keeper_pose_age=10.0
+	seen_contact=0
 	cancel_gesture()
 	touch.clear()
 	pinch_active=false
@@ -405,6 +407,8 @@ func rewind() -> void:
 		last_phase=""
 		receive_age=10.0
 		receive_actor=-1
+		keeper_pose_age=10.0
+		seen_contact=0
 		camera_follow=false
 		cancel_gesture()
 		center_camera()
@@ -485,26 +489,17 @@ func drag(point: Vector2, relative: Vector2) -> void:
 		"orbit": camera.orbit(relative); view_button.text="Libera"
 		"pan": camera.pan(relative); view_button.text="Libera"
 func gesture_sector() -> PackedVector2Array:
-	var world := PackedVector3Array([sim.ball])
+	# Project a compact guide, not the entire 38 m boundary across the screen.
+	# The actual range and angle are still enforced by the simulation.
+	var origin: Vector3 = sim.ball
 	var face: Vector3 = sim.players[sim.owner].face
-	for i in range(41):
-		var angle := deg_to_rad(lerpf(-Football.GESTURE_HALF_ANGLE,Football.GESTURE_HALF_ANGLE,i/40.0))
-		var p: Vector3 = sim.ball+face.rotated(Vector3.UP,angle)*Football.GESTURE_RANGE
-		world.append(p)
-	world.append(world[0])
-	# Clip the sector to a plane in front of the camera before projection.
-	var polygon := PackedVector2Array()
-	for i in range(1,world.size()):
-		var a := world[i-1]
-		var b := world[i]
-		var za := -camera.to_local(a).z
-		var zb := -camera.to_local(b).z
-		if za<0.5 and zb<0.5: continue
-		if za<0.5: a=a.lerp(b,(0.5-za)/(zb-za))
-		if zb<0.5: b=b.lerp(world[i-1],(0.5-zb)/(za-zb))
-		if polygon.is_empty() or polygon[-1].distance_to(camera.unproject_position(a))>1.0:
-			polygon.append(camera.unproject_position(a))
-		polygon.append(camera.unproject_position(b))
+	var polygon := PackedVector2Array([camera.unproject_position(origin)])
+	for i in range(25):
+		var angle := deg_to_rad(lerpf(-Football.GESTURE_HALF_ANGLE,Football.GESTURE_HALF_ANGLE,i/24.0))
+		var p := origin+face.rotated(Vector3.UP,angle)*2.8
+		if camera.is_position_behind(p): return PackedVector2Array()
+		polygon.append(camera.unproject_position(p))
+	polygon.append(polygon[0])
 	return polygon
 
 func screen_target(point: Vector2) -> Variant:
