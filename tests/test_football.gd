@@ -149,4 +149,22 @@ func _initialize() -> void:
 			var restored: bool = sim.rewind()
 			var second_result := run_action(sim,destination)
 			require(restored and first_result==second_result and sim.snapshot()==first_state and first_roles==[sim.active_ally,sim.active_rival,sim.marks],"tactical deterministic replay %d/%d"%[d,scenario_index])
+	# A curved gesture bows toward the drawn side but finishes at the chosen target.
+	for distance in [8.0,14.0,20.0]:
+		for strength in [0.8,1.0,1.2]:
+			for bend_value in [-1.0,-0.6,0.0,0.6,1.0]:
+				sim.reset([[0,-22.0+distance],[-10,10],[10,10],[-12,8],[12,8],[-12,15],[0,-21]],0,1)
+				var aim := Vector3(0,1.0,-22.0)
+				var plan: Dictionary = sim.launch_plan(aim,"shot",bend_value,strength)
+				var cross: Dictionary = sim.aim_crossing(plan.origin,plan.velocity,plan.spin,aim,Vector3.FORWARD)
+				require(cross.reached and cross.pos.distance_to(aim)<0.15,"shot target convergence %s/%s/%s"%[distance,strength,bend_value])
+				var path: PackedVector3Array = sim.preview_path(aim,"shot",bend_value,strength)
+				var side := 0.0
+				var opposite := 0.0
+				for point in path:
+					if point.z<aim.z: continue
+					side=maxf(side,point.x*signf(bend_value))
+					opposite=maxf(opposite,-point.x*signf(bend_value))
+				var valid_arc := side>0.015 and opposite<0.15 if absf(bend_value)>0.01 else absf(plan.velocity.x)<0.001
+				require(valid_arc,"single arc bows to drawn side %s/%s/%s"%[distance,strength,bend_value])
 	quit(failures)
