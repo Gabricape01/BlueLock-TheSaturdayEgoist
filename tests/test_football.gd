@@ -17,9 +17,16 @@ func _initialize() -> void:
 	sim.reset(empty_field,0,1)
 	var before: Vector3=sim.ball
 	var first := run_action(sim,Vector3(-4,0,5))
-	require(first=="decision" and sim.owner==1,"short pass controlled by Isagi")
+	var first_owner: int = sim.owner
+	var first_ball: Vector3 = sim.ball
+	var first_players: Array = sim.players.duplicate(true)
+	var first_passes: int = sim.passes
+	print("TRACE first pass: phase=", first, " owner=", first_owner, " ball=", first_ball, " reason=", sim.reason, " elapsed=", sim.elapsed)
+	require(first=="decision" and first_owner==1,"short pass controlled by Isagi")
 	require(sim.rewind() and sim.owner==0 and sim.ball.is_equal_approx(before),"rewind restores exact snapshot")
-	require(run_action(sim,Vector3(-4,0,5))==first and sim.owner==1,"deterministic replay")
+	var replay := run_action(sim,Vector3(-4,0,5))
+	print("TRACE replay: phase=", replay, " owner=", sim.owner, " ball=", sim.ball, " reason=", sim.reason, " elapsed=", sim.elapsed)
+	require(replay==first and sim.owner==first_owner and sim.ball.is_equal_approx(first_ball) and sim.players==first_players and sim.passes==first_passes,"deterministic replay")
 	sim.reset([[0,12],[-12,12],[12,12],[0,9],[-12,-15],[12,-15],[0,-21]],0,1)
 	require(run_action(sim,Vector3(0,0,-8))=="lost","defender intercepts pass through his position")
 	sim.reset(empty_field,0,1)
