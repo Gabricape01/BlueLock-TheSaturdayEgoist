@@ -18,6 +18,9 @@ jobs:
   validate-build:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
     env:
       GODOT_VERSION: '4.6'
     steps:
@@ -41,16 +44,16 @@ jobs:
         run: |
           godot --version | tee ci-logs/version.log
           godot --headless --path . --editor --import 2>&1 | tee ci-logs/import.log
-          ! grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/import.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/import.log; then exit 1; fi
       - name: Football regression tests
         run: |
           godot --headless --path . --script tests/test_football.gd 2>&1 | tee ci-logs/football.log
-          ! grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/football.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/football.log; then exit 1; fi
           test "$(grep -c '^PASS ' ci-logs/football.log)" -ge 54
       - name: Smoke test main scene
         run: |
           godot --headless --path . --quit-after 120 2>&1 | tee ci-logs/smoke.log
-          ! grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/smoke.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/smoke.log; then exit 1; fi
       - name: Install matching export templates
         run: |
           release="$GODOT_VERSION-stable"
@@ -64,7 +67,7 @@ jobs:
           mkdir -p ci-build/windows
           godot --headless --path . --export-debug "Windows Desktop" "$PWD/ci-build/windows/TheSaturdayEgoist.exe" 2>&1 | tee ci-logs/windows.log
           test -s ci-build/windows/TheSaturdayEgoist.exe
-          ! grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/windows.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/windows.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: TheSaturdayEgoist-Windows-debug
@@ -92,7 +95,7 @@ jobs:
           mkdir -p ci-build/android
           godot --headless --path . --export-debug Android "$PWD/ci-build/android/TheSaturdayEgoist.apk" 2>&1 | tee ci-logs/android.log
           test -s ci-build/android/TheSaturdayEgoist.apk
-          ! grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/android.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/android.log; then exit 1; fi
           "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.1/apksigner" verify --verbose ci-build/android/TheSaturdayEgoist.apk
       - uses: actions/upload-artifact@v4
         with:
