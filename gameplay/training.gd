@@ -28,6 +28,7 @@ var objective: Label
 var info: Label
 var status: Label
 var view_button: Button
+var cinematic_button: Button
 var next_button: Button
 var rewind_button: Button
 var pause_button: Button
@@ -250,11 +251,14 @@ func _physics_process(dt: float) -> void:
 			receive_age=0.0
 			camera_follow=false
 			camera.frame_decision(sim.players[sim.owner].pos)
-		if camera_follow: camera.follow_action(sim.ball,sim.velocity)
+		if camera_follow: camera.direct_action(sim.ball,sim.velocity,sim.kick_type,float(sim.spin))
 		update_scene(dt)
 		check_objective()
 	if not paused: arena.tick_visuals(dt)
-	if sim.phase=="goal" and last_phase!="goal": arena.goal_impact(sim.ball)
+	if sim.phase=="goal" and last_phase!="goal":
+		arena.goal_impact(sim.ball)
+		var scorer: Vector3 = sim.players[sim.kicker].pos if sim.kicker>=0 else sim.ball
+		camera.direct_goal(sim.ball,scorer)
 	arena.update_display(sim.phase,sim.passes)
 	if last_phase!=sim.phase or last_owner!=sim.owner:
 		update_hud()
@@ -410,6 +414,8 @@ func build_ui() -> void:
 	actions.add_child(stretch)
 	view_button=button("Hero",cycle_view)
 	actions.add_child(view_button)
+	cinematic_button=button("Regia ON",toggle_cinematic)
+	actions.add_child(cinematic_button)
 	actions.add_child(button("Centra",center_camera))
 	rewind_button=button("↶ Rewind",rewind)
 	actions.add_child(rewind_button)
@@ -424,11 +430,22 @@ func build_ui() -> void:
 	info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	info.offset_left=25; info.offset_top=-139; info.offset_bottom=-116
 
+func toggle_cinematic() -> void:
+	cancel_gesture()
+	camera.set_cinematic(not camera.cinematic_enabled)
+	cinematic_button.text="Regia ON" if camera.cinematic_enabled else "Regia OFF"
+	if camera.mode==0:
+		if sim.phase=="flight": camera.direct_action(sim.ball,sim.velocity,sim.kick_type,float(sim.spin))
+		elif sim.phase=="goal":
+			var scorer: Vector3 = sim.players[sim.kicker].pos if sim.kicker>=0 else sim.ball
+			camera.direct_goal(sim.ball,scorer)
+		else: camera.frame_decision(sim.players[sim.owner].pos if sim.owner>=0 else sim.ball)
+
 func cycle_view() -> void:
 	cancel_gesture()
 	camera.next_view()
 	if camera.mode==0:
-		if sim.phase=="flight": camera.follow_action(sim.ball,sim.velocity)
+		if sim.phase=="flight": camera.direct_action(sim.ball,sim.velocity,sim.kick_type,float(sim.spin))
 		else: camera.frame_decision(sim.players[sim.owner].pos if sim.owner>=0 else sim.ball)
 	update_hud()
 func center_camera() -> void:
