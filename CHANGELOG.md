@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.5.3 (advanced gameplay, CI pending)
+- Add catch/parry distinction from impact speed, reach and height, dissipative live rebounds and contact event feedback.
+- Allow an optional quick gesture within 450 ms of reception to strike the ball from the actual impact point, including elevated contacts. Keep direct reception state in rewind. Visual first-time and keeper animations are provisional.
+- Refine endpoint-aware curve fitting and replace the giant range outline with a compact directional guide. No manual kick modes or predicted replacement strokes.
+- Add 63 regression assertions; repeat scenario search. V5.5.2 CI run 49 passed, including 48/48 configurations and both debug exports.
+
 ## 5.5.2 (unified gesture, CI pending)
 - Remove kick type and power selectors from the HUD. Display only the original drawn stroke and a directional range outline.
 - Fit the signed bend by minimizing screen-space distance between the stroke and simulated free flight on release. Power and loft depend on distance; goal target elevation is derived from the gesture endpoint.
