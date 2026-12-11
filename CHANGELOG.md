@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.8 (cinematic camera)
+- Optional auto framing of passes, shots, curved shots and goals; smooth transitions back to Hero with manual view and aiming precedence.
+- Eight camera checks, seven real Godot captures including actual simulated pass and shot, controlled goal demonstrations. Retain arena polish and existing football mechanics.
+- Replay and slow motion deferred to 5.8.1. CI/device validation pending.
+
 ## 5.7.1 (arena polish)
 - Add procedural metallic seams/rivets, structural braces, richer turf and lighting pools, animated screens and 2x MSAA.
 - Goal-state driven cosmetic net ripple and display status; reset effects on rewind and scenario reset. Physics unchanged.
