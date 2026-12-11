@@ -7,6 +7,8 @@ const AimOverlay = preload("res://interface/aim_overlay.gd")
 const MODELS := [preload("res://assets/Grise.glb"),preload("res://assets/Isagi.glb"),preload("res://assets/Bachira.glb"),preload("res://assets/Rin.glb"),preload("res://assets/Barou.glb"),preload("res://assets/Nagi.glb"),preload("res://assets/BLMan.glb")]
 const TOON = preload("res://engine/toon.gdshader")
 const OUTLINE = preload("res://engine/character_outline.gdshader")
+const Face = preload("res://engine/facial_controller.gd")
+var faces: Array[Face] = []
 const NUMBERS := [9,11,8,10,13,7,1]
 var sim = Football.new()
 var camera: CameraRig
@@ -79,6 +81,9 @@ func _ready() -> void:
 		var model = MODELS[i].instantiate()
 		actor.add_child(model)
 		apply_toon(model)
+		var face := Face.new()
+		face.bind(model,float(i)*0.51)
+		faces.append(face)
 		actors.append(actor)
 		animators.append(model.find_child("AnimationPlayer",true,false) as AnimationPlayer)
 		clips.append("")
@@ -198,6 +203,7 @@ func play_clip(i: int, name: String, loop: bool, speed: float=1.0) -> void:
 
 func reset_scenario() -> void:
 	sim.reset(Scenarios.DATA[scenario][2],0,level)
+	for face in faces: face.reset()
 	paused=false
 	completed=false
 	last_phase=""
@@ -258,6 +264,12 @@ func update_scene(dt: float) -> void:
 		elif p.vel.length()>5.5 and sim.phase=="flight": play_clip(i,"Sprint",true,clampf(p.vel.length()/7.0,0.8,1.4))
 		elif p.vel.length()>0.5 and sim.phase=="flight": play_clip(i,"Run",true,clampf(p.vel.length()/5.0,0.8,1.5))
 		else: play_clip(i,"Idle",true)
+		var expression := "Neutral"
+		if sim.phase=="goal": expression="Joy" if i<3 else "Surprise"
+		elif sim.phase=="lost": expression="Surprise" if i<3 else "Focus"
+		elif clips[i] in ["Shot","Sprint"]: expression="Effort"
+		elif sim.phase=="flight" or sim.owner==i: expression="Focus"
+		faces[i].step(dt,expression)
 		if i==6:
 			var lean: float = sin(clampf(keeper_pose_age/0.55,0.0,1.0)*PI)*float(sim.keeper_side)*0.65
 			actors[i].rotation.z=lean
