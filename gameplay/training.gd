@@ -9,6 +9,18 @@ const TOON = preload("res://engine/toon.gdshader")
 const OUTLINE = preload("res://engine/character_outline.gdshader")
 const Face = preload("res://engine/facial_controller.gd")
 var faces: Array[Face] = []
+const Editor = preload("res://interface/scenario_editor.gd")
+const Library = preload("res://gameplay/scenario_library.gd")
+var editor_layer: CanvasLayer
+var editor: Editor
+var editor_active := false
+var custom_action: Dictionary = {}
+var editor_button: Button
+var before_editor_paused := false
+func scenario_data() -> Array:
+	if custom_action.is_empty(): return Scenarios.DATA[scenario]
+	return [custom_action.name,custom_action.description,custom_action.positions,custom_action.passes,custom_action.goal,custom_action.receiver]
+
 const Tape = preload("res://engine/replay_tape.gd")
 var tape := Tape.new()
 var replay_button: Button
@@ -225,7 +237,9 @@ func reset_scenario() -> void:
 	if tape.playing: stop_replay()
 	tape.clear()
 	auto_replay_age=-1.0
-	sim.reset(Scenarios.DATA[scenario][2],0,level)
+	var d := scenario_data()
+	var holder: int = 0 if custom_action.is_empty() else int(custom_action.holder)
+	sim.reset(d[2],holder,level)
 	for face in faces: face.reset()
 	arena.clear_effects()
 	paused=false
@@ -240,7 +254,7 @@ func reset_scenario() -> void:
 	cancel_gesture()
 	touch.clear()
 	pinch_active=false
-	camera.reset_view(sim.players[0].pos+Vector3.FORWARD*CameraRig.HERO_LOOK_AHEAD)
+	camera.reset_view(sim.players[holder].pos+Vector3.FORWARD*CameraRig.HERO_LOOK_AHEAD)
 	camera_follow=false
 	for i in range(7):
 		clips[i]=""
@@ -249,6 +263,7 @@ func reset_scenario() -> void:
 	update_scene(0.0)
 
 func _physics_process(dt: float) -> void:
+	if editor_active: return
 	if tape.playing:
 		step_replay(dt)
 		return
@@ -336,13 +351,14 @@ func update_scene(dt: float) -> void:
 
 func check_objective() -> void:
 	if completed: return
-	var d: Array = Scenarios.DATA[scenario]
+	var d: Array = scenario_data()
 	var enough: bool = sim.passes>=d[3]
 	var receiver_ok: bool = d[5]<0 or sim.last_receiver==d[5]
 	if enough and receiver_ok and ((d[4] and sim.phase=="goal") or (not d[4] and sim.phase=="decision")):
 		completed=true
-		record[str(scenario)+":"+str(level)]=true
-		save_record()
+		if custom_action.is_empty():
+			record[str(scenario)+":"+str(level)]=true
+			save_record()
 		update_hud()
 
 func load_record() -> void:
@@ -412,7 +428,7 @@ func build_ui() -> void:
 	scenario_select=OptionButton.new()
 	for i in range(Scenarios.DATA.size()): scenario_select.add_item("%02d · %s"%[i+1,Scenarios.DATA[i][0]])
 	scenario_select.custom_minimum_size=Vector2(225,45)
-	scenario_select.item_selected.connect(func(i): scenario=i; reset_scenario())
+	scenario_select.item_selected.connect(select_builtin)
 	bar.add_child(scenario_select)
 	difficulty_select=OptionButton.new()
 	for name in ["Assistita","Standard","Egoista","World Class"]: difficulty_select.add_item(name)
@@ -421,6 +437,8 @@ func build_ui() -> void:
 	bar.add_child(difficulty_select)
 	pause_button=button("Pausa",toggle_pause)
 	bar.add_child(pause_button)
+	editor_button=button("Editor",open_editor)
+	bar.add_child(editor_button)
 	var bottom := make_panel()
 	root.add_child(bottom)
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -505,6 +523,9 @@ func rewind() -> void:
 		center_camera()
 		update_hud()
 func next_scenario() -> void:
+	if not custom_action.is_empty():
+		open_editor()
+		return
 	scenario=(scenario+1)%Scenarios.DATA.size()
 	scenario_select.select(scenario)
 	reset_scenario()
@@ -520,18 +541,19 @@ func toggle_pause() -> void:
 	update_hud()
 func update_hud() -> void:
 	if heading==null: return
-	var d: Array = Scenarios.DATA[scenario]
-	heading.text="EGO ENGINE  /  %02d · %s"%[scenario+1,d[0]]
+	var d: Array = scenario_data()
+	heading.text=("EGO ENGINE  /  CUSTOM · "+str(d[0])) if not custom_action.is_empty() else "EGO ENGINE  /  %02d · %s"%[scenario+1,d[0]]
 	objective.text=d[1]+"   |   Passaggi: %d / %d"%[sim.passes,d[3]]
 	var text := "Palla: "+str(sim.players[sim.owner].name)+" · leggi gli spazi e disegna." if sim.owner>=0 else "Pallone in gioco · corsa e intercetto in tempo reale."
 	if sim.reason!="": text=sim.reason
 	if sim.phase=="windup": text="Di prima!" if sim.first_time_kick else "Esecuzione..."
 	if sim.phase=="goal" and not completed: text="Gol, ma obiettivo passaggi non completato. Usa Rewind."
-	if completed: text="PROVA COMPLETATA · "+str(record.size())+" record registrati."
+	if completed: text="PROVA CUSTOM COMPLETATA" if not custom_action.is_empty() else "PROVA COMPLETATA · "+str(record.size())+" record registrati."
 	if paused: text="IN PAUSA · premi Riprendi."
 	status.text=text
 	pause_button.text="Riprendi" if paused else "Pausa"
-	next_button.disabled=not completed
+	next_button.disabled=not completed and custom_action.is_empty()
+	next_button.text="Editor" if not custom_action.is_empty() else "Avanti →"
 	rewind_button.disabled=sim.history.is_empty()
 	view_button.text=CameraRig.MODES[camera.mode]
 	if replay_button!=null: replay_button.disabled=tape.recording or tape.frames.size()<2 or sim.phase in ["flight","windup"]
@@ -694,6 +716,7 @@ func focus_nearest(point: Vector2) -> void:
 		camera.focus_player(actors[closest].position)
 		update_hud()
 func _unhandled_input(event: InputEvent) -> void:
+	if editor_active: return
 	if tape.playing:
 		if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE: stop_replay()
 		return
@@ -910,3 +933,51 @@ func stop_replay() -> void:
 	ui.visible=true
 	arena.adjust_walls(camera.position)
 	update_hud()
+
+func select_builtin(index: int) -> void:
+	if index>=Scenarios.DATA.size(): return
+	custom_action.clear()
+	if scenario_select.item_count>Scenarios.DATA.size(): scenario_select.remove_item(Scenarios.DATA.size())
+	scenario=index
+	scenario_select.select(index)
+	reset_scenario()
+
+func open_editor() -> void:
+	if editor_active: return
+	if tape.playing: stop_replay()
+	cancel_gesture()
+	touch.clear()
+	pinch_active=false
+	before_editor_paused=paused
+	if not paused: toggle_pause()
+	editor_active=true
+	ui.visible=false
+	camera.set_process(false)
+	if editor_layer==null:
+		editor_layer=CanvasLayer.new()
+		editor_layer.layer=10
+		add_child(editor_layer)
+		editor=Editor.new()
+		editor_layer.add_child(editor)
+		editor.play_requested.connect(play_custom)
+		editor.closed.connect(close_editor)
+	editor_layer.visible=true
+
+func close_editor() -> void:
+	if not editor_active: return
+	editor_active=false
+	editor_layer.visible=false
+	ui.visible=true
+	camera.set_process(true)
+	if paused!=before_editor_paused: toggle_pause()
+
+func play_custom(data: Dictionary) -> void:
+	if not Library.valid(data): return
+	close_editor()
+	custom_action=data.duplicate(true)
+	level=int(data.level)
+	difficulty_select.select(level)
+	if scenario_select.item_count>Scenarios.DATA.size(): scenario_select.remove_item(Scenarios.DATA.size())
+	scenario_select.add_item("CUSTOM · "+str(data.name))
+	scenario_select.select(Scenarios.DATA.size())
+	reset_scenario()
