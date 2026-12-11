@@ -36,6 +36,10 @@ var stopped_time := 0.0
 var contact_cooldown := {}
 var ball_deflected := false
 var support_anchor: Array[Vector3] = []
+var active_ally := -1
+var active_rival := -1
+var next_role_update := 0.0
+var marks: Dictionary = {}
 
 func reset(positions: Array, holder: int, level: int) -> void:
 	players.clear()
@@ -63,6 +67,10 @@ func reset(positions: Array, holder: int, level: int) -> void:
 	spin = 0.0
 	contact_cooldown.clear()
 	ball_deflected = false
+	active_ally = -1
+	active_rival = -1
+	next_role_update = 0.0
+	marks.clear()
 	history.clear()
 	trail.clear()
 	attach_ball()
@@ -100,6 +108,10 @@ func rewind() -> bool:
 	trail.clear()
 	contact_cooldown.clear()
 	ball_deflected = false
+	active_ally = -1
+	active_rival = -1
+	next_role_update = 0.0
+	marks.clear()
 	return true
 
 func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 1.0) -> bool:
@@ -126,6 +138,10 @@ func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 
 	stopped_time = 0.0
 	contact_cooldown.clear()
 	ball_deflected = false
+	active_ally = -1
+	active_rival = -1
+	next_role_update = 0.0
+	marks.clear()
 	trail.clear()
 	phase = "windup"
 	reason = ""
@@ -244,7 +260,7 @@ func intercept_point(i: int, samples: Array[Dictionary]) -> Vector3:
 
 # Roles are recomputed from reachable ball samples, not the user's drawn endpoint.
 # Only one primary challenger per outfield team; nearby players may still make contact.
-func choose_chaser(first: int, last: int, samples: Array[Dictionary]) -> int:
+func choose_chaser(first: int, last: int, samples: Array[Dictionary], incumbent: int = -1) -> int:
 	var best := -1
 	var best_score := INF
 	for i in range(first,last):
@@ -263,10 +279,43 @@ func choose_chaser(first: int, last: int, samples: Array[Dictionary]) -> int:
 		if i==4 and p.pos.distance_to(ball)<5.0: score-=0.12
 		if i==5 and ball.y>0.6: score-=0.10
 		if i==1: score-=0.05
+		if i==incumbent: score-=0.18 # avoid swapping on marginal improvements
 		if score<best_score:
 			best_score=score
 			best=i
 	return best
+
+# Cover the two off-ball attackers with unique assignments, stable until roles change.
+func assign_marks(ally_chaser: int, rival_chaser: int) -> Dictionary:
+	var available: Array[int] = []
+	for a in range(3):
+		if a!=ally_chaser: available.append(a)
+	var result := {}
+	for d in range(3,6):
+		if d==rival_chaser or available.is_empty(): continue
+		var best: int = available[0]
+		var best_cost := INF
+		for a in available:
+			var cost: float = players[d].pos.distance_to(players[a].pos)
+			if marks.get(d,-1)==a: cost-=1.5
+			if cost<best_cost:
+				best_cost=cost
+				best=a
+		result[d]=best
+		available.erase(best)
+	return result
+
+# Repulsion is a steering preference, not teleportation or collision-driven ball movement.
+func separated_velocity(i: int, desired: Vector3, positions: Array[Vector3]) -> Vector3:
+	var repel := Vector3.ZERO
+	for j in range(positions.size()):
+		if j==i: continue
+		var delta := positions[i]-positions[j]
+		var distance := delta.length()
+		if distance>=0.95: continue
+		var normal := delta/distance if distance>0.001 else (Vector3.RIGHT if i<j else Vector3.LEFT)
+		repel+=normal*(0.95-distance)*5.0
+	return (desired+repel.limit_length(2.2)).limit_length(speed_limit(i))
 
 func tactical_destination(i: int, ally_chaser: int, rival_chaser: int, samples: Array[Dictionary]) -> Vector3:
 	var p: Dictionary = players[i]
@@ -292,7 +341,7 @@ func tactical_destination(i: int, ally_chaser: int, rival_chaser: int, samples: 
 		dest=anchor.lerp(dest,0.65)
 	else:
 		# Assign distinct cover targets; preserve goal-side positioning.
-		var marked := (i-3+1)%3
+		var marked: int = marks.get(i,(i-3+1)%3)
 		if marked==ally_chaser: marked=(marked+1)%3
 		var mark: Vector3 = players[marked].pos
 		dest=mark.lerp(Vector3(0,0,-HALF_LENGTH),0.18)
@@ -330,8 +379,15 @@ func tick(dt: float = STEP) -> void:
 	# The kicker supports the play rather than chasing their own active pass.
 	# A deflection or a nearly stopped loose ball permits recovery.
 	var future := predict()
-	var ally_chaser := choose_chaser(0,3,future)
-	var rival_chaser := choose_chaser(3,6,future)
+	if elapsed >= next_role_update or active_ally<0 or active_rival<0:
+		active_ally=choose_chaser(0,3,future,active_ally)
+		active_rival=choose_chaser(3,6,future,active_rival)
+		marks=assign_marks(active_ally,active_rival)
+		next_role_update=elapsed+0.20
+	var positions: Array[Vector3] = []
+	for player in players: positions.append(player.pos)
+	var ally_chaser := active_ally
+	var rival_chaser := active_rival
 	for i in range(players.size()):
 		var p := players[i]
 		var dest := tactical_destination(i,ally_chaser,rival_chaser,future)
@@ -342,6 +398,8 @@ func tick(dt: float = STEP) -> void:
 		if elapsed < reaction(i): dest = p.pos
 		var delta: Vector3 = dest-p.pos
 		var desired := delta.normalized()*minf(speed_limit(i),delta.length()*7.0)
+		if elapsed>=reaction(i) and not (i==kicker and elapsed<0.48):
+			desired=separated_velocity(i,desired,positions)
 		var previous: Vector3 = p.pos
 		p.vel = p.vel.move_toward(desired,p.accel*dt)
 		p.pos += p.vel*dt
