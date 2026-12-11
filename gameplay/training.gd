@@ -6,6 +6,7 @@ const Scenarios = preload("res://gameplay/scenarios.gd")
 const AimOverlay = preload("res://interface/aim_overlay.gd")
 const MODELS := [preload("res://assets/Grise.glb"),preload("res://assets/Isagi.glb"),preload("res://assets/Bachira.glb"),preload("res://assets/Rin.glb"),preload("res://assets/Barou.glb"),preload("res://assets/Nagi.glb"),preload("res://assets/BLMan.glb")]
 const TOON = preload("res://engine/toon.gdshader")
+const OUTLINE = preload("res://engine/character_outline.gdshader")
 const NUMBERS := [9,11,8,10,13,7,1]
 var sim = Football.new()
 var camera: CameraRig
@@ -91,15 +92,22 @@ func _ready() -> void:
 		label.position.y=1.99
 		actor.add_child(label)
 		markers.append(label)
+		var shirt_parent: Node3D = actor
+		var rig := model.find_child("Skeleton3D",true,false) as Skeleton3D
+		if rig!=null and rig.find_bone("Spine")>=0:
+			var attachment := BoneAttachment3D.new()
+			attachment.bone_name="Spine"
+			rig.add_child(attachment)
+			shirt_parent=attachment
 		for side in [-1,1]:
 			var number := Label3D.new()
 			number.text=str(NUMBERS[i])
 			number.font_size=64
 			number.pixel_size=0.0017
 			number.outline_size=0
-			number.position=Vector3(0,1.21,0.12*side)
+			number.position=Vector3(0,0.205 if shirt_parent!=actor else 1.21,0.12*side)
 			if side<0: number.rotation.y=PI
-			actor.add_child(number)
+			shirt_parent.add_child(number)
 	ball_model=MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius=Football.RADIUS
@@ -155,11 +163,17 @@ func apply_toon(node: Node) -> void:
 			var original = mesh_instance.mesh.surface_get_material(i)
 			if original is StandardMaterial3D:
 				var color: Color = original.albedo_color
-				var key := color.to_html()
+				var surface_name: String = original.resource_name.to_lower()
+				var outlined := surface_name in ["hair","hairlight","blue","bluelight","black"]
+				var key := color.to_html()+str(outlined)
 				if not toon_cache.has(key):
 					var mat := ShaderMaterial.new()
 					mat.shader=TOON
 					mat.set_shader_parameter("base_color",color)
+					if outlined:
+						var ink := ShaderMaterial.new()
+						ink.shader=OUTLINE
+						mat.next_pass=ink
 					toon_cache[key]=mat
 				mesh_instance.set_surface_override_material(i,toon_cache[key])
 	for child in node.get_children(): apply_toon(child)
