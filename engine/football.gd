@@ -50,6 +50,12 @@ func reset(positions: Array, holder: int, level: int) -> void:
 	interceptions = 0
 	elapsed = 0.0
 	last_receiver = -1
+	stopped_time = 0.0
+	windup = 0.0
+	launch_velocity = Vector3.ZERO
+	launch_spin = 0.0
+	target = Vector3.ZERO
+	kick_type = "pass"
 	velocity = Vector3.ZERO
 	spin = 0.0
 	contact_cooldown.clear()
@@ -79,6 +85,13 @@ func rewind() -> bool:
 	velocity = Vector3.ZERO
 	spin = 0.0
 	elapsed = 0.0
+	stopped_time = 0.0
+	windup = 0.0
+	kicker = -1
+	launch_velocity = Vector3.ZERO
+	launch_spin = 0.0
+	target = Vector3.ZERO
+	kick_type = "pass"
 	phase = "decision"
 	reason = "Rewind: prova un'altra traiettoria."
 	trail.clear()
@@ -87,7 +100,7 @@ func rewind() -> bool:
 	return true
 
 func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 1.0) -> bool:
-	if phase != "decision" or owner < 0:
+	if phase != "decision" or owner < 0 or kind not in ["pass", "lob", "shot"] or not destination.is_finite() or not is_finite(bend) or not is_finite(power):
 		return false
 	var delta := destination - ball
 	var flat := Vector3(delta.x,0,delta.z)
