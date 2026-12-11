@@ -222,4 +222,41 @@ func _initialize() -> void:
 			require(plan.origin.is_equal_approx(contact) and preview.size()>1 and preview[0].is_equal_approx(contact),"direct contact origin %s/%s"%[height,bend_value])
 			require(sim.kick(aim,"auto",bend_value,1.0,true) and sim.first_time_kick and sim.windup<0.15 and sim.ball.is_equal_approx(contact),"direct faster release %s/%s"%[height,bend_value])
 			require(sim.rewind() and sim.first_touch_available and sim.first_touch_point.is_equal_approx(contact),"direct rewind %s/%s"%[height,bend_value])
+	# Fast friendly deliveries must be controlled if they actually touch the player.
+	for speed in [20.0,30.0,40.0]:
+		for receiver in [1,2]:
+			var layout := [[-10,10],[-10,0],[10,0],[-12,-15],[12,-15],[10,-12],[0,-21]]
+			layout[receiver]=[0,0]
+			sim.reset(layout,0,1)
+			sim.phase="flight"
+			sim.owner=-1
+			sim.kicker=0
+			sim.ball=Vector3(-0.65,EngineSim.RADIUS,0)
+			sim.velocity=Vector3(speed,0,0)
+			sim.tick()
+			require(sim.phase=="decision" and sim.owner==receiver and sim.passes==1,"fast friendly control %s/%s"%[speed,receiver])
+		sim.reset([[-10,10],[-10,0],[10,0],[0,0],[12,-15],[10,-12],[0,-21]],0,1)
+		sim.phase="flight"
+		sim.owner=-1
+		sim.kicker=0
+		sim.ball=Vector3(-0.65,EngineSim.RADIUS,0)
+		sim.velocity=Vector3(speed,0,0)
+		sim.tick()
+		require(sim.phase=="flight" and sim.ball_deflected,"fast rival deflection %s"%speed)
+	# Maximum automatic spin must produce a substantial visible arc on both sides.
+	for goal in [false,true]:
+		for distance in [8.0,14.0,20.0]:
+			for side in [-1.0,1.0]:
+				var z_start: float = -22.0+distance if goal else 12.0
+				sim.reset([[0,z_start],[-10,10],[10,10],[-12,8],[12,8],[-12,15],[0,-21]],0,1)
+				var aim := Vector3(0,1.0 if goal else EngineSim.RADIUS,z_start-distance)
+				var plan: Dictionary = sim.launch_plan(aim,"auto",side,1.0)
+				var crossing: Dictionary = sim.aim_crossing(plan.origin,plan.velocity,plan.spin,aim,Vector3.FORWARD)
+				require(crossing.reached and absf(crossing.pos.x)<0.16 and (not goal or absf(crossing.pos.y-aim.y)<0.16),"strong spin reaches target %s/%s/%s"%[goal,distance,side])
+				var path: PackedVector3Array = sim.preview_path(aim,"auto",side,1.0)
+				var sag := 0.0
+				for point in path:
+					if point.z<aim.z: break
+					sag=maxf(sag,point.x*side)
+				require(sag>=distance*0.075,"strong spin visible arc %s/%s/%s"%[goal,distance,side])
 	quit(failures)
