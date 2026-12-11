@@ -450,7 +450,9 @@ func cancel_gesture() -> void:
 	drag_kind=""
 	if camera!=null: camera.set_aim_locked(false)
 	drag_points.clear()
-	if aim_overlay!=null: aim_overlay.set_points(drag_points)
+	if aim_overlay!=null:
+		aim_overlay.set_points(drag_points)
+		aim_overlay.set_prediction(PackedVector2Array())
 func near_ball(point: Vector2) -> bool:
 	return sim.phase=="decision" and not completed and sim.owner>=0 and not camera.is_position_behind(sim.ball) and camera.unproject_position(sim.ball).distance_to(point)<58.0
 func start_drag(point: Vector2, forced: String="") -> void:
@@ -467,6 +469,7 @@ func drag(point: Vector2, relative: Vector2) -> void:
 			if drag_points.is_empty() or drag_points[-1].distance_to(point)>3.0:
 				drag_points.append(point)
 				aim_overlay.set_points(drag_points)
+				update_preview(point)
 		"orbit": camera.orbit(relative); view_button.text="Libera"
 		"pan": camera.pan(relative); view_button.text="Libera"
 func screen_target(point: Vector2) -> Variant:
@@ -475,30 +478,47 @@ func screen_target(point: Vector2) -> Variant:
 	if kind=="shot":
 		return Plane(Vector3(0,0,1),-Football.HALF_LENGTH).intersects_ray(origin,direction)
 	return Plane(Vector3.UP,0).intersects_ray(origin,direction)
+func aim_plan(point: Vector2) -> Dictionary:
+	if drag_points.size()<2:
+		return {}
+	var destination = screen_target(point)
+	if destination is Vector3:
+		if kind!="shot":
+			destination.x=clampf(destination.x,-Football.HALF_WIDTH-2,Football.HALF_WIDTH+2)
+			destination.z=clampf(destination.z,-Football.HALF_LENGTH-2,Football.HALF_LENGTH+2)
+			destination.y=Football.RADIUS
+		var bend := 0.0
+		var chord := point-drag_points[0]
+		if chord.length()>1.0:
+			# A straight gesture remains straight at every camera angle.
+			var flat := Vector3(destination.x-sim.ball.x,0,destination.z-sim.ball.z)
+			var lateral := Vector3(-flat.z,0,flat.x).normalized()
+			var world_mid: Vector3 = sim.ball.lerp(destination,0.5)
+			var screen_lateral := camera.unproject_position(world_mid+lateral)-camera.unproject_position(world_mid)
+			var normal := Vector2(-chord.y,chord.x).normalized()
+			var orientation := signf(normal.dot(screen_lateral))
+			var deviation := 0.0
+			for sample in drag_points:
+				var signed_distance := (sample-drag_points[0]).dot(normal)
+				if absf(signed_distance)>absf(deviation): deviation=signed_distance
+			bend=clampf(deviation*orientation/85.0,-1.0,1.0)
+		return {"destination":destination,"bend":bend}
+	return {}
+
+func update_preview(point: Vector2) -> void:
+	var plan := aim_plan(point)
+	var projected := PackedVector2Array()
+	if not plan.is_empty():
+		for p in sim.preview_path(plan.destination,kind,plan.bend,power_slider.value):
+			if camera.is_position_behind(p): break
+			projected.append(camera.unproject_position(p))
+	aim_overlay.set_prediction(projected)
+
 func end_drag(point: Vector2) -> void:
 	if drag_kind=="aim" and drag_points.size()>1 and drag_points[0].distance_to(point)>20.0:
-		var destination = screen_target(point)
-		if destination is Vector3:
-			if kind!="shot":
-				destination.x=clampf(destination.x,-Football.HALF_WIDTH-2,Football.HALF_WIDTH+2)
-				destination.z=clampf(destination.z,-Football.HALF_LENGTH-2,Football.HALF_LENGTH+2)
-				destination.y=Football.RADIUS
-			var bend := 0.0
-			var chord := point-drag_points[0]
-			if chord.length()>1.0:
-				# A straight gesture remains straight at every camera angle.
-				var flat := Vector3(destination.x-sim.ball.x,0,destination.z-sim.ball.z)
-				var lateral := Vector3(-flat.z,0,flat.x).normalized()
-				var world_mid: Vector3 = sim.ball.lerp(destination,0.5)
-				var screen_lateral := camera.unproject_position(world_mid+lateral)-camera.unproject_position(world_mid)
-				var normal := Vector2(-chord.y,chord.x).normalized()
-				var orientation := signf(normal.dot(screen_lateral))
-				var deviation := 0.0
-				for sample in drag_points:
-					var signed_distance := (sample-drag_points[0]).dot(normal)
-					if absf(signed_distance)>absf(deviation): deviation=signed_distance
-				bend=clampf(deviation*orientation/85.0,-1.0,1.0)
-			if sim.kick(destination,kind,bend,power_slider.value):
+		var plan := aim_plan(point)
+		if not plan.is_empty():
+			if sim.kick(plan.destination,kind,plan.bend,power_slider.value):
 				kick_age=0.0
 				update_hud()
 		else: status.text="Inquadratura non valida: ruota e mira di nuovo."
