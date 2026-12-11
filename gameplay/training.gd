@@ -499,11 +499,20 @@ func aim_plan(point: Vector2) -> Dictionary:
 			var screen_lateral := camera.unproject_position(world_mid+lateral)-camera.unproject_position(world_mid)
 			var normal := Vector2(-chord.y,chord.x).normalized()
 			var orientation := signf(normal.dot(screen_lateral))
-			var deviation := 0.0
-			for sample in drag_points:
-				var signed_distance := (sample-drag_points[0]).dot(normal)
-				if absf(signed_distance)>absf(deviation): deviation=signed_distance
-			bend=clampf(deviation*orientation/85.0,-1.0,1.0)
+			# One dominant arc, weighted by forward progress rather than sample count.
+			var direction := chord.normalized()
+			var signed_area := 0.0
+			var weight_sum := 0.0
+			for i in range(1,drag_points.size()):
+				var sample := drag_points[i-1].lerp(drag_points[i],0.5)
+				var progress := (sample-drag_points[0]).dot(direction)/chord.length()
+				if progress<=0.0 or progress>=1.0: continue
+				var weight := absf((drag_points[i]-drag_points[i-1]).dot(direction))
+				signed_area+=(sample-drag_points[0]).dot(normal)*weight
+				weight_sum+=weight
+			var deviation := signed_area/maxf(weight_sum,1.0)
+			var dead_zone := maxf(3.0,chord.length()*0.015)
+			bend=clampf(signf(deviation)*maxf(0.0,absf(deviation)-dead_zone)*orientation/maxf(24.0,chord.length()*0.18),-1.0,1.0)
 		return {"destination":destination,"bend":bend}
 	return {}
 
