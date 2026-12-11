@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.6.1 (character art, CI pending)
+- Replace shared recolored hair locks with individually authored swept geometry and scalp caps, distinctive eye openings, eyeliner, irises, eyebrows and jaw proportions. Add synthetic keeper face plate and visor.
+- Add portrait framing and animation pause to Character Lab; verify facial/hair components and preserve skin and clip tests.
+- Keep gameplay unchanged. V5.6 CI run 75 passed, 48/48 configurations and both exports; new art needs visual approval.
+
 ## 5.6 (character overhaul, CI pending)
 - Generate seven individually proportioned characters with signature hair locks, facial and kit detail, material-batched geometry and 15-joint weighted skin.
 - Preserve six authored animations, add three-band toon lighting, selective ink outlines and bone-attached shirt numbers.
