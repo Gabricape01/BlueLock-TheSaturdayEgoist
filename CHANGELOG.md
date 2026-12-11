@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.5 (gesture physics, CI pending)
+- Fit a single signed arc from the drawn gesture and use inverse fixed-step simulation to aim towards the endpoint. No in-flight steering or endpoint snapping.
+- Show a single blue physically realizable path instead of separate raw and yellow preview paths. Extreme or contradictory gestures are approximated, not reproduced literally.
+- Add 90 shot endpoint and curvature regression checks. V5.4.1 completed CI and bounded search found a solution for 48/48 configurations; new mechanics must be revalidated.
+
 ## 5.4.1 (CI pending)
 - Update chase assignments at 0.20 s intervals with incumbent hysteresis; retain unique goal-side cover assignments with a continuity preference.
 - Add bounded separation steering using a shared position snapshot, without teleportation or guaranteed reception.
