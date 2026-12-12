@@ -25,8 +25,8 @@ Aggiornata il 12/12/2026. Baseline verificata: V5.9.3, [CI run 159](https://gith
 ## Sequenza di lavoro e criteri di accettazione
 | Versione | Stato | Obiettivo e gate |
 |---|---|---|
-| 5.9.4 Match Engine | Implementazione sul branch, CI da verificare | Sequenze di azioni, punteggio persistente, turni, condizioni di vittoria/sconfitta/pareggio, statistiche; niente doppio conteggio con replay/rewind; reset e ripresa |
-| 5.9.5 Difesa | Pianificato | Possesso avversario, lettura linee, movimento/intercetto/contrasto e parata; successo ed errore senza automatismi; test attacco/difesa |
+| 5.9.4 Match Engine | Sviluppato, CI completata | Sequenze di azioni, punteggio persistente, turni, condizioni di vittoria/sconfitta/pareggio, statistiche; niente doppio conteggio con replay/rewind; reset e ripresa |
+| 5.9.5 Difesa | Implementazione iniziale, CI da verificare | Possesso avversario, lettura linee, movimento/intercetto/contrasto e parata; successo ed errore senza automatismi; test attacco/difesa |
 | 5.9.6 3v3 | Pianificato | Team Grise contro Team Rin, regole e roster espliciti, partita completa con azioni offensive/difensive, esiti multipli |
 | 5.9.7 4v4 | Pianificato | Roster e posizioni variabili, IA/contatti/telecamera/editor senza assunzione di sette giocatori fissi |
 | 5.9.8 Bilanciamento | Pianificato | Verifica vincibilità, difficoltà progressiva, Flow, traiettorie estreme, ricezioni, difesa, retry, prove umane |
@@ -54,7 +54,10 @@ Tutto da integrare nel nuovo Godot, non indicato come già implementato.
 Extra: area libera con stanze, missioni, legami e dossier IT–01; Chemical Formula, Blindside Lab, tutorial, allenamenti; Goal Barrage e altre armi, preferenze, effetti ridotti. Dialoghi a schermo. Nuovo controllo gestuale sostituisce la precedente proposta joystick durante le partite; verificare il caso Entrance Exam. Il supporto iOS era nel piano originale, ma oggi il target tecnico è Android e Windows; iOS resta da valutare, non promesso. Migrazione dei salvataggi HTML e compatibilità checkpoint da progettare.
 
 ## Nota V5.9.4
-Sei turni offensivi con punti rivali simulati, conferma esplicita, statistiche e checkpoint a inizio turno. Difesa e partite 3v3/4v4 restano versioni successive; il collaudo del nuovo ramo non è ancora attestato.
+Sei turni offensivi con punti rivali simulati, conferma esplicita, statistiche e checkpoint a inizio turno. Difesa e partite 3v3/4v4 restano versioni successive; il collaudo del ramo 5.9.4 è completato (run 48966880949).
+
+## Nota V5.9.5
+Tre prove difensive selezionabili: filtrante di Rin, conduzione di Barou, tiro di Nagi. Movimento gestuale a percorso, contatto fisico, contropiede senza reset di posizione, blocco distinto dal recupero. Nessuna modifica artistica. Restano difesa integrata nei turni del match, marcatura collettiva, portiere controllabile, 3v3/4v4 e prove umane. CI nuova da verificare.
 
 ## Debito aperto e collaudo
 - Personaggi e ritratti provvisori, clip semplici; mesh definitiva Isagi non disponibile. Restare su software gratuito, verificare licenze e hardware.
