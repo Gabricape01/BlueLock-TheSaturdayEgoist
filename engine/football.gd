@@ -12,7 +12,7 @@ const PROFILES := [
 	["Grise", 7.3, 10.0, 0.19, 0.90], ["Isagi", 7.1, 10.0, 0.13, 0.91],
 	["Bachira", 7.8, 11.0, 0.18, 0.97], ["Rin", 7.6, 10.5, 0.14, 0.94],
 	["Barou", 7.1, 9.0, 0.24, 0.86], ["Nagi", 6.8, 8.5, 0.21, 0.99],
-	["BLMan", 5.5, 12.0, 0.18, 0.95]]
+	["BLMan", 5.5, 12.0, 0.18, 0.95], ["Alleato 4", 7.0, 9.5, 0.20, 0.90], ["Rivale 4", 7.0, 9.5, 0.20, 0.90]]
 const LEVELS := [[0.78, 0.21, 1.20], [1.0, 0.0, 1.0], [1.08,-0.04,0.93], [1.16,-0.07,0.86]]
 var players: Array[Dictionary] = []
 var ball := Vector3.ZERO
@@ -61,6 +61,38 @@ var rival_charge := 0
 var rival_flow := -1
 var rival_uses := 0
 
+# Preserve the original IDs (especially keeper 6), append the fourth outfield players.
+static func allied(i: int) -> bool:
+	return i>=0 and (i<3 or i==7)
+
+static func rival_outfield(i: int) -> bool:
+	return i in [3,4,5,8]
+
+func team_ids(team: int) -> Array[int]:
+	var ids: Array[int]=[]
+	for i in range(players.size()):
+		if (allied(i) if team==0 else rival_outfield(i)): ids.append(i)
+	return ids
+
+static func expand_layout(positions: Array) -> Array:
+	var result := positions.duplicate(true)
+	if result.size()!=7: return result
+	# Pick wide free spots deterministically, avoiding overlaps with the existing layout.
+	for side in [-1,1]:
+		var best := Vector2.ZERO
+		var best_score := -INF
+		for x in [-12.0,-8.0,8.0,12.0]:
+			for z in [-12.0,-6.0,0.0,6.0,12.0]:
+				var p := Vector2(x,z)
+				var gap := 100.0
+				for q in result: gap=minf(gap,p.distance_to(Vector2(q[0],q[1])))
+				var score := gap+0.12*absf(x)-0.07*absf(z-float(side)*6.0)
+				if score>best_score:
+					best_score=score
+					best=p
+		result.append([best.x,best.y])
+	return result
+
 func arm_flow() -> bool:
 	if not flow_enabled or phase!="decision" or owner<0 or owner>=3 or flow_charge<100: return false
 	flow_armed=not flow_armed
@@ -78,12 +110,12 @@ func shot_bonus(direct: bool, is_shot: bool) -> float:
 # Meta Vision ranks actual passing lanes using distance to the closest defender.
 # This is a geometric hint, not a guarantee of success or an automated pass.
 func lane_clearance(receiver: int) -> float:
-	if owner<0 or receiver<0 or receiver>=3 or receiver==owner: return 0.0
+	if owner<0 or receiver<0 or receiver>=players.size() or not allied(receiver) or receiver==owner: return 0.0
 	var a := Vector2(ball.x,ball.z)
 	var p: Vector3 = players[receiver].pos
 	var b := Vector2(p.x,p.z)
 	var gap := 99.0
-	for i in range(3,6):
+	for i in team_ids(1):
 		var q: Vector3 = players[i].pos
 		gap=minf(gap,Vector2(q.x,q.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(q.x,q.z),a,b)))
 	return gap
@@ -97,9 +129,9 @@ func reset(positions: Array, holder: int, level: int) -> void:
 	rival_flow=-1
 	rival_uses=0
 	players.clear()
-	for i in range(7):
+	for i in range(positions.size()):
 		var p: Array = PROFILES[i]
-		players.append({"name":p[0], "pos": Vector3(positions[i][0],0,positions[i][1]), "vel":Vector3.ZERO, "speed":p[1], "accel":p[2], "react":p[3], "control":p[4], "team":0 if i < 3 else 1, "face":Vector3.FORWARD if i < 3 else Vector3.BACK})
+		players.append({"name":p[0], "pos": Vector3(positions[i][0],0,positions[i][1]), "vel":Vector3.ZERO, "speed":p[1], "accel":p[2], "react":p[3], "control":p[4], "team":0 if allied(i) else 1, "face":Vector3.FORWARD if allied(i) else Vector3.BACK})
 	support_anchor.clear()
 	for p in players: support_anchor.append(p.pos)
 	owner = holder
@@ -423,10 +455,10 @@ func predict() -> Array[Dictionary]:
 	return samples
 
 func reaction(i: int) -> float:
-	return maxf(0.035, (players[i].react + (LEVELS[difficulty][1] if i >= 3 else 0.0))*(0.50 if i==3 and flow_for(i) else 1.0))
+	return maxf(0.035, (players[i].react + (LEVELS[difficulty][1] if not allied(i) else 0.0))*(0.50 if i==3 and flow_for(i) else 1.0))
 
 func speed_limit(i: int) -> float:
-	return players[i].speed * (LEVELS[difficulty][0] if i >= 3 else 1.0)*(1.25 if i in [2,4] and flow_for(i) else 1.0)
+	return players[i].speed * (LEVELS[difficulty][0] if not allied(i) else 1.0)*(1.25 if i in [2,4] and flow_for(i) else 1.0)
 
 func reach_distance(i: int, time: float, direction: Vector3) -> float:
 	var p := players[i]
@@ -456,9 +488,13 @@ func intercept_point(i: int, samples: Array[Dictionary]) -> Vector3:
 # Roles are recomputed from reachable ball samples, not the user's drawn endpoint.
 # Only one primary challenger per outfield team; nearby players may still make contact.
 func choose_chaser(first: int, last: int, samples: Array[Dictionary], incumbent: int = -1) -> int:
+	var ids: Array=range(first,last)
+	if players.size()==9:
+		if first==0 and last==3: ids=team_ids(0)
+		elif first==3 and last==6: ids=team_ids(1)
 	var best := -1
 	var best_score := INF
-	for i in range(first,last):
+	for i in ids:
 		if i == kicker and (elapsed < 0.48 or (not ball_deflected and velocity.length()>0.8)): continue
 		var p: Dictionary = players[i]
 		var score: float = 100.0 + p.pos.distance_to(Vector3(ball.x,0,ball.z))
@@ -483,10 +519,10 @@ func choose_chaser(first: int, last: int, samples: Array[Dictionary], incumbent:
 # Cover the two off-ball attackers with unique assignments, stable until roles change.
 func assign_marks(ally_chaser: int, rival_chaser: int) -> Dictionary:
 	var available: Array[int] = []
-	for a in range(3):
+	for a in team_ids(0):
 		if a!=ally_chaser: available.append(a)
 	var result := {}
-	for d in range(3,6):
+	for d in team_ids(1):
 		if d==rival_chaser or available.is_empty(): continue
 		var best: int = available[0]
 		var best_cost := INF
@@ -522,7 +558,7 @@ func tactical_destination(i: int, ally_chaser: int, rival_chaser: int, samples: 
 		return intercept_point(i,samples)
 	var anchor: Vector3 = support_anchor[i]
 	var dest := anchor
-	if i<3:
+	if allied(i):
 		var side := -1.0 if anchor.x<0.0 else 1.0
 		if i==1:
 			# Isagi checks into a diagonal passing lane.
@@ -530,6 +566,8 @@ func tactical_destination(i: int, ally_chaser: int, rival_chaser: int, samples: 
 		elif i==2:
 			# Bachira holds width before a deterministic curved run.
 			dest=Vector3(ground.x+side*(6.0+sin(elapsed*2.0)),0,ground.z-2.0-elapsed)
+		elif i==7:
+			dest=Vector3(ground.x+side*8.0,0,ground.z+3.0)
 		else:
 			# Grise advances toward a finishing lane rather than chasing his own pass.
 			dest=Vector3(ground.x+side*3.0,0,ground.z-5.0)
@@ -578,7 +616,7 @@ func contact_fraction(old_ball: Vector3, new_ball: Vector3, old_player: Vector3,
 func control_limit(i: int, height: float) -> float:
 	var p: Dictionary = players[i]
 	if i==6: return 32.0
-	if i<3: return 42.0+6.0*float(p.control)
+	if allied(i): return 42.0+6.0*float(p.control)
 	var limit: float = 10.0+9.0*float(p.control)
 	if i==5 and height>0.45: limit+=2.0
 	if i==5 and flow_for(i): limit+=10.0
@@ -732,9 +770,9 @@ func tick(dt: float = STEP) -> void:
 			ball = old.lerp(ball,hit.t)
 			return
 		owner = i
-		if i!=6: last_contact="receive" if i<3 else "interception"
+		if i!=6: last_contact="receive" if allied(i) else "interception"
 		last_receiver = i
-		if i < 3:
+		if allied(i):
 			first_touch_point=old.lerp(ball,hit.t)
 			first_touch_available=true
 			if i != kicker:
