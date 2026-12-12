@@ -38,7 +38,7 @@ jobs:
           test "$(find assets/audio -name '*.wav' | wc -l)" -eq 24
       - uses: actions/upload-artifact@v4
         with:
-          name: V5.9.5-Original-Audio-Samples
+          name: V5.9.6-Original-Audio-Samples
           path: assets/audio/*.wav
           retention-days: 7
           if-no-files-found: error
@@ -104,7 +104,7 @@ jobs:
         run: |
           timeout 60s godot --headless --path . --script tests/test_match_engine.gd 2>&1 | tee ci-logs/match.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/match.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/match.log)" -eq 19
+          test "$(grep -c '^PASS ' ci-logs/match.log)" -eq 39
       - name: Defensive gameplay and counterattack tests
         run: |
           timeout 90s godot --headless --path . --script tests/test_defense.gd 2>&1 | tee ci-logs/defense.log
@@ -136,25 +136,25 @@ jobs:
           path: ci-portraits/
           if-no-files-found: error
           retention-days: 7
-      - name: Render actual V5.9.5 inherited gameplay views
+      - name: Render actual V5.9.6 inherited gameplay views
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_arena.gd 2>&1 | tee ci-logs/arena-render.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/arena-render.log; then exit 1; fi
           test "$(find ci-arena -name '*.png' | wc -l)" -eq 20
       - uses: actions/upload-artifact@v4
         with:
-          name: V5.9.5-Regression-Gameplay-Screenshots
+          name: V5.9.6-Regression-Gameplay-Screenshots
           path: ci-arena/
           if-no-files-found: error
           retention-days: 7
       - name: Package complete Godot project including regenerated models
         run: |
           mkdir -p ci-build/source
-          { git ls-files; find assets/audio -name '*.wav'; } | sort -u | zip -q ci-build/source/BlueLock-V5.9.5-Defense-Godot.zip -@
+          { git ls-files; find assets/audio -name '*.wav'; } | sort -u | zip -q ci-build/source/BlueLock-V5.9.6-3v3-Godot.zip -@
       - uses: actions/upload-artifact@v4
         with:
-          name: BlueLock-V5.9.5-Defense-Godot-Project
-          path: ci-build/source/BlueLock-V5.9.5-Defense-Godot.zip
+          name: BlueLock-V5.9.6-3v3-Godot-Project
+          path: ci-build/source/BlueLock-V5.9.6-3v3-Godot.zip
           retention-days: 7
           if-no-files-found: error
       - name: Install matching export templates
@@ -173,7 +173,7 @@ jobs:
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/windows.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: TheSaturdayEgoist-V5.9.5-Windows-debug
+          name: TheSaturdayEgoist-V5.9.6-Windows-debug
           path: ci-build/windows/
           if-no-files-found: error
           retention-days: 7
@@ -204,7 +204,7 @@ jobs:
           "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.1/apksigner" verify --verbose ci-build/android/TheSaturdayEgoist.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: TheSaturdayEgoist-V5.9.5-Android-debug
+          name: TheSaturdayEgoist-V5.9.6-Android-debug
           path: ci-build/android/TheSaturdayEgoist.apk
           if-no-files-found: error
           retention-days: 7
