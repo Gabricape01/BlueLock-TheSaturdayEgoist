@@ -727,6 +727,7 @@ func next_scenario() -> void:
 		if tape.playing or paused or not match_model.confirm(): return
 		persist_match()
 		if match_model.finished():
+			completed=true
 			update_hud()
 		else:
 			load_match_turn()
@@ -1357,6 +1358,9 @@ func load_match_turn() -> void:
 	scenario=match_model.scenario_index()
 	scenario_select.select(scenario)
 	reset_scenario()
+	if match_model.finished():
+		completed=true
+		update_hud()
 
 func update_match_hud() -> void:
 	var score := match_model.score()
@@ -1375,18 +1379,18 @@ func update_match_hud() -> void:
 		status.text+=match_save_warning
 
 func update_match_outcome() -> void:
-	var final := match_model.finished()
+	var match_finished := match_model.finished()
 	var pending := not match_model.pending.is_empty()
-	outcome_panel.visible=(final or pending) and not paused
+	outcome_panel.visible=(match_finished or pending) and not paused
 	outcome_key=""
 	if outcome_tween!=null: outcome_tween.kill()
 	outcome_panel.modulate.a=1.0
-	match_retry.visible=not final
+	match_retry.visible=not match_finished
 	match_retry.disabled=sim.history.is_empty()
 	outcome_replay.disabled=tape.recording or tape.frames.size()<2
-	outcome_next.visible=pending and not final
+	outcome_next.visible=pending and not match_finished
 	outcome_next.text="Conferma turno →"
-	if final:
+	if match_finished:
 		var score := match_model.score()
 		var totals := match_model.stats()
 		outcome_title.text="%s  %d – %d"%[match_model.verdict(),score.x,score.y]
