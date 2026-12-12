@@ -2,6 +2,7 @@ extends RefCounted
 # Match orchestration, independent of the football simulation and replay.
 # Six offensive situations: a failed objective awards a simulated rival point.
 # Only confirmed turns are saved; rewind discards the provisional result.
+const TacticalMemory = preload("res://engine/tactical_memory.gd")
 const TURNS := [2,3,4,6,8,9]
 const FULL_TURNS := [2,-1,6,-2,9,-3]
 const VERSION := 1
@@ -44,10 +45,11 @@ func stage(success: bool, passes: int, kicks: int, reason: String) -> bool:
 	return true
 
 # An unsuccessful attack or successful defense is scoreless unless the ball crosses a goal line.
-func stage_score(home: int, away: int, passes: int, kicks: int, reason: String) -> bool:
+func stage_score(home: int, away: int, passes: int, kicks: int, reason: String, lanes: Array=[]) -> bool:
 	if not integrated or finished() or not pending.is_empty(): return false
-	if home<0 or away<0 or home+away>1: return false
+	if home<0 or away<0 or home+away>1 or not TacticalMemory.valid(lanes): return false
 	pending={"won":home==1,"home":home,"away":away,"passes":maxi(passes,0),"kicks":maxi(kicks,0),"reason":reason}
+	if not lanes.is_empty(): pending["lanes"]=TacticalMemory.recent([],lanes)
 	return true
 
 func discard() -> void:
@@ -58,6 +60,13 @@ func confirm() -> bool:
 	results.append(pending.duplicate(true))
 	pending.clear()
 	return true
+
+# Only confirmed actions enter the opponent's persistent match memory.
+func memory_lanes() -> Array:
+	var recent: Array=[]
+	if integrated:
+		for item in results: recent=TacticalMemory.recent(recent,item.get("lanes",[]))
+	return recent
 
 func score() -> Vector2i:
 	var s := Vector2i.ZERO
@@ -114,6 +123,10 @@ func restore(data: Variant) -> bool:
 			if int(row.home)+int(row.away)>1 or row.won!=(int(row.home)==1): return false
 			clean["home"]=int(row.home)
 			clean["away"]=int(row.away)
+			if row.has("lanes"):
+				if not TacticalMemory.valid(row.lanes): return false
+				if not row.lanes.is_empty(): clean["lanes"]=TacticalMemory.recent([],row.lanes)
+		elif row.has("lanes"): return false
 		checked.append(clean)
 	integrated=full
 	team_size=int(size)
