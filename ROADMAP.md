@@ -1,5 +1,5 @@
 # Roadmap — The Saturday Egoist
-Aggiornata il 12/12/2026. Baseline verificata: V5.9.3, [CI run 159](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48964540882).
+Aggiornata il 12/12/2026. Baseline verificata: V5.9.5, [CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48967975055).
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 ## Cronologia tecnica
@@ -26,8 +26,8 @@ Aggiornata il 12/12/2026. Baseline verificata: V5.9.3, [CI run 159](https://gith
 | Versione | Stato | Obiettivo e gate |
 |---|---|---|
 | 5.9.4 Match Engine | Sviluppato, CI completata | Sequenze di azioni, punteggio persistente, turni, condizioni di vittoria/sconfitta/pareggio, statistiche; niente doppio conteggio con replay/rewind; reset e ripresa |
-| 5.9.5 Difesa | Implementazione iniziale, CI da verificare | Possesso avversario, lettura linee, movimento/intercetto/contrasto e parata; successo ed errore senza automatismi; test attacco/difesa |
-| 5.9.6 3v3 | Pianificato | Team Grise contro Team Rin, regole e roster espliciti, partita completa con azioni offensive/difensive, esiti multipli |
+| 5.9.5 Difesa | Sviluppato, CI completata | Possesso avversario, lettura linee, movimento/intercetto/contrasto e parata; successo ed errore senza automatismi; test attacco/difesa |
+| 5.9.6 3v3 | Implementazione iniziale, CI da verificare | Team Grise contro Team Rin, regole e roster espliciti, partita completa con azioni offensive/difensive, esiti multipli |
 | 5.9.7 4v4 | Pianificato | Roster e posizioni variabili, IA/contatti/telecamera/editor senza assunzione di sette giocatori fissi |
 | 5.9.8 Bilanciamento | Pianificato | Verifica vincibilità, difficoltà progressiva, Flow, traiettorie estreme, ricezioni, difesa, retry, prove umane |
 | 5.9.9 Menu | Pianificato | Nuova/continua, allenamento, sfide, profilo, impostazioni; editor separato da modalità regalo |
@@ -57,7 +57,10 @@ Extra: area libera con stanze, missioni, legami e dossier IT–01; Chemical Form
 Sei turni offensivi con punti rivali simulati, conferma esplicita, statistiche e checkpoint a inizio turno. Difesa e partite 3v3/4v4 restano versioni successive; il collaudo del ramo 5.9.4 è completato (run 48966880949).
 
 ## Nota V5.9.5
-Tre prove difensive selezionabili: filtrante di Rin, conduzione di Barou, tiro di Nagi. Movimento gestuale a percorso, contatto fisico, contropiede senza reset di posizione, blocco distinto dal recupero. Nessuna modifica artistica. Restano difesa integrata nei turni del match, marcatura collettiva, portiere controllabile, 3v3/4v4 e prove umane. CI nuova da verificare.
+Tre prove difensive selezionabili: filtrante di Rin, conduzione di Barou, tiro di Nagi. Movimento gestuale a percorso, contatto fisico, contropiede senza reset di posizione, blocco distinto dal recupero. Nessuna modifica artistica. Restano difesa integrata nei turni del match, marcatura collettiva, portiere controllabile, 3v3/4v4 e prove umane. CI 48967975055 completata con export Windows/Android e tutte le suite. Prove fisiche aperte.
+
+## Nota V5.9.6
+Sei situazioni alternate con squadre fisse, gol effettivi e turni neutri; contropiede e tiro rivale dopo perdita di possesso nella stessa scena. Checkpoint compatibile con 5.9.4. Test di integrazione aggiunti; CI da verificare. Non è una partita continua, non include marcatura collettiva o portiere giocabile. Arte invariata.
 
 ## Debito aperto e collaudo
 - Personaggi e ritratti provvisori, clip semplici; mesh definitiva Isagi non disponibile. Restare su software gratuito, verificare licenze e hardware.
