@@ -1,7 +1,7 @@
 # BLUE LOCK — The Saturday Egoist
 
 ## V5.7 — Arena base
-Arena indoor a moduli, erba procedurale, porte con rete a maglie, pannelli e copertura adattiva alla camera. Il motore e i personaggi provvisori V5.6.1 restano invariati. Usare l'artefatto CI `BlueLock-V5.9.1-Flow-Godot-Project` per il progetto con GLB rigenerati. Le immagini `V5.9.1-Actual-Gameplay-Screenshots` sono catture reali della scena Training.
+Arena indoor a moduli, erba procedurale, porte con rete a maglie, pannelli e copertura adattiva alla camera. Il motore e i personaggi provvisori V5.6.1 restano invariati. Usare l'artefatto CI `BlueLock-V5.9.2-UI-Godot-Project` per il progetto con GLB rigenerati. Le immagini `V5.9.2-Actual-Gameplay-Screenshots` sono catture reali della scena Training.
 ## V5.6.1 — Character art
 
 I modelli pesati V5.6.1 vengono generati prima dell'importazione. Per provarli senza Python, scaricare l'artefatto CI `BlueLock-V5.6.1-Facial-Godot-Project` ed estrarre anche lo ZIP interno, poi importare `project.godot`. Lo ZIP del branch contiene ancora i GLB V5.1 di partenza: per ottenere quelli V5.6.1 eseguire dalla cartella del progetto:
@@ -70,3 +70,7 @@ Dal campo premi Editor. Trascina i sette giocatori, scegli possessore, destinata
 
 ## V5.9.1 — Flow
 In allenamento il Flow parte pieno. Premi FLOW (o F) quando hai il possesso, poi disegna normalmente: il prossimo calcio valido consuma la barra. Ogni passaggio completato restituisce 25%. Grise: +18% velocità iniziale tiro; Isagi: indicazioni geometriche di passaggio e +15% velocità iniziale tiro di prima; Bachira: +25% velocità di corsa e maggiore effetto disponibile nei passaggi curvi. Ai due livelli più difficili, dopo due passaggi riusciti l'avversario attiva a rotazione Rin, Barou o Nagi al prossimo calcio. Rewind ripristina le cariche. I bonus di tiro sono calcolati prima del volo, non garantiscono un gol. Monster Run è un adattamento al gameplay gestuale senza dribbling libero. Le aure sono effetti procedurali provvisori, registrati anche nel replay.
+
+
+## V5.9.2 — HUD & UX
+HUD compatto, carta del possessore con ritratto illustrato provvisorio, indicatore Flow, menu pausa per scenario/difficoltà/reset/regia/editor, esiti animati con riprova/replay/continua. Menu e replay utilizzano la stessa palette. I test su telefono reale rimangono necessari; i ritratti definitivi arriveranno con i modelli finali.
