@@ -39,6 +39,7 @@ func style(color: Color) -> StyleBoxFlat:
 	return s
 
 func _ready() -> void:
+	theme=preload("res://interface/ego_theme.gd").make_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
 	bg.color=Color("0a1320")
