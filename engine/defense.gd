@@ -19,6 +19,7 @@ var recovered := false
 var active := false
 var blocked := false
 var outcome := ""
+var goal_conceded := false
 var windup := 0.55
 var last_path := PackedVector3Array()
 
@@ -38,6 +39,7 @@ func setup(sim: Football, which: int, level: int) -> void:
 	active=false
 	blocked=false
 	outcome=""
+	goal_conceded=false
 	receiver=-1
 	windup=[0.78,0.65,0.55,0.48][sim.difficulty]
 	# Rin prefers an advanced passing lane, Barou carries, Nagi shoots close to goal.
@@ -66,6 +68,29 @@ func setup(sim: Football, which: int, level: int) -> void:
 		target=Vector3(-1.1 if grise.x>0.0 else 1.1,Football.RADIUS,Football.HALF_LENGTH)
 	sim.players[rival].face=(Vector3(target.x,0,target.z)-sim.players[rival].pos).normalized()
 	sim.attach_ball()
+
+# A rival who wins possession can finish from the current pitch layout.
+func prepare_followup_shot(sim: Football) -> bool:
+	if sim.owner<3 or sim.owner>5: return false
+	rival=sim.owner
+	action="shot"
+	receiver=-1
+	route.clear()
+	last_path.clear()
+	cursor=0
+	age=0.0
+	released=false
+	recovered=false
+	active=false
+	blocked=false
+	goal_conceded=false
+	outcome=""
+	windup=[0.78,0.65,0.55,0.48][sim.difficulty]
+	target=Vector3(-1.1 if sim.players[0].pos.x>0.0 else 1.1,Football.RADIUS,Football.HALF_LENGTH)
+	sim.players[rival].face=(Vector3(target.x,0,target.z)-sim.players[rival].pos).normalized()
+	sim.finish("defense_decision","Possesso rivale: chiudi il tiro.")
+	sim.attach_ball()
+	return true
 
 func submit(sim: Football, points: PackedVector3Array) -> bool:
 	if sim.phase!="defense_decision" or points.is_empty() or points.size()>64: return false
@@ -170,6 +195,8 @@ func tick(sim: Football, dt: float) -> void:
 		sim.attach_ball()
 		fail(sim,"Il passaggio di Rin arriva a "+str(sim.players[receiver].name)+".")
 	elif action=="shot" and sim.ball.z>=Football.HALF_LENGTH:
-		fail(sim,"Gol avversario: non hai chiuso la traiettoria.")
+		var crossing := old_ball.lerp(sim.ball,clampf((Football.HALF_LENGTH-old_ball.z)/maxf(0.00001,sim.ball.z-old_ball.z),0.0,1.0))
+		goal_conceded=absf(crossing.x)<Football.GOAL_HALF-Football.RADIUS and crossing.y<Football.GOAL_HEIGHT-Football.RADIUS
+		fail(sim,"Gol avversario: non hai chiuso la traiettoria." if goal_conceded else "Tiro avversario fuori.")
 	elif age>5.0 or absf(sim.ball.x)>Football.HALF_WIDTH:
 		fail(sim,"Tempo esaurito: possesso non recuperato.")
