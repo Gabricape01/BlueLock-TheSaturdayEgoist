@@ -826,8 +826,9 @@ func toggle_pause() -> void:
 	cancel_gesture()
 	touch.clear()
 	pinch_active=false
-	for player in animators:
-		if player!=null:
+	for i in range(sim.players.size()):
+		var player: AnimationPlayer = animators[i]
+		if player!=null and not String(player.assigned_animation).is_empty():
 			if paused: player.pause()
 			else: player.play()
 	update_hud()
