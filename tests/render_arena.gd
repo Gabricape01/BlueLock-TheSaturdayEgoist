@@ -85,9 +85,22 @@ func capture() -> void:
 		quit(1)
 		return
 	game.select_builtin(0)
+	game.camera.make_current()
+	game.center_camera()
+	game.camera.update_view(true)
+	game.arena.adjust_walls(game.camera.position)
+	game.update_offscreen()
+	await process_frame
+	await RenderingServer.frame_post_draw
 	game.toggle_pause()
 	await save_frame("17_PauseMenu")
+	game.open_audio_menu()
+	await save_frame("20_AudioSettings")
+	game.audio_menu.visible=false
 	game.toggle_pause()
+	game.center_camera()
+	game.arena.adjust_walls(game.camera.position)
+	await process_frame
 	# Controlled result-state preview, not a played goal.
 	game.completed=true
 	game.update_hud()
