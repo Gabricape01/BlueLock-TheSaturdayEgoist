@@ -1,5 +1,6 @@
 extends SceneTree
 const Football = preload("res://engine/football.gd")
+const TeamAI = preload("res://engine/team_ai.gd")
 const Match = preload("res://gameplay/match_engine.gd")
 const Defense = preload("res://engine/defense.gd")
 const Library = preload("res://gameplay/scenario_library.gd")
@@ -12,7 +13,35 @@ func require(condition: bool, message: String) -> void:
 func _initialize() -> void:
 	call_deferred("run_tests")
 
+func test_shared_ai() -> void:
+	var sample: Array[Dictionary]=[{"pos":Vector3(0,0,0)},{"pos":Vector3(2,0,0)},{"pos":Vector3(1,0,0)},{"pos":Vector3(-2,0,0)}]
+	var assignment:=TeamAI.assign(sample,[0,1],[2,3])
+	require(assignment=={0:3,1:2},"global assignment avoids greedy marking trap")
+	require(TeamAI.assign(sample,[1,0],[3,2])==assignment,"assignment independent of roster ordering")
+	var tied: Array[Dictionary]=[{"pos":Vector3.ZERO},{"pos":Vector3.ZERO},{"pos":Vector3.ZERO},{"pos":Vector3.ZERO}]
+	require(TeamAI.assign(tied,[0,1],[2,3],{0:3,1:2})=={0:3,1:2},"hysteresis retains existing equal-cost marks")
+	for four in [false,true]:
+		var sim:=Football.new()
+		var defense:=Defense.new()
+		defense.setup(sim,0,1,four)
+		var n:=4 if four else 3
+		var marks:=sim.assign_marks(0,3)
+		require(marks.size()==n-1,"flight unique marks "+str(n))
+		var values:=marks.values()
+		for value in values:
+			require(values.count(value)==1 and value!=0,"flight no duplicate or primary mark "+str(n))
+		var original: Vector3=sim.players[1].pos
+		defense.age=0.4
+		defense.move_support(sim,Football.STEP)
+		require(defense.cover_assignments.size()==n-1,"defensive marks in both formats "+str(n))
+		var roles:=defense.tactical_roles(sim,0)
+		require(roles.size()==n and roles[0]=="challenge" and roles.values().count("challenge")==1,"single human primary defender "+str(n))
+		require(sim.players[1].pos.distance_to(original)>0.0,"off-ball defender moves "+str(n))
+		require(sim.players[1].vel.length()<=sim.speed_limit(1),"physical support speed limit "+str(n))
+		require(not defense.cover_assignments.has(0) and not defense.cover_assignments.values().has(defense.rival),"human and carrier excluded from marks "+str(n))
+
 func run_tests() -> void:
+	test_shared_ai()
 	var layout: Array=Library.from_builtin(0).positions
 	var wide:=Football.expand_layout(layout)
 	require(wide.size()==9 and layout.size()==7,"expand layout without mutating original")
