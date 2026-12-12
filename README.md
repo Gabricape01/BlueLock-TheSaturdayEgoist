@@ -1,7 +1,7 @@
 # BLUE LOCK — The Saturday Egoist
 
 ## V5.7 — Arena base
-Arena indoor a moduli, erba procedurale, porte con rete a maglie, pannelli e copertura adattiva alla camera. Il motore e i personaggi provvisori V5.6.1 restano invariati. Usare l'artefatto CI `BlueLock-V5.9.2-UI-Godot-Project` per il progetto con GLB rigenerati. Le immagini `V5.9.2-Actual-Gameplay-Screenshots` sono catture reali della scena Training.
+Arena indoor a moduli, erba procedurale, porte con rete a maglie, pannelli e copertura adattiva alla camera. Il motore e i personaggi provvisori V5.6.1 restano invariati. Usare l'artefatto CI `BlueLock-V5.9.3-Audio-Godot-Project` per il progetto con GLB rigenerati. Le immagini `V5.9.3-Actual-Gameplay-Screenshots` sono catture reali della scena Training.
 ## V5.6.1 — Character art
 
 I modelli pesati V5.6.1 vengono generati prima dell'importazione. Per provarli senza Python, scaricare l'artefatto CI `BlueLock-V5.6.1-Facial-Godot-Project` ed estrarre anche lo ZIP interno, poi importare `project.godot`. Lo ZIP del branch contiene ancora i GLB V5.1 di partenza: per ottenere quelli V5.6.1 eseguire dalla cartella del progetto:
@@ -74,3 +74,7 @@ In allenamento il Flow parte pieno. Premi FLOW (o F) quando hai il possesso, poi
 
 ## V5.9.2 — HUD & UX
 HUD compatto, carta del possessore con ritratto illustrato provvisorio, indicatore Flow, menu pausa per scenario/difficoltà/reset/regia/editor, esiti animati con riprova/replay/continua. Menu e replay utilizzano la stessa palette. I test su telefono reale rimangono necessari; i ritratti definitivi arriveranno con i modelli finali.
+
+
+## V5.9.3 — Audio
+24 suoni originali sintetizzati offline, senza asset esterni. Per il sorgente grezzo eseguire `python tools/generate_audio.py` con NumPy prima dell'import; il pacchetto CI contiene già i WAV. Il mixer in Menu > Audio e volumi salva master, musica, effetti e UI in `user://audio_v593.cfg`. Musica ambient/tensione con crossfade, contatti e tiri spaziali, cue Flow individuali, passi, rete, rewind, esiti e suoni del replay a velocità ridotta. Il riverbero è una breve riflessione incorporata nei campioni. I pali non hanno ancora un evento di collisione distinto nel motore, quindi non vengono simulati artificialmente. Nessuna modifica alla fisica.
