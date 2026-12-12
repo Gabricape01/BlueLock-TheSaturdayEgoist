@@ -223,12 +223,17 @@ func tactical_roles(sim: Football, team: int) -> Dictionary:
 func resolve_autonomous(sim: Football, old_ball: Vector3, old_positions: Array[Vector3]) -> void:
 	var crossing:=2.0
 	var goal_cross:=false
-	if action=="shot" and old_ball.z<Football.HALF_LENGTH and sim.ball.z>=Football.HALF_LENGTH:
+	if old_ball.z<Football.HALF_LENGTH and sim.ball.z>=Football.HALF_LENGTH:
 		crossing=(Football.HALF_LENGTH-old_ball.z)/(sim.ball.z-old_ball.z)
 		goal_cross=true
 	if absf(sim.ball.x)>Football.HALF_WIDTH and absf(old_ball.x)<=Football.HALF_WIDTH:
 		var edge:=signf(sim.ball.x)*Football.HALF_WIDTH
 		var fraction: float=(edge-old_ball.x)/(sim.ball.x-old_ball.x)
+		if fraction<crossing:
+			crossing=fraction
+			goal_cross=false
+	if old_ball.z>-Football.HALF_LENGTH and sim.ball.z<=-Football.HALF_LENGTH:
+		var fraction: float=(-Football.HALF_LENGTH-old_ball.z)/(sim.ball.z-old_ball.z)
 		if fraction<crossing:
 			crossing=fraction
 			goal_cross=false
