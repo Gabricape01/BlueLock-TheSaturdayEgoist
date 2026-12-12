@@ -336,7 +336,7 @@ func _physics_process(dt: float) -> void:
 	if not paused and not completed:
 		if defense_mode and sim.phase=="defense_run": defense.tick(sim,dt)
 		else: sim.tick(dt)
-	sound.update_mix(dt,sim.phase in ["windup","flight"] or sim.flow_armed,paused)
+	sound.update_mix(dt,sim.phase in ["windup","flight","defense_run"] or sim.flow_armed,paused)
 	if not paused:
 		if not direct_gesture: receive_age+=dt
 		keeper_pose_age+=dt
@@ -635,7 +635,13 @@ func build_pause_menu(root: Control) -> void:
 	var options := HBoxContainer.new()
 	col.add_child(options)
 	options.add_child(button("Audio e volumi",open_audio_menu))
-	options.add_child(button("Difesa",start_defense))
+	var defense_select := OptionButton.new()
+	defense_select.add_item("Difesa · scegli prova")
+	for d in Defense.DATA: defense_select.add_item(d[0])
+	defense_select.item_selected.connect(func(i):
+		if i>0: start_defense(i-1)
+		defense_select.select(0))
+	options.add_child(defense_select)
 	var match_row := HBoxContainer.new()
 	col.add_child(match_row)
 	match_row.add_child(button("Nuovo match",new_match))
@@ -803,7 +809,7 @@ func update_hud() -> void:
 	next_button.text="Editor" if not custom_action.is_empty() else "Avanti →"
 	rewind_button.disabled=sim.history.is_empty()
 	view_button.text=CameraRig.MODES[camera.mode]
-	if replay_button!=null: replay_button.disabled=tape.recording or tape.frames.size()<2 or sim.phase in ["flight","windup"]
+	if replay_button!=null: replay_button.disabled=tape.recording or tape.frames.size()<2 or sim.phase in ["flight","windup","defense_run"]
 	update_flow_hud()
 	if match_resume!=null: match_resume.disabled=not FileAccess.file_exists(match_model.save_path)
 	difficulty_select.disabled=match_mode
@@ -1450,13 +1456,13 @@ func update_match_outcome() -> void:
 		outcome_title.modulate=Color("72f5ba") if match_model.pending.won else Color("ff9f91")
 		outcome_detail.text=str(match_model.pending.reason)+" Conferma per registrare il punto oppure riprova."
 
-func start_defense() -> void:
+func start_defense(which: int=0) -> void:
 	match_mode=false
 	match_model.discard()
 	custom_action.clear()
 	if scenario_select.item_count>Scenarios.DATA.size(): scenario_select.remove_item(Scenarios.DATA.size())
 	defense_mode=true
-	defense_index=0
+	defense_index=clampi(which,0,Defense.DATA.size()-1)
 	reset_scenario()
 
 func near_defender(point: Vector2) -> bool:
