@@ -1,5 +1,5 @@
 # V5.9.8 — Tactical AI and balance plan
-Status: planned; start only after V5.9.7 full CI and manual gameplay review. No artistic changes.
+Status: shared coordinator implemented in 5.9.8; first individual utility implementation in 5.9.8.1. CI verification and manual gameplay review remain separate. No artistic changes.
 
 ## Architecture
 Deterministic utility-based tactical AI with a team coordinator and per-player role/state (press, cover, mark, support, run into space, receive, carry, pass, shoot). Keep fixed-step physics and real swept contacts. Decisions use observable ball state, reachable trajectories and player positions, never the gesture endpoint or future human input. Update decisions at fixed intervals; hysteresis avoids role thrashing.
@@ -15,3 +15,8 @@ Deterministic utility-based tactical AI with a team coordinator and per-player r
 
 ## Acceptance
 No omniscient decisions, no teleporting, unique role assignments, stable role changes, plausible contact/velocity, no automatic scoring for a turnover, no regression on 3v3 or training, repeatable inputs, explicit non-guarantee of playability for all custom scenarios, both exports. Record automated results separately from device and human playtest results. Keep 4v4 editor and checkpoint compatibility.
+
+## 5.9.8.1 scope and remaining work
+- Shared 3v3/4v4 player profiles evaluate lane clearance, space, depth, width, movement cost and teammate spacing. Local support refinement is limited to 0.56 m relative to the team destination; physics remains unchanged. Existing challenger biases are centralized, not boosted. Rival pass receiver ranking and post-turnover shot target selection use visible geometry. Scripted pass/carry/shot drills retain their action type; autonomous action-type selection and full defensive contact by teammates are not implemented yet.
+- 15 dedicated assertions cover contrasting profiles, mirrored shot choices, deterministic/bounded support, no hidden gesture dependency, and rival shot integration for both rosters. CI also retains 46 team/roster assertions and all earlier suites. Physical device playtest, 2v2 integration, adaptation, profiling and difficulty tuning remain open.
+- 5.9.8 initial CI run 48971687192 reached 46 passing roster checks but had a stale expected count of 26. Fixed in f8eb9d4; rerun 48971983565. 5.9.8.1 CI run 48972218879, pending at time of writing.
