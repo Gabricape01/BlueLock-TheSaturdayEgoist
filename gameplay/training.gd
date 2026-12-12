@@ -291,6 +291,7 @@ func reset_scenario() -> void:
 	for face in faces: face.reset()
 	arena.clear_effects()
 	paused=false
+	if audio_menu!=null: audio_menu.visible=false
 	completed=false
 	last_phase=""
 	last_owner=-1
@@ -1091,7 +1092,7 @@ func step_replay(dt: float) -> void:
 	var ended: bool=tape.advance(dt)
 	play_replay_audio()
 	if ended:
-		stop_replay()
+		stop_replay(false)
 		return
 	show_replay_frame()
 
@@ -1103,10 +1104,10 @@ func play_replay_audio() -> void:
 	replay_sound_index=index
 
 
-func stop_replay() -> void:
+func stop_replay(stop_sounds: bool=true) -> void:
 	if not tape.playing: return
 	tape.playing=false
-	sound.clear()
+	if stop_sounds: sound.clear()
 	sound.update_mix(0.0,false,paused)
 	apply_visual_frame(replay_saved,true)
 	update_flow_visuals(0.0)
