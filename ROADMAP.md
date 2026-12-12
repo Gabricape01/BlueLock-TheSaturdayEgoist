@@ -1,32 +1,66 @@
-# Development roadmap
+# Roadmap — The Saturday Egoist
+Aggiornata il 12/12/2026. Baseline verificata: V5.9.3, [CI run 159](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48964540882).
+**Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
-The game is a private offline Android gift for Grise. Finish the football vertical slice before integrating the campaign.
-
-| Version | Scope | Acceptance criteria |
+## Cronologia tecnica
+| Versione | Stato | Risultato |
 |---|---|---|
-| 5.1 | Godot training prototype | Existing local Android export; baseline preserved |
-| 5.1.1 | Development infrastructure | Asset checks, all football regressions, scene smoke test, Android and Windows debug artifacts |
-| 5.2 | Camera and aiming | Readable elevated third-person Hero view, free orbit/zoom, responsive touch and mouse controls |
-| 5.3 | Stabilization and regression coverage | 350 new parameterized checks; validate CI before further gesture and match work |
-| 5.3 follow-up | Gesture trajectories | Clear pass/shot previews, consistent power and curve, cancel/retry |
-| 5.4 | Off-ball AI | Intelligent runs and positioning; defenders contest plausible interceptions |
-| 5.4.1 | Tactical polish | Stable pursuit roles, unique cover, separation and bounded playability search across 48 configurations; device review still required |
-| 5.5 | Gesture-first physics | Single visible arc, physically consistent endpoint aiming, power and spin; recheck all scenario configurations |
-| 5.5.1 | Reception polish | Continuous contact, visual first touch, smooth turning, regression and playability checks |
-| 5.5.2 | Unified gesture | Raw drawn line; automatic distance-based kick and fitted curvature; no kick selectors |
-| 5.5.3 | Advanced gameplay | Direct reception strikes, goalkeeper catches and live parries, compact aiming guide, endpoint-aware curve fit; CI and visual review pending |
-| 5.5.4 | Control and spin | Fast friendly receptions, stronger fitted arcs, regression and device review |
-| 5.6 | Character overhaul | Seven weighted procedural character rigs, distinct silhouettes and toon shading; CI and visual review pending |
-| 5.6.1 | Character art | Character-specific eyes, facial silhouettes, hairstyles and keeper visor; close-up inspection |
-| 5.7 | Arena base (parallel art track) | Indoor stadium, turf, nets, modular architecture and actual gameplay renders |
-| 5.7.1 | Arena polish | Metallic panels, turf lighting, dynamic signs, cosmetic net ripple and 2x MSAA; device review pending |
-| 5.8 | Cinematic camera | Optional contextual pass/shot/curve/goal framing, locked gesture projection |
-| 5.8.1 | Replay | Recorded last kick, independent slow-motion playback, three angles, auto goal sequence and restore; CI pending |
-| 5.9 | Scenario editor | Tactical drag editor, local library, custom objectives and live playtest; automated checks and visual review pending |
-| 5.8 | Presentation | Arena, lighting, HUD, audio and effects tuned for mobile |
-| 5.9 | Defensive play | Goalkeeper and defensive decision scenarios |
-| 6.0 | Football vertical slice | Complete enjoyable match tested on an actual Android phone |
-| 6.1 | Scenario editor | Repeatable scenario creation and validation |
-| 6.2–7.0 | Campaign | Selection arcs, clubs, Flow, story and personalized gift ending |
+| 5.1–5.1.1 | Sviluppato | Prototipo 12 scenari, 4 difficoltà, CI ed export |
+| 5.2 | Sviluppato | Hero, orbit/zoom/pan, touch e mouse |
+| 5.3 | Sviluppato | Stabilizzazione fisica, suite estesa, anteprima fisica intermedia |
+| 5.4–5.4.1 | Sviluppato | IA tattica, marcatura, separazione, ricerca vincibilità |
+| 5.5–5.5.1 | Sviluppato | Curve, contatti continui, ricezione e controllo |
+| 5.5.2 | Sviluppato | Gesto unico, forza automatica, tratto originale e fit della traiettoria |
+| 5.5.3–5.5.4 | Sviluppato | Calcio di prima, prese/respinte, ricezioni veloci e maggiore spin |
+| 5.6–5.6.1 | Parziale | Sette modelli 3D pesati, toon, sei clip, cinque morph facciali |
+| 5.6.2–5.6.3 | Parziale, percorso artistico | Concept approvati e kit Isagi; generazione gratuita da completare, nessun asset finale integrato |
+| 5.7–5.7.1 | Sviluppato | Arena, erba, materiali, luci, schermi, reti e MSAA 2x |
+| 5.8 | Sviluppato | Regia per passaggio, tiro, curva e gol |
+| 5.8.1 | Sviluppato | Replay isolato, 3 angoli, 3 velocità |
+| 5.9 | Sviluppato | Scenario Lab, 7 posizioni fisse e libreria locale |
+| 5.9.1 | Sviluppato, bilanciamento aperto | Flow e abilità iniziali, aure, rewind |
+| 5.9.2 | Sviluppato | HUD, menu pausa, esiti, scheda giocatore |
+| 5.9.3 | Sviluppato | Audio originale, mixer, cue replay e correzione catture esiti |
 
-The order is a working plan, not a promise of feature completion. Reassess after device testing.
+## Sequenza di lavoro e criteri di accettazione
+| Versione | Stato | Obiettivo e gate |
+|---|---|---|
+| 5.9.4 Match Engine | Prossima | Sequenze di azioni, punteggio persistente, turni, condizioni di vittoria/sconfitta/pareggio, statistiche; niente doppio conteggio con replay/rewind; reset e ripresa |
+| 5.9.5 Difesa | Pianificato | Possesso avversario, lettura linee, movimento/intercetto/contrasto e parata; successo ed errore senza automatismi; test attacco/difesa |
+| 5.9.6 3v3 | Pianificato | Team Grise contro Team Rin, regole e roster espliciti, partita completa con azioni offensive/difensive, esiti multipli |
+| 5.9.7 4v4 | Pianificato | Roster e posizioni variabili, IA/contatti/telecamera/editor senza assunzione di sette giocatori fissi |
+| 5.9.8 Bilanciamento | Pianificato | Verifica vincibilità, difficoltà progressiva, Flow, traiettorie estreme, ricezioni, difesa, retry, prove umane |
+| 5.9.9 Menu | Pianificato | Nuova/continua, allenamento, sfide, profilo, impostazioni; editor separato da modalità regalo |
+| 5.10 Personaggi | Pianificato, dipende asset | Isagi master, tutti gli altri incluso Grise da riferimento approvato; GLB ottimizzati, rig e blend shapes, licenze gratuite |
+| 5.11 Animazioni | Pianificato | Piede-palla sincronizzati, corsa, stop, tiro, contrasti, tuffi, celebrazioni, cutscene Flow |
+| 6.0 Vertical slice | Pianificato | Partita completa rifinita, APK offline, touch e performance su Android reale, nessun blocco, feedback umano |
+| 6.1 Campagna | Pianificato | Portare capitoli e checkpoint dalla storia originale al motore Godot senza perdere scelte |
+| 6.2 Dialoghi/cutscene | Pianificato | Regia manga, rami con effetti e rientro, briefing, inserti abilità |
+| 6.3 Progressione | Pianificato | XP, livelli, armi, inventario, legami, missioni, extra, ricompense uniche |
+| 7.0 Regalo completo | Pianificato | Otto capitoli, cinque club, Kaiser, rivelazione, due PNG finali, end-to-end offline |
+
+## Backlog narrativo da preservare (roadmap originale 2.9)
+Tutto da integrare nel nuovo Godot, non indicato come già implementato.
+| Capitolo | Requisiti originali |
+|---|---|
+| 00 Invito | Menu, porte, dialogo con Ego, reazioni Isagi/Rin e scelte |
+| 01 Entrance Exam | Gabbia, tre partenze (Grise in possesso, libera con Isagi, primo tiro Rin), vantaggi, timer, rivincita, ripresa |
+| 02 First Selection | Analisi arma, Isagi, sfide, 3v3, sblocco Direct Shot |
+| 03 Second Selection | Swipe Shot contro Blue Lock Man, sette gol, lettura corsie Rin, assistenza, Two-Foot Evolution |
+| 04 Third Selection | Quesiti tattici, 2v2, passaggio/smarcamento/ritorno/tiro, recupero errore |
+| 05 U-20 | Tunnel, stadio, 3–3, smarcamento/ricezione/tiro decisivo, checkpoint |
+| 06 Neo Egoist League | Questionario, cinque prove (Bastard München, Manshine, Barcha, Ubers, Paris X Gen), scouting, offerte, club, Kaiser, Absolute Flow |
+| 07 Ingaggio | Colloquio, trasmissione, riepilogo, titoli, rivelazione del regalo e due PNG |
+Extra: area libera con stanze, missioni, legami e dossier IT–01; Chemical Formula, Blindside Lab, tutorial, allenamenti; Goal Barrage e altre armi, preferenze, effetti ridotti. Dialoghi a schermo. Nuovo controllo gestuale sostituisce la precedente proposta joystick durante le partite; verificare il caso Entrance Exam. Il supporto iOS era nel piano originale, ma oggi il target tecnico è Android e Windows; iOS resta da valutare, non promesso. Migrazione dei salvataggi HTML e compatibilità checkpoint da progettare.
+
+## Debito aperto e collaudo
+- Personaggi e ritratti provvisori, clip semplici; mesh definitiva Isagi non disponibile. Restare su software gratuito, verificare licenze e hardware.
+- Pali senza evento di collisione distinto, audio sintetizzato; effetti Flow ancora geometrici, Bachira senza dribbling libero.
+- Motore e Scenario Lab a roster fisso; difesa controllata dall'utente, match completi, campagna e progressione mancanti.
+- 48/48 scenari standard risolti dalla ricerca automatica; non copre tutti i custom, Flow attivo, esperienza umana o dispositivi reali.
+- Misurare FPS e frame pacing, leggibilità e touch, batteria/temperatura, orientamento, offline e resume da background su Android reale.
+- Verificare salvataggi, checkpoint, rami normali/errore/assistiti, intera campagna e due PNG finali.
+- Obiettivo qualità prima di nuove feature: mantenere fisica deterministica, traiettorie plausibili, niente endpoint snapping; nessuna regressione accettata. Consegna finale: build provabile, test, immagini effettive e problemi residui.
+
+## Regola di aggiornamento
+Per ogni versione aggiornare README (avvio/controlli/artefatti), ROADMAP (stati e prossimi gate), CHANGELOG (modifiche, correzioni, limiti), CI e risultati reali. Lavorare su ramo versionato; conservare main fino a revisione. Segnalare le stime come tali e non trasformare CI verde in certificazione di device.
