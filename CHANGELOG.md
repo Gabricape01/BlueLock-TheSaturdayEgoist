@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.9.8.1 (Individual AI — CI pending)
+- Add individual utility profiles, bounded off-ball lane refinement for both teams, contextual rival pass ranking and follow-up shot placement. Preserve scripted drill action types and human defensive intervention.
+- Add 15 dedicated assertions, keep the 46 shared-team/roster checks and previous regression suites. No changes to art, physical attributes, or difficulty parameters.
+- Autonomous rival pass/carry/shoot selection, 2v2 integration, tactical adaptation and balancing remain open.
+
+## 5.9.8 (Unified team AI)
+- Shared globally optimized unique marking, role stability and defensive support in 3v3/4v4.
+- First CI 48971687192 passed all 46 roster/team assertions but failed a stale expected count; corrected in f8eb9d4. Full rerun 48971983565.
+
 ## 5.9.7 (4v4 — CI da verificare)
 - Add 4v4 format with four outfield players per team and auxiliary Blue Lock Man; two generic slots reuse existing models, no art changes.
 - Extend offensive AI, reception, contact, coverage, camera, replay, checkpoints, and Scenario Lab to variable 7/9 entities. Initial collective support during defense; Grise still makes the intervention.
