@@ -1,5 +1,5 @@
 # BLUE LOCK — The Saturday Egoist
-**Baseline attuale: V5.9.3 — Audio & Sound Design (12 dicembre 2026).**  
+**Versione in sviluppo: V5.9.4 — Match Engine. Ultima baseline verificata: V5.9.3.**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il nuovo motore è un ambiente di allenamento: **non è ancora la campagna completa**. Il prototipo HTML precedente e main restano preservati.
 
 ## Download e verifica
@@ -22,6 +22,9 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe tools/generate_audio.py
 ```
 Per esportare Android: template Godot corrispondenti, OpenJDK 17, Android SDK e preset Android. Per Windows usare il preset Windows Desktop. Non includere chiavi di firma nel repository.
+
+## Match Engine (5.9.4, collaudo da completare)
+Menu > Nuovo match: sei azioni offensive (finalizzazione, piazzato, effetto, triangolazione, uno contro uno e Chemical Reaction). Un obiettivo completato vale un gol Grise; errore, uscita o gol senza obiettivo vale un punto rivale simulato. Non è ancora una partita 3v3 con difesa giocabile. Conferma registra il risultato e avanza; Riprova/Rewind o Reset annullano il risultato provvisorio. Replay non altera il punteggio. Il match termina con vittoria, pareggio o sconfitta e statistiche di passaggi e calci. Menu > Continua match ripristina il checkpoint dell'ultimo turno confermato (`user://match_v594.json`); un nuovo match sostituisce il precedente. Allenamento torna al percorso indipendente. Difficoltà fissa per il match. Il salvataggio non ripristina un calcio in corso.
 
 ## Controlli attuali
 - Disegnare dal pallone: un unico gesto, senza selettori passaggio/pallonetto/tiro né slider di forza. Distanza, destinazione e curva determinano il calcio; il motore approssima il tratto con una traiettoria fisicamente possibile. Un gesto rapido alla ricezione permette il calcio di prima.
@@ -58,4 +61,4 @@ godot --headless --path . --script tests/test_scenario_playability.gd
 Le suite complete e gli export sono definiti in .github/workflows/godot-ci.yml.
 
 ## Prossimi passi
-V5.9.4 Match Engine, V5.9.5 difesa, V5.9.6 3v3, V5.9.7 4v4, V5.9.8 bilanciamento, V5.9.9 menu, V5.10 asset finali, V5.11 animazioni, V6.0 vertical slice, V6.1–7.0 campagna. Vedere [ROADMAP.md](ROADMAP.md) per criteri e backlog, [CHANGELOG.md](CHANGELOG.md) per cronologia. Lavorare su branch versionati, non sovrascrivere main.
+Validazione V5.9.4 Match Engine, V5.9.5 difesa, V5.9.6 3v3, V5.9.7 4v4, V5.9.8 bilanciamento, V5.9.9 menu, V5.10 asset finali, V5.11 animazioni, V6.0 vertical slice, V6.1–7.0 campagna. Vedere [ROADMAP.md](ROADMAP.md) per criteri e backlog, [CHANGELOG.md](CHANGELOG.md) per cronologia. Lavorare su branch versionati, non sovrascrivere main.
