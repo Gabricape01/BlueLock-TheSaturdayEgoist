@@ -3,7 +3,7 @@
 ## 5.9.7 (4v4 — CI da verificare)
 - Add 4v4 format with four outfield players per team and auxiliary Blue Lock Man; two generic slots reuse existing models, no art changes.
 - Extend offensive AI, reception, contact, coverage, camera, replay, checkpoints, and Scenario Lab to variable 7/9 entities. Initial collective support during defense; Grise still makes the intervention.
-- Preserve 3v3, legacy checkpoint and training behavior. Add 26 integration assertions and CI exports; verification pending.
+- Preserve 3v3, legacy checkpoint and training behavior. Add 26 integration assertions and CI exports. First CI 48970614375 failed in Scenario Lab: typed player ID assignment and unassigned animations on hidden actors. Fix both; rerun 48970791693 pending verification.
 - Prepare V5.9.8 tactical AI/balance plan. No final tuning, new character art or physical Android playtest claimed.
 
 ## 5.9.6 (Full Match 3v3 — CI completata)
