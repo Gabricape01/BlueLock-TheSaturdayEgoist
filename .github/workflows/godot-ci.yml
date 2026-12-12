@@ -32,6 +32,16 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/character-venv"
           "$RUNNER_TEMP/character-venv/bin/pip" install numpy==2.2.6 scipy==1.15.3 trimesh==4.6.13
           "$RUNNER_TEMP/character-venv/bin/python" tools/generate_characters.py
+      - name: Generate original audio samples
+        run: |
+          "$RUNNER_TEMP/character-venv/bin/python" tools/generate_audio.py
+          test "$(find assets/audio -name '*.wav' | wc -l)" -eq 24
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V5.9.3-Original-Audio-Samples
+          path: assets/audio/*.wav
+          retention-days: 7
+          if-no-files-found: error
       - name: Validate source GLB assets
         run: |
           mkdir -p ci-logs
@@ -85,6 +95,11 @@ jobs:
           timeout 60s godot --headless --path . --script tests/test_hud.gd 2>&1 | tee ci-logs/hud.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/hud.log; then exit 1; fi
           test "$(grep -c '^PASS ' ci-logs/hud.log)" -eq 13
+      - name: Audio mixer and replay integration tests
+        run: |
+          timeout 60s godot --headless --path . --script tests/test_audio.gd 2>&1 | tee ci-logs/audio.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/audio.log; then exit 1; fi
+          test "$(grep -c '^PASS ' ci-logs/audio.log)" -eq 16
       - name: Football regression tests
         run: |
           godot --headless --path . --script tests/test_football.gd 2>&1 | tee ci-logs/football.log
@@ -111,25 +126,25 @@ jobs:
           path: ci-portraits/
           if-no-files-found: error
           retention-days: 7
-      - name: Render actual V5.9.2 gameplay views
+      - name: Render actual V5.9.3 gameplay views
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_arena.gd 2>&1 | tee ci-logs/arena-render.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/arena-render.log; then exit 1; fi
-          test "$(find ci-arena -name '*.png' | wc -l)" -eq 19
+          test "$(find ci-arena -name '*.png' | wc -l)" -eq 20
       - uses: actions/upload-artifact@v4
         with:
-          name: V5.9.2-Actual-Gameplay-Screenshots
+          name: V5.9.3-Actual-Gameplay-Screenshots
           path: ci-arena/
           if-no-files-found: error
           retention-days: 7
       - name: Package complete Godot project including regenerated models
         run: |
           mkdir -p ci-build/source
-          git ls-files | zip -q ci-build/source/BlueLock-V5.9.2-UI-Godot.zip -@
+          { git ls-files; find assets/audio -name '*.wav'; } | sort -u | zip -q ci-build/source/BlueLock-V5.9.3-Audio-Godot.zip -@
       - uses: actions/upload-artifact@v4
         with:
-          name: BlueLock-V5.9.2-UI-Godot-Project
-          path: ci-build/source/BlueLock-V5.9.2-UI-Godot.zip
+          name: BlueLock-V5.9.3-Audio-Godot-Project
+          path: ci-build/source/BlueLock-V5.9.3-Audio-Godot.zip
           retention-days: 7
           if-no-files-found: error
       - name: Install matching export templates
