@@ -1,10 +1,16 @@
 # Changelog
 
-## 5.9.6 (Full Match 3v3 — CI da verificare)
+## 5.9.7 (4v4 — CI da verificare)
+- Add 4v4 format with four outfield players per team and auxiliary Blue Lock Man; two generic slots reuse existing models, no art changes.
+- Extend offensive AI, reception, contact, coverage, camera, replay, checkpoints, and Scenario Lab to variable 7/9 entities. Initial collective support during defense; Grise still makes the intervention.
+- Preserve 3v3, legacy checkpoint and training behavior. Add 26 integration assertions and CI exports; verification pending.
+- Prepare V5.9.8 tactical AI/balance plan. No final tuning, new character art or physical Android playtest claimed.
+
+## 5.9.6 (Full Match 3v3 — CI completata)
 - Add six alternating attacking and defending situations with fixed teams Grise/Isagi/Bachira and Rin/Barou/Nagi.
 - Confirm actual goals or neutral turns; keep checkpoint, replay isolation, retry and legacy checkpoint support.
 - Recover into counterattack; rival interceptions and failed pressing can lead to a defendable shot without resetting positions.
-- Add match tests and update CI artifact labels. Not a continuous free-roaming match; collective defense, playable goalkeeper, balance and physical Android testing remain open. No artistic changes.
+- Add match tests and update CI artifact labels. CI 48969895954 passed all suites and both exports. Not a continuous free-roaming match; collective defense, playable goalkeeper, balance and physical Android testing remain open. No artistic changes.
 
 ## 5.9.5 (Defensive Gameplay — CI completata)
 - Add isolated deterministic defense module: Grise follows drawn ground waypoints with finite acceleration; rival pass, carry and shot; swept contact and distinct failed/recovered/blocked results.
