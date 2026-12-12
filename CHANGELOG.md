@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.9.4 (Match Engine — verifica pendente)
+- Add six-turn offensive match mode using existing scenarios, provisional/confirmed scores, win/draw/loss, pass and kick totals, and isolated JSON checkpoint.
+- Rewind/reset discard provisional outcomes; replay never confirms points. Resume restarts the last unconfirmed turn. Training and custom editor remain independent.
+- Rivals receive simulated points for failed objectives; interactive defending and real 3v3/4v4 remain future work.
+- Add match state and HUD regression suite to CI. No claim of successful new CI or Android device test yet.
+
 ## Verification update — 2026-12-12
 - [V5.9.3 CI run 159](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48964540882) completed successfully including all regression suites, 48/48 standard scenario coverage, 20 gameplay captures, 21 portrait renders, Windows and signed Android debug exports.
 - V5.9.2 and V5.9.1 full CI runs also confirmed successful. Historical entries below retain the implementation history; "pending" refers to their original checkpoint, not the current baseline. Physical device and campaign testing remain open.
