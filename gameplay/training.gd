@@ -4,6 +4,10 @@ const Arena = preload("res://engine/arena.gd")
 const CameraRig = preload("res://engine/camera_rig.gd")
 const Scenarios = preload("res://gameplay/scenarios.gd")
 const MatchEngine = preload("res://gameplay/match_engine.gd")
+const Defense = preload("res://engine/defense.gd")
+var defense := Defense.new()
+var defense_mode := false
+var defense_index := 0
 var match_model := MatchEngine.new()
 var match_mode := false
 var match_save_warning := ""
@@ -54,6 +58,9 @@ var custom_action: Dictionary = {}
 var editor_button: Button
 var before_editor_paused := false
 func scenario_data() -> Array:
+	if defense_mode:
+		var d: Array=Defense.DATA[defense_index]
+		return [d[0],d[1],d[2],0,true,-1]
 	if custom_action.is_empty(): return Scenarios.DATA[scenario]
 	return [custom_action.name,custom_action.description,custom_action.positions,custom_action.passes,custom_action.goal,custom_action.receiver]
 
@@ -294,7 +301,9 @@ func reset_scenario() -> void:
 	var holder: int = 0 if custom_action.is_empty() else int(custom_action.holder)
 	sim.flow_enabled=true
 	flow_clock=0.0
-	sim.reset(d[2],holder,level)
+	if defense_mode:
+		defense.setup(sim,defense_index,level)
+	else: sim.reset(d[2],holder,level)
 	for face in faces: face.reset()
 	arena.clear_effects()
 	paused=false
@@ -324,7 +333,9 @@ func _physics_process(dt: float) -> void:
 	if tape.playing:
 		step_replay(dt)
 		return
-	if not paused and not completed: sim.tick(dt)
+	if not paused and not completed:
+		if defense_mode and sim.phase=="defense_run": defense.tick(sim,dt)
+		else: sim.tick(dt)
 	sound.update_mix(dt,sim.phase in ["windup","flight"] or sim.flow_armed,paused)
 	if not paused:
 		if not direct_gesture: receive_age+=dt
@@ -334,9 +345,9 @@ func _physics_process(dt: float) -> void:
 			if absf(sim.spin)>8.0: sound.cue("curve",sim.ball)
 			if sim.flow_actor>=0: sound.cue("flow_"+str(sim.flow_actor),sim.players[sim.flow_actor].pos)
 			if sim.rival_flow>=0: sound.cue("flow_"+str(sim.rival_flow),sim.players[sim.rival_flow].pos)
-		if sim.phase=="flight": sound.update_steps(dt,sim.players,sim.ball)
+		if sim.phase in ["flight","defense_run"]: sound.update_steps(dt,sim.players,sim.ball)
 		if sim.contact_serial!=seen_contact:
-			var contact_sound: String = {"catch":"catch","parry":"parry","receive":"receive","interception":"intercept","challenge":"challenge","deflection":"deflect"}.get(sim.last_contact,"")
+			var contact_sound: String = {"catch":"catch","parry":"parry","receive":"receive","interception":"intercept","challenge":"challenge","deflection":"deflect","pass":"pass","shot":"shot"}.get(sim.last_contact,"")
 			if not contact_sound.is_empty(): sound.cue(contact_sound,sim.ball)
 			seen_contact=sim.contact_serial
 			if sim.last_contact in ["catch","parry"]: keeper_pose_age=0.0
@@ -344,7 +355,7 @@ func _physics_process(dt: float) -> void:
 		if sim.phase=="windup" or sim.phase=="flight": kick_age+=dt
 		if sim.phase=="flight": camera_follow=true
 		elif sim.phase not in ["windup"]: camera_follow=false
-		if sim.phase=="decision" and last_phase=="flight":
+		if sim.phase=="decision" and last_phase in ["flight","defense_run"]:
 			receive_actor=sim.owner
 			receive_origin=sim.first_touch_point if sim.first_touch_available else ball_model.position
 			receive_age=0.0
@@ -375,7 +386,7 @@ func _physics_process(dt: float) -> void:
 	if not paused:
 		if tape.recording:
 			tape.append_frame(visual_frame())
-			if sim.phase not in ["windup","flight"]:
+			if sim.phase not in ["windup","flight","defense_run"]:
 				tape.recording=false
 				if sim.phase=="goal" and camera.cinematic_enabled: auto_replay_age=0.65
 				update_hud()
@@ -394,8 +405,8 @@ func update_scene(dt: float) -> void:
 		if i==sim.kicker and sim.phase in ["windup","flight"] and kick_age<0.7:
 			play_clip(i,"Shot" if sim.kick_type=="shot" else "Pass",false,1.75)
 		elif i==receive_actor and receive_age<0.65 and sim.phase=="decision": play_clip(i,"Receive",false)
-		elif p.vel.length()>5.5 and sim.phase=="flight": play_clip(i,"Sprint",true,clampf(p.vel.length()/7.0,0.8,1.4))
-		elif p.vel.length()>0.5 and sim.phase=="flight": play_clip(i,"Run",true,clampf(p.vel.length()/5.0,0.8,1.5))
+		elif p.vel.length()>5.5 and sim.phase in ["flight","defense_run"]: play_clip(i,"Sprint",true,clampf(p.vel.length()/7.0,0.8,1.4))
+		elif p.vel.length()>0.5 and sim.phase in ["flight","defense_run"]: play_clip(i,"Run",true,clampf(p.vel.length()/5.0,0.8,1.5))
 		else: play_clip(i,"Idle",true)
 		var expression := "Neutral"
 		if sim.phase=="goal": expression="Joy" if i<3 else "Surprise"
@@ -413,16 +424,23 @@ func update_scene(dt: float) -> void:
 	if sim.velocity.length()>0.1 and dt>0.0:
 		var axis := Vector3.UP.cross(sim.velocity)
 		if axis.length()>0.01: ball_model.rotate(axis.normalized(),sim.velocity.length()*dt/Football.RADIUS)
-	holder_ring.visible=sim.owner>=0 and sim.phase=="decision"
-	if holder_ring.visible: holder_ring.position=sim.players[sim.owner].pos+Vector3.UP*0.025
+	holder_ring.visible=(sim.owner>=0 and sim.phase=="decision") or (defense_mode and sim.phase in ["defense_decision","defense_run"])
+	if holder_ring.visible:
+		var controlled: int=0 if sim.phase in ["defense_decision","defense_run"] else sim.owner
+		holder_ring.position=sim.players[controlled].pos+Vector3.UP*0.025
 	var mesh := trail_mesh.mesh as ImmediateMesh
 	mesh.clear_surfaces()
-	if sim.trail.size()>1 and sim.phase=="flight":
+	if sim.trail.size()>1 and sim.phase in ["flight","defense_run"]:
 		mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
 		for p in sim.trail: mesh.surface_add_vertex(p)
 		mesh.surface_end()
 
 func check_objective() -> void:
+	if defense_mode:
+		if not completed and (sim.phase=="defended" or (defense.recovered and sim.phase=="goal")):
+			completed=true
+			update_hud()
+		return
 	if match_mode:
 		if match_model.finished() or not match_model.pending.is_empty(): return
 		if sim.phase not in ["goal","lost","out"]: return
@@ -614,7 +632,10 @@ func build_pause_menu(root: Control) -> void:
 	row.add_child(button("Reset",reset_scenario))
 	editor_button=button("Scenario Lab",open_editor)
 	col.add_child(editor_button)
-	col.add_child(button("Audio e volumi",open_audio_menu))
+	var options := HBoxContainer.new()
+	col.add_child(options)
+	options.add_child(button("Audio e volumi",open_audio_menu))
+	options.add_child(button("Difesa",start_defense))
 	var match_row := HBoxContainer.new()
 	col.add_child(match_row)
 	match_row.add_child(button("Nuovo match",new_match))
@@ -668,6 +689,10 @@ func update_outcome() -> void:
 	outcome_title.text="OBIETTIVO COMPLETATO" if completed else ("GOL!" if key=="goal" else "AZIONE INTERROTTA")
 	outcome_title.modulate=Color("72f5ba") if completed else (EgoTheme.CYAN if key=="goal" else Color("ff9f91"))
 	outcome_detail.text="Continua il percorso dell'Egoista." if completed else ("Completa anche i passaggi richiesti." if key=="goal" else sim.reason)
+	if defense_mode:
+		outcome_title.text=("TIRO BLOCCATO" if defense.blocked else "CONTROPIEDE RIUSCITO") if completed else "AZIONE INTERROTTA"
+		outcome_detail.text=sim.reason
+		outcome_next.text="Prossima difesa →"
 	if outcome_key!=key:
 		outcome_key=key
 		if outcome_tween!=null: outcome_tween.kill()
@@ -694,11 +719,14 @@ func cycle_view() -> void:
 		else: camera.frame_decision(sim.players[sim.owner].pos if sim.owner>=0 else sim.ball)
 	update_hud()
 func center_camera() -> void:
-	var point: Vector3 = sim.players[sim.owner].pos if sim.owner>=0 else sim.ball
+	var point: Vector3 = sim.players[0].pos if defense_mode and not defense.recovered else (sim.players[sim.owner].pos if sim.owner>=0 else sim.ball)
 	cancel_gesture()
 	camera.reset_view(point+Vector3.FORWARD*CameraRig.HERO_LOOK_AHEAD)
 	update_hud()
 func rewind() -> void:
+	if defense_mode and (not defense.recovered or sim.history.is_empty()):
+		reset_scenario()
+		return
 	if match_mode and match_model.finished(): return
 	if tape.playing: stop_replay()
 	if sim.rewind():
@@ -723,6 +751,11 @@ func rewind() -> void:
 		update_flow_visuals(0.0)
 		update_hud()
 func next_scenario() -> void:
+	if defense_mode:
+		if not completed or paused or tape.playing: return
+		defense_index=(defense_index+1)%Defense.DATA.size()
+		reset_scenario()
+		return
 	if match_mode:
 		if tape.playing or paused or not match_model.confirm(): return
 		persist_match()
@@ -775,6 +808,8 @@ func update_hud() -> void:
 	if match_resume!=null: match_resume.disabled=not FileAccess.file_exists(match_model.save_path)
 	difficulty_select.disabled=match_mode
 	if match_mode: update_match_hud()
+	if defense_mode: update_defense_hud()
+	else: info.text="TRACCIA DAL PALLONE  ·  DISTANZA = POTENZA"
 
 func update_offscreen() -> void:
 	if hint_labels.is_empty(): return
@@ -804,7 +839,11 @@ func near_ball(point: Vector2) -> bool:
 	return sim.phase=="decision" and receive_age>=RECEIVE_SETTLE and not completed and sim.owner>=0 and not camera.is_position_behind(ball_model.position) and camera.unproject_position(ball_model.position).distance_to(point)<58.0
 func start_drag(point: Vector2, forced: String="") -> void:
 	if paused: return
-	drag_kind=forced if forced!="" else ("aim" if near_ball(point) else "orbit")
+	drag_kind=forced if forced!="" else ("defend" if near_defender(point) else ("aim" if near_ball(point) else "orbit"))
+	if drag_kind=="defend":
+		camera.set_aim_locked(true)
+		drag_points=PackedVector2Array([camera.unproject_position(sim.players[0].pos+Vector3.UP*0.5)])
+		aim_overlay.set_points(drag_points)
 	if drag_kind=="aim":
 		camera.set_aim_locked(true)
 		direct_gesture=sim.first_touch_available and receive_age<FIRST_TOUCH_WINDOW
@@ -814,7 +853,7 @@ func start_drag(point: Vector2, forced: String="") -> void:
 func drag(point: Vector2, relative: Vector2) -> void:
 	if paused: return
 	match drag_kind:
-		"aim":
+		"aim","defend":
 			if drag_points.is_empty() or drag_points[-1].distance_to(point)>3.0:
 				drag_points.append(point)
 				aim_overlay.set_points(drag_points)
@@ -908,6 +947,12 @@ func aim_plan(point: Vector2) -> Dictionary:
 	return {"destination":destination,"bend":best}
 
 func end_drag(point: Vector2) -> void:
+	if drag_kind=="defend":
+		if not drag_points.is_empty() and drag_points[0].distance_to(point)>20.0:
+			drag_points.append(point)
+			submit_defense_gesture()
+		cancel_gesture()
+		return
 	if drag_kind=="aim" and not drag_points.is_empty() and drag_points[0].distance_to(point)>20.0:
 		if drag_points[-1].distance_to(point)>0.1: drag_points.append(point)
 		var plan := aim_plan(point)
@@ -1086,7 +1131,7 @@ func restart_replay() -> void:
 	if tape.playing: show_replay_frame()
 
 func start_replay() -> void:
-	if tape.playing or sim.phase in ["windup","flight"] or not tape.start(): return
+	if tape.playing or sim.phase in ["windup","flight","defense_run"] or not tape.start(): return
 	auto_replay_age=-1.0
 	cancel_gesture()
 	touch.clear()
@@ -1179,6 +1224,7 @@ func stop_replay(stop_sounds: bool=true) -> void:
 
 func select_builtin(index: int) -> void:
 	if index>=Scenarios.DATA.size(): return
+	defense_mode=false
 	match_mode=false
 	match_model.discard()
 	custom_action.clear()
@@ -1219,6 +1265,7 @@ func close_editor() -> void:
 func play_custom(data: Dictionary) -> void:
 	if not Library.valid(data): return
 	close_editor()
+	defense_mode=false
 	match_mode=false
 	match_model.discard()
 	custom_action=data.duplicate(true)
@@ -1241,7 +1288,7 @@ func update_flow_hud() -> void:
 	flow_meter.value=sim.flow_charge
 	flow_button.disabled=paused or completed or sim.phase!="decision" or sim.owner<0 or sim.owner>=3 or sim.flow_charge<100
 	flow_button.text="FLOW ✓" if sim.flow_armed else "FLOW"
-	var index: int = sim.flow_actor if sim.flow_actor>=0 else sim.owner
+	var index: int = 0 if defense_mode and not defense.recovered else (sim.flow_actor if sim.flow_actor>=0 else sim.owner)
 	var ability: String = Football.FLOW_NAMES[index] if index>=0 and index<3 else "EGO"
 	if index>=0 and index<3:
 		portrait.texture=PORTRAITS[index]
@@ -1331,6 +1378,7 @@ func persist_match() -> void:
 	match_save_warning="" if match_model.save_progress() else " · Salvataggio non riuscito"
 
 func new_match() -> void:
+	defense_mode=false
 	match_model.start(level)
 	match_mode=true
 	persist_match()
@@ -1341,6 +1389,7 @@ func resume_match() -> void:
 		match_save_warning="Checkpoint non valido o non disponibile"
 		status.text=match_save_warning
 		return
+	defense_mode=false
 	match_mode=true
 	match_save_warning=""
 	load_match_turn()
@@ -1400,3 +1449,48 @@ func update_match_outcome() -> void:
 		outcome_title.text="GOL GRISE" if match_model.pending.won else "PUNTO RIVALI (SIMULATO)"
 		outcome_title.modulate=Color("72f5ba") if match_model.pending.won else Color("ff9f91")
 		outcome_detail.text=str(match_model.pending.reason)+" Conferma per registrare il punto oppure riprova."
+
+func start_defense() -> void:
+	match_mode=false
+	match_model.discard()
+	custom_action.clear()
+	if scenario_select.item_count>Scenarios.DATA.size(): scenario_select.remove_item(Scenarios.DATA.size())
+	defense_mode=true
+	defense_index=0
+	reset_scenario()
+
+func near_defender(point: Vector2) -> bool:
+	if not defense_mode or sim.phase!="defense_decision" or completed: return false
+	var p: Vector3=sim.players[0].pos+Vector3.UP*0.5
+	return not camera.is_position_behind(p) and camera.unproject_position(p).distance_to(point)<65.0
+
+func submit_defense_gesture() -> void:
+	var route := PackedVector3Array()
+	# Decimate long gestures to bounded waypoints; project to pitch, not goal plane.
+	var stride := maxi(1,ceili(float(drag_points.size())/48.0))
+	for i in range(1,drag_points.size(),stride):
+		var screen: Vector2=drag_points[i]
+		var ground = Plane(Vector3.UP,0.0).intersects_ray(camera.project_ray_origin(screen),camera.project_ray_normal(screen))
+		if ground is Vector3: route.append(ground)
+	var end: Vector2=drag_points[-1]
+	var last = Plane(Vector3.UP,0.0).intersects_ray(camera.project_ray_origin(end),camera.project_ray_normal(end))
+	if last is Vector3: route.append(last)
+	if defense.submit(sim,route):
+		auto_replay_age=-1.0
+		audio_events.clear()
+		sound.drain()
+		tape.begin(visual_frame())
+		update_hud()
+	else: status.text="Percorso non valido: traccia sul campo da Grise, massimo 20 m."
+
+func update_defense_hud() -> void:
+	heading.text="DIFESA  %d/%d  /  %s"%[defense_index+1,Defense.DATA.size(),Defense.DATA[defense_index][0]]
+	objective.text="Recupera e segna in contropiede" if defense.recovered else Defense.DATA[defense_index][1]
+	info.text="TRACCIA DA GRISE  ·  ANTICIPA L'AVVERSARIO" if not defense.recovered else "TRACCIA DAL PALLONE  ·  CONTROPIEDE"
+	if not paused:
+		if sim.phase=="defense_decision": status.text="Disegna la corsa di Grise per chiudere lo spazio."
+		elif sim.phase=="defense_run": status.text="Azione difensiva in corso."
+		elif sim.phase=="decision" and defense.recovered: status.text=sim.reason
+	rewind_button.disabled=sim.phase=="defense_decision"
+	next_button.disabled=not completed or paused
+	next_button.text="Prossima →"
