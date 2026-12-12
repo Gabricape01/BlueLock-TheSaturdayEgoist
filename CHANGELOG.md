@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.9.1 (Flow and abilities)
+- Deterministic Flow gauge, arm/cancel, one-action consumption and pass-based recharge. Grise shot speed, Isagi lane guidance and direct shot, Bachira run speed and curved delivery. Higher difficulty enemy rotation: Rin reaction, Barou press, Nagi aerial control. Rewind restores charge and rival rotation.
+- Character-colored aura, HUD and recorded replay effects; 27 new checks and three real in-game captures. Existing normal engine behavior unchanged when Flow disabled; training starts with full gauge. V5.9 CI passed both exports.
+
 ## 5.9 (Scenario Lab)
 - Tactical visual editor with drag placement, 0.25 m grid, initial holder, required receiver, goal/pass objective and difficulty. Twelve built-in templates, local validated JSON library and live custom playtest.
 - Custom tests never overwrite standard progress. Existing replay, camera and engine preserved.
