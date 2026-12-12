@@ -1,6 +1,12 @@
 # Changelog
 
-## 5.9.8.1 (Individual AI — CI pending)
+## 5.9.8.2 (Autonomous Opponents — CI pending)
+- Add visible-state utility ranking of legal pass, carry and shot candidates, with character action preferences in both integrated formats.
+- Chain physically completed rival actions in the same scene; commit before the human gesture, cap at four opponent decisions per situation without synthetic goals.
+- Resolve allied swept contacts, intended rival receptions and goal-line crossing order; allow counterattack with the actual recovering ally. Preserve guided defense drills.
+- Add 36 assertions; memory, 2v2, advanced dribbling and balance remain open. No artistic changes.
+
+## 5.9.8.1 (Individual AI — CI success 48972218879)
 - Add individual utility profiles, bounded off-ball lane refinement for both teams, contextual rival pass ranking and follow-up shot placement. Preserve scripted drill action types and human defensive intervention.
 - Add 15 dedicated assertions, keep the 46 shared-team/roster checks and previous regression suites. No changes to art, physical attributes, or difficulty parameters.
 - Autonomous rival pass/carry/shoot selection, 2v2 integration, tactical adaptation and balancing remain open.
