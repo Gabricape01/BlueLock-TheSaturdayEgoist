@@ -2,6 +2,7 @@ extends RefCounted
 # Isolated defensive phase; existing offensive engine stays untouched.
 const Football = preload("res://engine/football.gd")
 const TeamAI = preload("res://engine/team_ai.gd")
+const PlayerAI = preload("res://engine/player_ai.gd")
 const DATA := [
 	["Intercettazione","Anticipa il filtrante di Rin.",[[3,1],[-9,-3],[10,-5],[-5,-4],[-11,4],[5,9],[0,-21]],3],
 	["Contrasto e pressing","Chiudi la corsa di Barou.",[[2,5],[-9,2],[9,-4],[-10,-4],[0,0],[11,8],[0,-21]],4],
@@ -55,11 +56,7 @@ func setup(sim: Football, which: int, level: int, four: bool=false) -> void:
 			if i==rival: continue
 			var p: Vector3=sim.players[i].pos
 			var origin: Vector3=sim.players[rival].pos
-			var clearance := 20.0
-			for j in sim.team_ids(0):
-				var q: Vector3=sim.players[j].pos
-				clearance=minf(clearance,q.distance_to(Geometry3D.get_closest_point_to_segment(q,origin,p)))
-			var value := p.z*0.8+clearance*0.45-origin.distance_to(p)*0.10
+			var value := PlayerAI.passing_score(rival,sim.players,sim.team_ids(0),origin,p)
 			if value>best:
 				best=value
 				receiver=i
@@ -92,7 +89,7 @@ func prepare_followup_shot(sim: Football) -> bool:
 	goal_conceded=false
 	outcome=""
 	windup=[0.78,0.65,0.55,0.48][sim.difficulty]
-	target=Vector3(-1.1 if sim.players[0].pos.x>0.0 else 1.1,Football.RADIUS,Football.HALF_LENGTH)
+	target=PlayerAI.shot_target(rival,sim.players,sim.team_ids(0),sim.players[rival].pos,Football.HALF_LENGTH,Football.RADIUS)
 	sim.players[rival].face=(Vector3(target.x,0,target.z)-sim.players[rival].pos).normalized()
 	cover_assignments.clear()
 	next_cover_update=0.0
@@ -172,6 +169,7 @@ func move_support(sim: Football, dt: float) -> void:
 	for r in attackers:
 		if r==receiver or age<sim.reaction(r): continue
 		var dest:=TeamAI.support_lane(sim.support_anchor[r],sim.ball,1.0,Football.HALF_WIDTH,Football.HALF_LENGTH)
+		dest=PlayerAI.support_destination(r,sim.players,sim.team_ids(1),sim.team_ids(0),sim.ball,dest,1.0,Football.HALF_WIDTH,Football.HALF_LENGTH)
 		move(sim,r,dest,sim.speed_limit(r)*0.55,dt)
 
 func tactical_roles(sim: Football, team: int) -> Dictionary:
