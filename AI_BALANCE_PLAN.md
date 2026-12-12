@@ -1,0 +1,17 @@
+# V5.9.8 — Tactical AI and balance plan
+Status: planned; start only after V5.9.7 full CI and manual gameplay review. No artistic changes.
+
+## Architecture
+Deterministic utility-based tactical AI with a team coordinator and per-player role/state (press, cover, mark, support, run into space, receive, carry, pass, shoot). Keep fixed-step physics and real swept contacts. Decisions use observable ball state, reachable trajectories and player positions, never the gesture endpoint or future human input. Update decisions at fixed intervals; hysteresis avoids role thrashing.
+
+## Iterations
+1. Instrument attack/defense/4v4 with structured offline telemetry: legal/invalid gestures, time-to-contact, possession changes, shots on target, goals, recoveries, turnovers, pass completion, role switches, spacing, retries, Flow usage, runtime.
+2. Team coordinator: one primary presser per team, unique marks with stable assignments, cover and width, prevent crowding, defensive transitions. Evaluate 3v3/4v4, no hardcoded roster count.
+3. Decision utility for rivals in possession: rank viable passes, carries and shots by interception risk, space, angle, distance, receiver availability and player archetype. Use actual physics; no guaranteed goals, magical interceptions, endpoint snapping, or speed outside limits. Ensure human receives meaningful defensive choices. Allies support the user's decisions rather than automatically winning.
+4. Distinct profiles: Isagi space/anticipation; Bachira width and runs; Rin balanced positioning and passing; Barou pressing and shooting; Nagi first touch/aerial reception; Grise user-controlled. Generic fourth slots until character choices are approved.
+5. Difficulty via reaction delay, decision quality, planning horizon and coordination, not invisible boosts or artificial errors. Preserve fair limits and readable animations. Seeded variability if introduced, record RNG state for rewind.
+6. Reproducible parameter sweeps: built-in 12 x 4 levels, 3v3 and 4v4, curated defensive/transition cases, Flow on/off and mirrored layouts. Compare completion and event rates by scenario, not just aggregate wins. Test deterministic replay and checkpoint integrity, no regression in existing suites.
+7. Human playtest on Android: measure clear control, fairness, retries, challenge and perceived opponent intelligence. Choose difficulty thresholds only after baseline telemetry; document sample size and limitations.
+
+## Acceptance
+No omniscient decisions, no teleporting, unique role assignments, stable role changes, plausible contact/velocity, no automatic scoring for a turnover, no regression on 3v3 or training, repeatable inputs, explicit non-guarantee of playability for all custom scenarios, both exports. Record automated results separately from device and human playtest results. Keep 4v4 editor and checkpoint compatibility.
