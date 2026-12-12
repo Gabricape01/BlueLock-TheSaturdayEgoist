@@ -9,7 +9,6 @@ func capture() -> void:
 	var game = load("res://gameplay/Training.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
-	game.toggle_pause()
 	game.set_physics_process(false)
 	var camera = game.camera
 	var original_focus: Vector3=camera.focus
@@ -85,6 +84,20 @@ func capture() -> void:
 	if not await capture_flow(game):
 		quit(1)
 		return
+	game.select_builtin(0)
+	game.toggle_pause()
+	await save_frame("17_PauseMenu")
+	game.toggle_pause()
+	# Controlled result-state preview, not a played goal.
+	game.completed=true
+	game.update_hud()
+	if game.outcome_tween!=null: game.outcome_tween.custom_step(0.3)
+	await save_frame("18_SuccessHUD_Demo")
+	game.completed=false
+	game.sim.finish("lost","Intercetto di Rin.")
+	game.update_hud()
+	if game.outcome_tween!=null: game.outcome_tween.custom_step(0.3)
+	await save_frame("19_FailureHUD_Demo")
 	camera.focus=original_focus
 	quit(0)
 
