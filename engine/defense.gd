@@ -46,12 +46,12 @@ func setup(sim: Football, which: int, level: int) -> void:
 		var best := -INF
 		for i in [4,5]:
 			var p: Vector3=sim.players[i].pos
-			var from: Vector3=sim.players[rival].pos
+			var origin: Vector3=sim.players[rival].pos
 			var clearance := 20.0
 			for j in range(3):
 				var q: Vector3=sim.players[j].pos
-				clearance=minf(clearance,q.distance_to(Geometry3D.get_closest_point_to_segment(q,from,p)))
-			var value := p.z*0.8+clearance*0.45-from.distance_to(p)*0.10
+				clearance=minf(clearance,q.distance_to(Geometry3D.get_closest_point_to_segment(q,origin,p)))
+			var value := p.z*0.8+clearance*0.45-origin.distance_to(p)*0.10
 			if value>best:
 				best=value
 				receiver=i
@@ -138,7 +138,7 @@ func tick(sim: Football, dt: float) -> void:
 			released=true
 			sim.owner=-1
 			sim.kicker=rival
-			var speed: float=18.0 if action=="shot" else 10.5
+			var speed: float=18.0 if action=="shot" else 14.0
 			sim.velocity=(target-sim.ball).normalized()*speed*float(Football.LEVELS[sim.difficulty][0])
 			sim.last_contact="pass" if action=="pass" else "shot"
 			sim.contact_serial+=1
