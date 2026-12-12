@@ -1,13 +1,18 @@
 # Changelog
 
+## Verification update — 2026-12-12
+- [V5.9.3 CI run 159](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48964540882) completed successfully including all regression suites, 48/48 standard scenario coverage, 20 gameplay captures, 21 portrait renders, Windows and signed Android debug exports.
+- V5.9.2 and V5.9.1 full CI runs also confirmed successful. Historical entries below retain the implementation history; "pending" refers to their original checkpoint, not the current baseline. Physical device and campaign testing remain open.
+- README and ROADMAP synchronized with actual controls, current scope and remaining original campaign requirements. Next: V5.9.4 Match Engine. No gameplay changes in this documentation update.
+
 ## 5.9.3 (Audio and Sound Design)
 - Generate 24 original WAVs offline, bounded spatial audio pool, dynamic music, individual Flow cues, contact/step/goal/UI sounds and replay event playback.
 - Persistent four-channel volume settings with previews. Restore camera explicitly before result-screen captures; no simulation change.
-- Add 16 audio checks, audio settings screenshot, package WAV assets. V5.9.2 full CI succeeded; new audio CI pending.
+- Add 16 audio checks, audio settings screenshot, package WAV assets. V5.9.2 full CI succeeded; V5.9.3 full CI succeeded (run 159).
 
 ## 5.9.2 (UI and UX)
 - Compact sports HUD, touch targets, holder portrait and Flow card, unified dark-blue theme, modal pause menu and animated success/failure panels.
-- Preserve scenario selection, difficulty, editor, replay, camera and rewind. Add UI checks and actual screenshots. V5.9.1 CI completed successfully; 5.9.2 awaits validation.
+- Preserve scenario selection, difficulty, editor, replay, camera and rewind. Add UI checks and actual screenshots. V5.9.1 and V5.9.2 CI completed successfully.
 
 ## 5.9.1 (Flow and abilities)
 - Deterministic Flow gauge, arm/cancel, one-action consumption and pass-based recharge. Grise shot speed, Isagi lane guidance and direct shot, Bachira run speed and curved delivery. Higher difficulty enemy rotation: Rin reaction, Barou press, Nagi aerial control. Rewind restores charge and rival rotation.
