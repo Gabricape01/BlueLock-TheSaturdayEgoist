@@ -23,11 +23,11 @@ var goal_conceded := false
 var windup := 0.55
 var last_path := PackedVector3Array()
 
-func setup(sim: Football, which: int, level: int) -> void:
+func setup(sim: Football, which: int, level: int, four: bool=false) -> void:
 	index=clampi(which,0,DATA.size()-1)
 	var d: Array=DATA[index]
 	rival=int(d[3])
-	sim.reset(d[2],rival,level)
+	sim.reset(Football.expand_layout(d[2]) if four else d[2],rival,level)
 	sim.phase="defense_decision"
 	sim.reason=""
 	route.clear()
@@ -46,11 +46,12 @@ func setup(sim: Football, which: int, level: int) -> void:
 	if rival==3:
 		action="pass"
 		var best := -INF
-		for i in [4,5]:
+		for i in sim.team_ids(1):
+			if i==rival: continue
 			var p: Vector3=sim.players[i].pos
 			var origin: Vector3=sim.players[rival].pos
 			var clearance := 20.0
-			for j in range(3):
+			for j in sim.team_ids(0):
 				var q: Vector3=sim.players[j].pos
 				clearance=minf(clearance,q.distance_to(Geometry3D.get_closest_point_to_segment(q,origin,p)))
 			var value := p.z*0.8+clearance*0.45-origin.distance_to(p)*0.10
@@ -71,7 +72,7 @@ func setup(sim: Football, which: int, level: int) -> void:
 
 # A rival who wins possession can finish from the current pitch layout.
 func prepare_followup_shot(sim: Football) -> bool:
-	if sim.owner<3 or sim.owner>5: return false
+	if not Football.rival_outfield(sim.owner): return false
 	rival=sim.owner
 	action="shot"
 	receiver=-1
