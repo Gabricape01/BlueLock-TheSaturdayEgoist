@@ -291,6 +291,7 @@ func play_clip(i: int, name: String, loop: bool, speed: float=1.0) -> void:
 	clips[i]=name
 
 func reset_scenario() -> void:
+	defense.reset_turn()
 	if match_mode:
 		match_model.discard()
 		if match_model.integrated:
@@ -307,7 +308,7 @@ func reset_scenario() -> void:
 	flow_clock=0.0
 	var four: bool=match_mode and match_model.team_size==4
 	if defense_mode:
-		defense.setup(sim,defense_index,level,four)
+		defense.setup(sim,defense_index,level,four,match_mode and match_model.integrated)
 	else:
 		sim.reset(Football.expand_layout(d[2]) if four else d[2],holder,level)
 	for i in range(actors.size()):
@@ -479,14 +480,15 @@ func check_full_match() -> void:
 	if match_model.finished() or not match_model.pending.is_empty(): return
 	if sim.phase not in ["goal","lost","out","defended"]: return
 	if sim.phase=="lost" and Football.rival_outfield(sim.owner):
-		if not defense_mode or (defense.action!="shot" and not defense.recovered):
-			if defense.prepare_followup_shot(sim):
+		if not defense_mode or defense.recovered or defense.can_continue:
+			if defense.prepare_autonomous(sim):
 				defense_mode=true
-				defense_index=2
 				cancel_gesture()
 				camera.frame_decision(sim.players[0].pos)
 				update_hud()
 				return
+			if defense.opponent_actions>=Defense.MAX_POSSESSION_ACTIONS:
+				sim.reason="Azione avversaria conclusa: nessun gol."
 	var home: int=1 if sim.phase=="goal" else 0
 	var away: int=1 if defense_mode and defense.goal_conceded else 0
 	var explanation: String=sim.reason
@@ -1474,7 +1476,7 @@ func update_match_hud() -> void:
 	rewind_button.disabled=match_model.finished() or (sim.history.is_empty() and not match_model.integrated)
 	if match_model.integrated:
 		if defense_mode and not defense.recovered:
-			objective.text="DIFESA · "+("Chiudi il tiro avversario" if defense.action=="shot" else str(Defense.DATA[defense_index][1]))
+			objective.text="DIFESA · Leggi il movimento e chiudi lo spazio" if defense.autonomous else "DIFESA · "+("Chiudi il tiro avversario" if defense.action=="shot" else str(Defense.DATA[defense_index][1]))
 			info.text="TRACCIA DA GRISE  ·  ANTICIPA L'AVVERSARIO"
 		elif defense_mode:
 			objective.text="CONTROPIEDE · recupero riuscito, cerca il gol"
