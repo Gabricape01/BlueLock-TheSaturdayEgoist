@@ -17,6 +17,13 @@ var flow_button: Button
 var flow_meter: ProgressBar
 var flow_label: Label
 var lane_mesh: MeshInstance3D
+const Sound = preload("res://engine/audio_director.gd")
+var sound: Sound
+var audio_menu: Control
+var audio_sliders: Dictionary = {}
+var replay_sound_index := -1
+var audio_events: Array = []
+
 const EgoTheme = preload("res://interface/ego_theme.gd")
 var pause_menu: Control
 var outcome_panel: PanelContainer
@@ -224,6 +231,8 @@ func _ready() -> void:
 	camera.far=120.0
 	add_child(camera)
 	camera.current=true
+	sound=Sound.new()
+	add_child(sound)
 	load_record()
 	build_ui()
 	reset_scenario()
@@ -270,6 +279,8 @@ func play_clip(i: int, name: String, loop: bool, speed: float=1.0) -> void:
 
 func reset_scenario() -> void:
 	if tape.playing: stop_replay()
+	sound.clear()
+	audio_events.clear()
 	tape.clear()
 	auto_replay_age=-1.0
 	var d := scenario_data()
@@ -306,10 +317,19 @@ func _physics_process(dt: float) -> void:
 		step_replay(dt)
 		return
 	if not paused and not completed: sim.tick(dt)
+	sound.update_mix(dt,sim.phase in ["windup","flight"] or sim.flow_armed,paused)
 	if not paused:
 		if not direct_gesture: receive_age+=dt
 		keeper_pose_age+=dt
+		if last_phase=="windup" and sim.phase=="flight":
+			sound.cue("shot" if sim.kick_type=="shot" else "pass",sim.ball)
+			if absf(sim.spin)>8.0: sound.cue("curve",sim.ball)
+			if sim.flow_actor>=0: sound.cue("flow_"+str(sim.flow_actor),sim.players[sim.flow_actor].pos)
+			if sim.rival_flow>=0: sound.cue("flow_"+str(sim.rival_flow),sim.players[sim.rival_flow].pos)
+		if sim.phase=="flight": sound.update_steps(dt,sim.players,sim.ball)
 		if sim.contact_serial!=seen_contact:
+			var contact_sound: String = {"catch":"catch","parry":"parry","receive":"receive","interception":"intercept","challenge":"challenge","deflection":"deflect"}.get(sim.last_contact,"")
+			if not contact_sound.is_empty(): sound.cue(contact_sound,sim.ball)
 			seen_contact=sim.contact_serial
 			if sim.last_contact in ["catch","parry"]: keeper_pose_age=0.0
 			update_hud()
@@ -325,12 +345,17 @@ func _physics_process(dt: float) -> void:
 		if camera_follow: camera.direct_action(sim.ball,sim.velocity,sim.kick_type,float(sim.spin))
 		update_scene(dt)
 		update_flow_visuals(dt)
+		var was_completed := completed
 		check_objective()
+		if completed and not was_completed: sound.cue("success",sim.ball)
 	if not paused: arena.tick_visuals(dt)
 	if sim.phase=="goal" and last_phase!="goal":
+		sound.cue("net",sim.ball)
+		sound.cue("goal",sim.ball)
 		arena.goal_impact(sim.ball)
 		var scorer: Vector3 = sim.players[sim.kicker].pos if sim.kicker>=0 else sim.ball
 		camera.direct_goal(sim.ball,scorer)
+	if sim.phase=="out" and last_phase!="out": sound.cue("out",sim.ball)
 	arena.update_display(sim.phase,sim.passes)
 	if last_phase!=sim.phase or last_owner!=sim.owner:
 		update_hud()
@@ -338,6 +363,7 @@ func _physics_process(dt: float) -> void:
 		last_owner=sim.owner
 	update_offscreen()
 	arena.adjust_walls(camera.position)
+	audio_events=sound.drain()
 	if not paused:
 		if tape.recording:
 			tape.append_frame(visual_frame())
@@ -413,7 +439,7 @@ func button(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text=text
 	b.custom_minimum_size=Vector2(80,48)
-	b.pressed.connect(action)
+	b.pressed.connect(func(): sound.click(); action.call())
 	return b
 func make_panel() -> PanelContainer:
 	var panel := PanelContainer.new()
@@ -526,6 +552,7 @@ func build_ui() -> void:
 	info.offset_left=20; info.offset_top=-140; info.offset_bottom=-118
 	build_pause_menu(root)
 	build_outcome(root)
+	build_audio_menu(root)
 	build_replay_ui()
 
 func build_pause_menu(root: Control) -> void:
@@ -566,6 +593,7 @@ func build_pause_menu(root: Control) -> void:
 	row.add_child(button("Reset",reset_scenario))
 	editor_button=button("Scenario Lab",open_editor)
 	col.add_child(editor_button)
+	col.add_child(button("Audio e volumi",open_audio_menu))
 	var resume := button("RIPRENDI  →",toggle_pause)
 	EgoTheme.accent(resume)
 	col.add_child(resume)
@@ -639,6 +667,9 @@ func center_camera() -> void:
 func rewind() -> void:
 	if tape.playing: stop_replay()
 	if sim.rewind():
+		sound.clear()
+		sound.cue("rewind",sim.ball,false)
+		audio_events.clear()
 		tape.clear()
 		auto_replay_age=-1.0
 		arena.clear_effects()
@@ -664,6 +695,9 @@ func next_scenario() -> void:
 	reset_scenario()
 func toggle_pause() -> void:
 	paused=not paused
+	if audio_menu!=null: audio_menu.visible=false
+	sound.update_mix(0.0,false,paused)
+	if paused: sound.clear()
 	cancel_gesture()
 	touch.clear()
 	pinch_active=false
@@ -834,6 +868,8 @@ func end_drag(point: Vector2) -> void:
 				kick_age=0.0
 				auto_replay_age=-1.0
 				update_flow_visuals(0.0)
+				audio_events.clear()
+				sound.drain()
 				tape.begin(visual_frame())
 				seen_contact=0
 				keeper_pose_age=10.0
@@ -912,7 +948,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # Record presentation state, never mutate the simulator during playback.
 func visual_frame() -> Dictionary:
-	var frame := {"ball":ball_model.transform,"actors":[],"animations":[],"faces":[],"phase":sim.phase,"passes":sim.passes,"ring":holder_ring.visible,"ring_pos":holder_ring.position,"net_age":arena.net_age,"net_side":arena.active_net,"flow_ally":ally_aura.actor if ally_aura.visible else -1,"flow_rival":enemy_aura.actor if enemy_aura.visible else -1,"flow_time":flow_clock}
+	var frame := {"ball":ball_model.transform,"actors":[],"animations":[],"faces":[],"phase":sim.phase,"passes":sim.passes,"ring":holder_ring.visible,"ring_pos":holder_ring.position,"net_age":arena.net_age,"net_side":arena.active_net,"flow_ally":ally_aura.actor if ally_aura.visible else -1,"flow_rival":enemy_aura.actor if enemy_aura.visible else -1,"flow_time":flow_clock,"audio_events":audio_events.duplicate(true)}
 	for i in range(actors.size()):
 		frame.actors.append(actors[i].transform)
 		var player := animators[i]
@@ -997,6 +1033,8 @@ func cycle_replay_angle() -> void:
 
 func restart_replay() -> void:
 	tape.cursor=0.0
+	replay_sound_index=-1
+	sound.clear()
 	if tape.playing: show_replay_frame()
 
 func start_replay() -> void:
@@ -1005,6 +1043,9 @@ func start_replay() -> void:
 	cancel_gesture()
 	touch.clear()
 	pinch_active=false
+	sound.clear()
+	replay_sound_index=-1
+	sound.update_mix(0.0,false,true)
 	replay_saved=visual_frame()
 	replay_camera={"focus":camera.focus,"yaw":camera.yaw,"pitch":camera.pitch,"distance":camera.distance,"offset":camera.offset,"mode":camera.mode,"target_fov":camera.target_fov,"framing":camera.framing,"transform":camera.transform,"fov":camera.fov,"look_point":camera.look_point}
 	camera.set_process(false)
@@ -1047,14 +1088,26 @@ func show_replay_frame() -> void:
 	replay_caption.text="REPLAY  /  %s  ·  %.1f / %.1f s"%[REPLAY_ANGLES[tape.angle],tape.cursor,tape.duration()]
 
 func step_replay(dt: float) -> void:
-	if tape.advance(dt):
+	var ended: bool=tape.advance(dt)
+	play_replay_audio()
+	if ended:
 		stop_replay()
 		return
 	show_replay_frame()
 
+func play_replay_audio() -> void:
+	var index := mini(int(floorf(tape.cursor/Tape.STEP)),tape.frames.size()-1)
+	for i in range(replay_sound_index+1,index+1):
+		for event in tape.frames[i].get("audio_events",[]):
+			sound.cue(event.name,event.position,false,sqrt(tape.rate))
+	replay_sound_index=index
+
+
 func stop_replay() -> void:
 	if not tape.playing: return
 	tape.playing=false
+	sound.clear()
+	sound.update_mix(0.0,false,paused)
 	apply_visual_frame(replay_saved,true)
 	update_flow_visuals(0.0)
 	camera.focus=replay_camera.focus
@@ -1127,6 +1180,7 @@ func play_custom(data: Dictionary) -> void:
 func toggle_flow() -> void:
 	if paused or completed or editor_active or tape.playing or drag_kind=="aim": return
 	if sim.arm_flow():
+		if sim.flow_armed: sound.cue("flow_"+str(sim.owner),sim.ball,false)
 		update_flow_hud()
 		update_flow_visuals(0.0)
 
@@ -1167,3 +1221,55 @@ func apply_replay_auras(frame: Dictionary) -> void:
 	var time: float = frame.get("flow_time",0.0)
 	ally_aura.show_actor(ally,actors[ally].position if ally>=0 else Vector3.ZERO,time)
 	enemy_aura.show_actor(rival,actors[rival].position if rival>=0 else Vector3.ZERO,time)
+
+func build_audio_menu(root: Control) -> void:
+	audio_menu=Control.new()
+	root.add_child(audio_menu)
+	audio_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var veil := ColorRect.new()
+	veil.color=Color(0.015,0.035,0.065,0.90)
+	audio_menu.add_child(veil)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	audio_menu.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := make_panel()
+	panel.custom_minimum_size.x=530
+	center.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation",12)
+	panel.add_child(col)
+	ui_text(col,"EGO ENGINE / SOUND DESIGN",15,EgoTheme.CYAN)
+	ui_text(col,"IMPOSTAZIONI AUDIO",28)
+	for key in ["master","music","effects","ui"]:
+		var row := HBoxContainer.new()
+		col.add_child(row)
+		var title := ui_text(row,{"master":"Generale","music":"Musica","effects":"Effetti","ui":"Interfaccia"}[key],17)
+		title.custom_minimum_size.x=116
+		var slider := HSlider.new()
+		slider.max_value=100
+		slider.step=1
+		slider.value=float(sound.levels[key])*100.0
+		slider.custom_minimum_size=Vector2(240,48)
+		slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		row.add_child(slider)
+		var amount := ui_text(row,"%d%%"%int(slider.value),16,EgoTheme.CYAN)
+		amount.custom_minimum_size.x=54
+		audio_sliders[key]=slider
+		slider.value_changed.connect(func(v): sound.set_level(key,v/100.0); amount.text="%d%%"%int(v))
+	var preview := HBoxContainer.new()
+	col.add_child(preview)
+	preview.add_child(button("Prova tiro",func(): sound.cue("shot",sim.ball,false)))
+	preview.add_child(button("Prova Flow",func(): sound.cue("flow_0",sim.ball,false)))
+	var done := button("SALVA E TORNA",close_audio_menu)
+	EgoTheme.accent(done)
+	col.add_child(done)
+	audio_menu.visible=false
+
+func open_audio_menu() -> void:
+	if not paused: return
+	audio_menu.visible=true
+
+func close_audio_menu() -> void:
+	sound.save_settings()
+	audio_menu.visible=false
