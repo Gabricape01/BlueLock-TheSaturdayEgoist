@@ -1,6 +1,12 @@
 # Changelog
 
-## 5.9.8.2 (Autonomous Opponents — CI pending)
+## 5.9.8.3 (Tactical Memory — CI pending)
+- Record actual allied pass/lob lane after 2 m of uncontested travel; commit only confirmed turns, retaining last eight observations.
+- Bounded one-defender lateral adaptation (1.2 m) when sufficient dominant-lane evidence exists. No input prediction, no physical stat boost.
+- Preserve rewind, checkpoint compatibility, training isolation and reset on new match. Add 41 assertions for 3v3/4v4.
+- Memory is lane-only and match-local; thresholds provisional. 2v2, balance, advanced dribbling, device playtest remain open. No artistic changes.
+
+## 5.9.8.2 (Autonomous Opponents — CI success 48973161460)
 - Add visible-state utility ranking of legal pass, carry and shot candidates, with character action preferences in both integrated formats.
 - Chain physically completed rival actions in the same scene; commit before the human gesture, cap at four opponent decisions per situation without synthetic goals.
 - Resolve allied swept contacts, intended rival receptions and goal-line crossing order; allow counterattack with the actual recovering ally. Preserve guided defense drills.
