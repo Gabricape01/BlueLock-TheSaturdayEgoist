@@ -6,13 +6,15 @@ const TURNS := [2,3,4,6,8,9]
 const FULL_TURNS := [2,-1,6,-2,9,-3]
 const VERSION := 1
 var integrated := false
+var team_size := 3
 var difficulty := 1
 var results: Array[Dictionary] = []
 var pending: Dictionary = {}
 var save_path := "user://match_v594.json"
 
-func start(level: int, full: bool=false) -> void:
+func start(level: int, full: bool=false, size: int=3) -> void:
 	integrated=full
+	team_size=4 if full and size==4 else 3
 	difficulty=clampi(level,0,3)
 	results.clear()
 	pending.clear()
@@ -86,6 +88,7 @@ func verdict() -> String:
 func serialize() -> Dictionary:
 	var data := {"version":VERSION,"difficulty":difficulty,"results":results.duplicate(true)}
 	if integrated: data["integrated"]=true
+	if team_size==4: data["team_size"]=4
 	return data
 
 func restore(data: Variant) -> bool:
@@ -96,6 +99,8 @@ func restore(data: Variant) -> bool:
 	if not valid_int(d,0,3) or not rows is Array: return false
 	var full: Variant=data.get("integrated",false)
 	if not full is bool: return false
+	var size: Variant=data.get("team_size",3)
+	if not valid_int(size,3,4) or (size==4 and not full): return false
 	if rows.size()>(FULL_TURNS.size() if full else TURNS.size()): return false
 	var checked: Array[Dictionary]=[]
 	for row in rows:
@@ -111,6 +116,7 @@ func restore(data: Variant) -> bool:
 			clean["away"]=int(row.away)
 		checked.append(clean)
 	integrated=full
+	team_size=int(size)
 	difficulty=int(d)
 	results=checked
 	pending.clear()
