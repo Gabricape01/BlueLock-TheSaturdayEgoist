@@ -44,7 +44,7 @@ func _draw() -> void:
 	for i in range(positions.size()):
 		var p := screen_point(positions[i])
 		draw_circle(p,15,Color("101c2a"))
-		draw_circle(p,12,Color("40a9ef") if i<3 else (Color("f8c46b") if i==6 else Color("e36d82")))
+		draw_circle(p,12,Color("40a9ef") if i<3 or i==7 else (Color("f8c46b") if i==6 else Color("e36d82")))
 		if i==holder: draw_arc(p,19,0,TAU,40,Color("8cfaff"),3.0,true)
 		if i==selected: draw_arc(p,23,0,TAU,40,Color.WHITE,2.0,true)
 		draw_string(font,p+Vector2(-4,5),str(i+1),HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("102033"))
