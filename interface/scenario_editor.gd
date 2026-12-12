@@ -141,7 +141,7 @@ func _ready() -> void:
 	set_data(Library.from_builtin(0))
 
 func configure_roster(count: int, owner: int, target: int) -> void:
-	player_ids=[0,1,2,7] if count==9 else [0,1,2]
+	player_ids.assign([0,1,2,7] if count==9 else [0,1,2])
 	roster_select.select(1 if count==9 else 0)
 	holder.clear()
 	receiver.clear()
