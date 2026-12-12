@@ -16,6 +16,8 @@ var saved_select: OptionButton
 var template_select: OptionButton
 var saved: Array = []
 var slot := -1
+var roster_select: OptionButton
+var player_ids: Array[int]=[0,1,2]
 
 func action(text: String, callback: Callable) -> Button:
 	var b := Button.new()
@@ -82,6 +84,12 @@ func _ready() -> void:
 	for d in Library.Builtins.DATA: template_select.add_item(d[0])
 	fields.add_child(template_select)
 	fields.add_child(action("Carica modello / Nuova azione",func(): slot=-1; set_data(Library.from_builtin(template_select.selected))))
+	label(fields,"Formato")
+	roster_select=OptionButton.new()
+	roster_select.add_item("3v3 + BLMan")
+	roster_select.add_item("4v4 + BLMan")
+	fields.add_child(roster_select)
+	roster_select.item_selected.connect(change_roster)
 	label(fields,"Titolo")
 	title_edit=LineEdit.new()
 	title_edit.max_length=60
@@ -93,7 +101,7 @@ func _ready() -> void:
 	label(fields,"Possessore iniziale")
 	holder=OptionButton.new()
 	for i in range(3): holder.add_item(Library.NAMES[i])
-	holder.item_selected.connect(func(i): pitch.holder=i; pitch.queue_redraw())
+	holder.item_selected.connect(func(i): pitch.holder=player_ids[i]; pitch.queue_redraw())
 	fields.add_child(holder)
 	label(fields,"Destinatario obbligatorio")
 	receiver=OptionButton.new()
@@ -132,18 +140,41 @@ func _ready() -> void:
 	refresh_library()
 	set_data(Library.from_builtin(0))
 
+func configure_roster(count: int, owner: int, target: int) -> void:
+	player_ids=[0,1,2,7] if count==9 else [0,1,2]
+	roster_select.select(1 if count==9 else 0)
+	holder.clear()
+	receiver.clear()
+	receiver.add_item("Qualsiasi compagno")
+	for id in player_ids:
+		holder.add_item(Library.NAMES[id])
+		receiver.add_item(Library.NAMES[id])
+	holder.select(maxi(0,player_ids.find(owner)))
+	receiver.select(player_ids.find(target)+1)
+
+func change_roster(index: int) -> void:
+	var positions: Array=pitch.positions.duplicate(true)
+	var owner: int=pitch.holder
+	var target: int=player_ids[receiver.selected-1] if receiver.selected>0 else -1
+	if index==1: positions=Library.Football.expand_layout(positions)
+	else:
+		positions.resize(7)
+		if owner==7: owner=0
+		if target==7: target=-1
+	configure_roster(positions.size(),owner,target)
+	pitch.set_layout(positions,owner)
+
 func set_data(d: Dictionary) -> void:
 	title_edit.text=d.name
 	description_edit.text=d.description
-	holder.select(int(d.holder))
-	receiver.select(int(d.receiver)+1)
+	configure_roster(d.positions.size(),int(d.holder),int(d.receiver))
 	passes.value=float(d.passes)
 	goal.button_pressed=d.goal
 	difficulty.select(int(d.level))
 	pitch.set_layout(d.positions,int(d.holder))
 
 func get_data() -> Dictionary:
-	return {"version":1,"name":title_edit.text.strip_edges(),"description":description_edit.text,"positions":pitch.positions.duplicate(true),"holder":holder.selected,"receiver":receiver.selected-1,"passes":int(passes.value),"goal":goal.button_pressed,"level":difficulty.selected}
+	return {"version":1,"name":title_edit.text.strip_edges(),"description":description_edit.text,"positions":pitch.positions.duplicate(true),"holder":player_ids[holder.selected],"receiver":player_ids[receiver.selected-1] if receiver.selected>0 else -1,"passes":int(passes.value),"goal":goal.button_pressed,"level":difficulty.selected}
 
 func refresh_library() -> void:
 	saved_select.clear()
