@@ -1,15 +1,14 @@
 # BLUE LOCK — The Saturday Egoist
-**Versione in sviluppo: V5.9.5 — Defensive Gameplay. Ultima baseline verificata: V5.9.4 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48966880949)).**  
+**Versione in sviluppo: V5.9.6 — Full Match 3v3. Ultima baseline verificata: V5.9.5 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48967975055)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il nuovo motore è un ambiente di allenamento: **non è ancora la campagna completa**. Il prototipo HTML precedente e main restano preservati.
 
 ## Download e verifica
-- [Ultimo collaudo completo, run 159](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48964540882) — success.
-- [Progetto Godot con asset rigenerati](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48964540882/artifacts/16612184077)
-- [APK debug Android](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48964540882/artifacts/16613001135)
-- [Build Windows debug](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48964540882/artifacts/16612208704)
-- [20 schermate reali](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48964540882/artifacts/16612213878)
-- [24 campioni audio](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48964540882/artifacts/16612541603)
-- [Log dei test](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48964540882/artifacts/16612816355)
+- [Ultimo collaudo verificato, V5.9.5](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48967975055) — success.
+- [Progetto Godot](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48967975055/artifacts/16613559868)
+- [APK debug Android](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48967975055/artifacts/16613878013)
+- [Build Windows debug](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48967975055/artifacts/16614231623)
+- [Catture Godot](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48967975055/artifacts/16613559863)
+- [Log dei test](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48967975055/artifacts/16613768308)
 
 Gli artefatti Actions hanno scadenza; usare il run più recente per rigenerarli. Gli APK debug richiedono installazione consentita da Android e non sono una release pubblica. Nessun test su telefono fisico attestato.
 
@@ -23,11 +22,14 @@ py -3.12 -m venv .venv
 ```
 Per esportare Android: template Godot corrispondenti, OpenJDK 17, Android SDK e preset Android. Per Windows usare il preset Windows Desktop. Non includere chiavi di firma nel repository.
 
-## Difesa (5.9.5, verifica CI pendente)
+## Difesa (5.9.5, CI completata)
 Dal Menu > Difesa scegli liberamente Intercettazione (Rin), Contrasto e pressing (Barou) oppure Blocco del tiro (Nagi). Traccia da Grise sul campo, non dal pallone: il percorso viene seguito a velocità e accelerazione limitate, mentre l'avversario agisce. La distanza e il momento del contatto determinano l'esito. Rin sceglie la corsia in base a posizione e spazio, Barou conduce, Nagi mira al lato meno coperto. Quattro difficoltà modificano tempo di preparazione e velocità rivale. Se recuperi palla, disegna dal pallone per il contropiede mantenendo le posizioni; il blocco del tiro conclude invece la prova senza attribuire un possesso fittizio. Replay, pausa, Rewind/Reset sono disponibili. Non si modificano modelli, arena, shader, audio o fisica offensiva. È una modalità separata: la difesa dentro il Match Engine, la marcatura collettiva, il portiere controllabile e il 3v3 completo restano da sviluppare. Non sostituisce la campagna.
 
-## Match Engine (5.9.4, CI completata)
-Menu > Nuovo match: sei azioni offensive (finalizzazione, piazzato, effetto, triangolazione, uno contro uno e Chemical Reaction). Un obiettivo completato vale un gol Grise; errore, uscita o gol senza obiettivo vale un punto rivale simulato. Non è ancora una partita 3v3 con difesa giocabile. Conferma registra il risultato e avanza; Riprova/Rewind o Reset annullano il risultato provvisorio. Replay non altera il punteggio. Il match termina con vittoria, pareggio o sconfitta e statistiche di passaggi e calci. Menu > Continua match ripristina il checkpoint dell'ultimo turno confermato (`user://match_v594.json`); un nuovo match sostituisce il precedente. Allenamento torna al percorso indipendente. Difficoltà fissa per il match. Il salvataggio non ripristina un calcio in corso.
+## Full Match 3v3 (5.9.6, CI da verificare)
+Menu > Nuovo 3v3: Grise, Isagi e Bachira contro Rin, Barou e Nagi, con Blue Lock Man ausiliario del motore. Sei situazioni alternate attacco/difesa; intercetti e contrasti consentono contropiede nella stessa scena, intercetti rivali e pressing fallito possono portare a un tiro rivale da difendere. Gol reali, blocchi e tiri fuori senza punti automatici. Conferma registra il turno, Riprova annulla l'esito provvisorio, Continua match ripristina il checkpoint. I vecchi checkpoint 5.9.4 sono leggibili; Nuovo 3v3 li sostituisce. Partita a situazioni, non 90 minuti continui: reset delle posizioni tra turni, portiere non controllabile, marcatura collettiva e bilanciamento ancora aperti. Nessuna modifica artistica.
+
+## Match Engine storico (5.9.4, CI completata)
+La modalità storica (checkpoint 5.9.4): sei azioni offensive (finalizzazione, piazzato, effetto, triangolazione, uno contro uno e Chemical Reaction). Un obiettivo completato vale un gol Grise; errore, uscita o gol senza obiettivo vale un punto rivale simulato. Non è ancora una partita 3v3 con difesa giocabile. Conferma registra il risultato e avanza; Riprova/Rewind o Reset annullano il risultato provvisorio. Replay non altera il punteggio. Il match termina con vittoria, pareggio o sconfitta e statistiche di passaggi e calci. Menu > Continua match ripristina il checkpoint dell'ultimo turno confermato (`user://match_v594.json`); un nuovo match sostituisce il precedente. Allenamento torna al percorso indipendente. Difficoltà fissa per il match. Il salvataggio non ripristina un calcio in corso.
 
 ## Controlli attuali
 - Disegnare dal pallone: un unico gesto, senza selettori passaggio/pallonetto/tiro né slider di forza. Distanza, destinazione e curva determinano il calcio; il motore approssima il tratto con una traiettoria fisicamente possibile. Un gesto rapido alla ricezione permette il calcio di prima.
@@ -64,4 +66,4 @@ godot --headless --path . --script tests/test_scenario_playability.gd
 Le suite complete e gli export sono definiti in .github/workflows/godot-ci.yml.
 
 ## Prossimi passi
-Validazione V5.9.5 difesa, V5.9.6 3v3, V5.9.7 4v4, V5.9.8 bilanciamento, V5.9.9 menu, V5.10 asset finali, V5.11 animazioni, V6.0 vertical slice, V6.1–7.0 campagna. Vedere [ROADMAP.md](ROADMAP.md) per criteri e backlog, [CHANGELOG.md](CHANGELOG.md) per cronologia. Lavorare su branch versionati, non sovrascrivere main.
+Validazione V5.9.6 3v3, V5.9.7 4v4, V5.9.8 bilanciamento, V5.9.9 menu, V5.10 asset finali, V5.11 animazioni, V6.0 vertical slice, V6.1–7.0 campagna. Vedere [ROADMAP.md](ROADMAP.md) per criteri e backlog, [CHANGELOG.md](CHANGELOG.md) per cronologia. Lavorare su branch versionati, non sovrascrivere main.
