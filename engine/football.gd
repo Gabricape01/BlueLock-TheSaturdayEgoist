@@ -50,7 +50,52 @@ var first_touch_point := Vector3.ZERO
 var first_touch_available := false
 var first_time_kick := false
 
+# Optional training Flow: one full gauge at kickoff, +25 per completed pass.
+# Enemy Flow charges through completed passes only on the two highest levels.
+const FLOW_NAMES := ["Ego Shot","Meta Vision / Direct Shot","Monster Run","Destroyer Flow","Predator Press","Perfect Trap",""]
+var flow_enabled := false
+var flow_charge := 100
+var flow_armed := false
+var flow_actor := -1
+var rival_charge := 0
+var rival_flow := -1
+var rival_uses := 0
+
+func arm_flow() -> bool:
+	if not flow_enabled or phase!="decision" or owner<0 or owner>=3 or flow_charge<100: return false
+	flow_armed=not flow_armed
+	return true
+
+func flow_for(i: int) -> bool:
+	return flow_enabled and i>=0 and (i==flow_actor or i==rival_flow or (flow_armed and i==owner))
+
+func shot_bonus(direct: bool, is_shot: bool) -> float:
+	if not is_shot or not flow_for(owner): return 1.0
+	if owner==0: return 1.18
+	if owner==1 and direct: return 1.15
+	return 1.0
+
+# Meta Vision ranks actual passing lanes using distance to the closest defender.
+# This is a geometric hint, not a guarantee of success or an automated pass.
+func lane_clearance(receiver: int) -> float:
+	if owner<0 or receiver<0 or receiver>=3 or receiver==owner: return 0.0
+	var a := Vector2(ball.x,ball.z)
+	var p: Vector3 = players[receiver].pos
+	var b := Vector2(p.x,p.z)
+	var gap := 99.0
+	for i in range(3,6):
+		var q: Vector3 = players[i].pos
+		gap=minf(gap,Vector2(q.x,q.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(q.x,q.z),a,b)))
+	return gap
+
+
 func reset(positions: Array, holder: int, level: int) -> void:
+	flow_charge=100
+	flow_armed=false
+	flow_actor=-1
+	rival_charge=0
+	rival_flow=-1
+	rival_uses=0
 	players.clear()
 	for i in range(7):
 		var p: Array = PROFILES[i]
@@ -97,12 +142,18 @@ func attach_ball() -> void:
 		ball = p.pos + p.face * 0.42 + Vector3.UP * RADIUS
 
 func snapshot() -> Dictionary:
-	return {"players":players.duplicate(true),"ball":ball,"owner":owner,"passes":passes,"interceptions":interceptions,"last_receiver":last_receiver,"first_touch_point":first_touch_point,"first_touch_available":first_touch_available}
+	return {"players":players.duplicate(true),"ball":ball,"owner":owner,"passes":passes,"interceptions":interceptions,"last_receiver":last_receiver,"first_touch_point":first_touch_point,"first_touch_available":first_touch_available,"flow_charge":flow_charge,"flow_armed":flow_armed,"rival_charge":rival_charge,"rival_uses":rival_uses}
 
 func rewind() -> bool:
 	if history.is_empty():
 		return false
 	var state: Dictionary = history.pop_back()
+	flow_charge=int(state.get("flow_charge",100))
+	flow_armed=bool(state.get("flow_armed",false))
+	flow_actor=-1
+	rival_charge=int(state.get("rival_charge",0))
+	rival_uses=int(state.get("rival_uses",0))
+	rival_flow=-1
 	players.assign(state.players)
 	ball = state.ball
 	owner = state.owner
@@ -157,6 +208,14 @@ func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 
 	if flat.length() < 0.7 or (kind=="auto" and not gesture_allowed(destination)):
 		return false
 	history.append(snapshot())
+	flow_actor=owner if flow_enabled and flow_armed and flow_charge>=100 else -1
+	if flow_actor>=0: flow_charge=0
+	flow_armed=false
+	rival_flow=-1
+	if flow_enabled and difficulty>=2 and rival_charge>=100:
+		rival_flow=3+rival_uses%3
+		rival_uses+=1
+		rival_charge=0
 	target = destination
 	kick_type = ("shot" if automatic_goal(destination) else "pass") if kind=="auto" else kind
 	kicker = owner
@@ -208,7 +267,7 @@ func launch_plan(destination: Vector3, kind: String, bend: float, power: float, 
 		var strength := smoothstep(7.0,28.0,distance)
 		speed=lerpf(speed,clampf(distance*0.85+10.0,12.0,32.0),strength)
 		if auto_goal: speed=maxf(speed,clampf(distance*1.1+10.0,12.0,32.0))
-	speed *= clampf(power,0.7,1.3)
+	speed *= clampf(power,0.7,1.3)*shot_bonus(direct,kind=="shot" or auto_goal)
 	var time := distance / speed
 	var up := 0.0
 	if kind == "lob": up = 0.5 * 9.81 * time + 0.12
@@ -363,10 +422,10 @@ func predict() -> Array[Dictionary]:
 	return samples
 
 func reaction(i: int) -> float:
-	return maxf(0.035, players[i].react + (LEVELS[difficulty][1] if i >= 3 else 0.0))
+	return maxf(0.035, (players[i].react + (LEVELS[difficulty][1] if i >= 3 else 0.0))*(0.50 if i==3 and flow_for(i) else 1.0))
 
 func speed_limit(i: int) -> float:
-	return players[i].speed * (LEVELS[difficulty][0] if i >= 3 else 1.0)
+	return players[i].speed * (LEVELS[difficulty][0] if i >= 3 else 1.0)*(1.25 if i in [2,4] and flow_for(i) else 1.0)
 
 func reach_distance(i: int, time: float, direction: Vector3) -> float:
 	var p := players[i]
@@ -382,7 +441,7 @@ func intercept_point(i: int, samples: Array[Dictionary]) -> Vector3:
 	var best_gap := INF
 	for sample in samples:
 		var point: Vector3 = sample.pos
-		if point.y > (2.45 if i == 6 else 1.35): continue
+		if point.y > (2.45 if i == 6 else (1.72 if i==5 and flow_for(i) else 1.35)): continue
 		if i == 6 and point.z > -17.3: continue
 		var flat := Vector3(point.x,0,point.z)
 		var delta: Vector3 = flat-p.pos
@@ -404,7 +463,7 @@ func choose_chaser(first: int, last: int, samples: Array[Dictionary], incumbent:
 		var score: float = 100.0 + p.pos.distance_to(Vector3(ball.x,0,ball.z))
 		for sample in samples:
 			var point: Vector3 = sample.pos
-			if point.y > 1.35: continue
+			if point.y > (1.72 if i==5 and flow_for(i) else 1.35): continue
 			var delta: Vector3 = Vector3(point.x,0,point.z)-p.pos
 			var gap := delta.length()-reach_distance(i,sample.time,delta.normalized())
 			var cost: float = sample.time + maxf(0.0,gap)/speed_limit(i)*2.0
@@ -521,6 +580,7 @@ func control_limit(i: int, height: float) -> float:
 	if i<3: return 42.0+6.0*float(p.control)
 	var limit: float = 10.0+9.0*float(p.control)
 	if i==5 and height>0.45: limit+=2.0
+	if i==5 and flow_for(i): limit+=10.0
 	return limit
 
 func keeper_response(relative_speed: float, height: float, distance: float) -> String:
@@ -537,6 +597,8 @@ func parry_velocity(incoming: Vector3, impact: Vector3, keeper_pos: Vector3) -> 
 
 func finish(result: String, text: String) -> void:
 	phase = result
+	flow_actor=-1
+	rival_flow=-1
 	reason = text
 	velocity = Vector3.ZERO
 	for p in players: p.vel = Vector3.ZERO
@@ -623,7 +685,7 @@ func tick(dt: float = STEP) -> void:
 		if (i == kicker and (elapsed < 0.48 or (not ball_deflected and velocity.length() > 0.8))) or elapsed < float(contact_cooldown.get(i,0.0)): continue
 		var p := players[i]
 		var radius := 0.65 if i == 6 else 0.48
-		var max_height := 2.42 if i == 6 else 1.28
+		var max_height := 2.42 if i == 6 else (1.65 if i==5 and flow_for(i) else 1.28)
 		var t := contact_fraction(old,ball,positions[i],p.pos,radius,max_height)
 		if t<0.0 or t>crossing: continue
 		var point := old.lerp(ball,t)
@@ -674,7 +736,11 @@ func tick(dt: float = STEP) -> void:
 		if i < 3:
 			first_touch_point=old.lerp(ball,hit.t)
 			first_touch_available=true
-			if i != kicker: passes += 1
+			if i != kicker:
+				passes += 1
+				if flow_enabled:
+					flow_charge=mini(100,flow_charge+25)
+					if difficulty>=2: rival_charge=mini(100,rival_charge+50)
 			finish("decision",str(players[i].name)+" controlla il pallone.")
 			attach_ball()
 		else:
