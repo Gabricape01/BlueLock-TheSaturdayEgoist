@@ -291,7 +291,11 @@ func play_clip(i: int, name: String, loop: bool, speed: float=1.0) -> void:
 	clips[i]=name
 
 func reset_scenario() -> void:
-	if match_mode: match_model.discard()
+	if match_mode:
+		match_model.discard()
+		if match_model.integrated:
+			defense_mode=match_model.defensive_turn()
+			defense_index=match_model.defensive_index()
 	if tape.playing: stop_replay()
 	sound.clear()
 	audio_events.clear()
@@ -436,6 +440,9 @@ func update_scene(dt: float) -> void:
 		mesh.surface_end()
 
 func check_objective() -> void:
+	if match_mode and match_model.integrated:
+		check_full_match()
+		return
 	if defense_mode:
 		if not completed and (sim.phase=="defended" or (defense.recovered and sim.phase=="goal")):
 			completed=true
@@ -461,6 +468,29 @@ func check_objective() -> void:
 			record[str(scenario)+":"+str(level)]=true
 			save_record()
 		update_hud()
+
+# Six playable situations. A possession change stays in the same scene.
+func check_full_match() -> void:
+	if match_model.finished() or not match_model.pending.is_empty(): return
+	if sim.phase not in ["goal","lost","out","defended"]: return
+	if sim.phase=="lost" and sim.owner>=3 and sim.owner<=5:
+		if not defense_mode or (defense.action!="shot" and not defense.recovered):
+			if defense.prepare_followup_shot(sim):
+				defense_mode=true
+				defense_index=2
+				cancel_gesture()
+				camera.frame_decision(sim.players[0].pos)
+				update_hud()
+				return
+	var home: int=1 if sim.phase=="goal" else 0
+	var away: int=1 if defense_mode and defense.goal_conceded else 0
+	var explanation: String=sim.reason
+	if home==1: explanation="Gol Team Grise."
+	elif away==1: explanation="Gol Team Rin."
+	elif sim.phase=="defended": explanation="Tiro bloccato: nessun gol."
+	match_model.stage_score(home,away,sim.passes,sim.history.size(),explanation)
+	completed=true
+	update_hud()
 
 func load_record() -> void:
 	var file := FileAccess.open("user://training_51.json",FileAccess.READ)
@@ -644,7 +674,7 @@ func build_pause_menu(root: Control) -> void:
 	options.add_child(defense_select)
 	var match_row := HBoxContainer.new()
 	col.add_child(match_row)
-	match_row.add_child(button("Nuovo match",new_match))
+	match_row.add_child(button("Nuovo 3v3",new_match))
 	match_resume=button("Continua match",resume_match)
 	match_row.add_child(match_resume)
 	match_row.add_child(button("Allenamento",exit_match))
@@ -730,6 +760,11 @@ func center_camera() -> void:
 	camera.reset_view(point+Vector3.FORWARD*CameraRig.HERO_LOOK_AHEAD)
 	update_hud()
 func rewind() -> void:
+	if match_mode and match_model.integrated:
+		if match_model.finished(): return
+		if defense_mode or sim.history.is_empty():
+			reset_scenario()
+			return
 	if defense_mode and (not defense.recovered or sim.history.is_empty()):
 		reset_scenario()
 		return
@@ -757,7 +792,7 @@ func rewind() -> void:
 		update_flow_visuals(0.0)
 		update_hud()
 func next_scenario() -> void:
-	if defense_mode:
+	if defense_mode and not match_mode:
 		if not completed or paused or tape.playing: return
 		defense_index=(defense_index+1)%Defense.DATA.size()
 		reset_scenario()
@@ -814,8 +849,8 @@ func update_hud() -> void:
 	if match_resume!=null: match_resume.disabled=not FileAccess.file_exists(match_model.save_path)
 	difficulty_select.disabled=match_mode
 	if match_mode: update_match_hud()
-	if defense_mode: update_defense_hud()
-	else: info.text="TRACCIA DAL PALLONE  ·  DISTANZA = POTENZA"
+	if defense_mode and not match_mode: update_defense_hud()
+	elif not defense_mode: info.text="TRACCIA DAL PALLONE  ·  DISTANZA = POTENZA"
 
 func update_offscreen() -> void:
 	if hint_labels.is_empty(): return
@@ -1383,9 +1418,9 @@ func close_audio_menu() -> void:
 func persist_match() -> void:
 	match_save_warning="" if match_model.save_progress() else " · Salvataggio non riuscito"
 
-func new_match() -> void:
+func new_match(full: bool=true) -> void:
 	defense_mode=false
-	match_model.start(level)
+	match_model.start(level,full)
 	match_mode=true
 	persist_match()
 	load_match_turn()
@@ -1419,19 +1454,32 @@ func load_match_turn() -> void:
 
 func update_match_hud() -> void:
 	var score := match_model.score()
-	var turn := mini(match_model.results.size()+1,MatchEngine.TURNS.size())
-	heading.text="GRISE %d – %d RIVALI  |  %d/%d"%[score.x,score.y,turn,MatchEngine.TURNS.size()]
+	var turn := mini(match_model.results.size()+1,match_model.turn_count())
+	heading.text="GRISE %d – %d RIVALI  |  %d/%d"%[score.x,score.y,turn,match_model.turn_count()]
 	objective.text=str(scenario_data()[0])+" · "+str(scenario_data()[1])+" | Passaggi %d/%d"%[sim.passes,scenario_data()[3]]
 	var pending := not match_model.pending.is_empty()
 	next_button.disabled=not pending or match_model.finished() or paused
 	next_button.text="Conferma →"
-	rewind_button.disabled=sim.history.is_empty() or match_model.finished()
+	rewind_button.disabled=match_model.finished() or (sim.history.is_empty() and not match_model.integrated)
+	if match_model.integrated:
+		if defense_mode and not defense.recovered:
+			objective.text="DIFESA · "+("Chiudi il tiro avversario" if defense.action=="shot" else str(Defense.DATA[defense_index][1]))
+			info.text="TRACCIA DA GRISE  ·  ANTICIPA L'AVVERSARIO"
+		elif defense_mode:
+			objective.text="CONTROPIEDE · recupero riuscito, cerca il gol"
+			info.text="TRACCIA DAL PALLONE  ·  CONTROPIEDE"
+		else: objective.text="ATTACCO · "+str(scenario_data()[0])
 	if match_model.finished():
 		status.text=match_model.verdict()+match_save_warning
 	elif pending:
-		status.text=("Gol Grise" if match_model.pending.won else "Punto simulato rivali")+" · conferma o riprova"+match_save_warning
+		status.text=(full_result_label() if match_model.integrated else ("Gol Grise" if match_model.pending.won else "Punto simulato rivali"))+" · conferma o riprova"+match_save_warning
 	elif not match_save_warning.is_empty():
 		status.text+=match_save_warning
+
+func full_result_label() -> String:
+	if int(match_model.pending.get("home",0))==1: return "GOL TEAM GRISE"
+	if int(match_model.pending.get("away",0))==1: return "GOL TEAM RIN"
+	return "AZIONE SENZA GOL"
 
 func update_match_outcome() -> void:
 	var match_finished := match_model.finished()
@@ -1441,7 +1489,7 @@ func update_match_outcome() -> void:
 	if outcome_tween!=null: outcome_tween.kill()
 	outcome_panel.modulate.a=1.0
 	match_retry.visible=not match_finished
-	match_retry.disabled=sim.history.is_empty()
+	match_retry.disabled=sim.history.is_empty() and not match_model.integrated
 	outcome_replay.disabled=tape.recording or tape.frames.size()<2
 	outcome_next.visible=pending and not match_finished
 	outcome_next.text="Conferma turno →"
@@ -1450,11 +1498,11 @@ func update_match_outcome() -> void:
 		var totals := match_model.stats()
 		outcome_title.text="%s  %d – %d"%[match_model.verdict(),score.x,score.y]
 		outcome_title.modulate=Color("72f5ba") if score.x>score.y else EgoTheme.CYAN
-		outcome_detail.text="Passaggi: %d · Calci: %d · %d/%d turni. Menu per un nuovo match."%[totals.passes,totals.kicks,totals.turns,MatchEngine.TURNS.size()]+match_save_warning
+		outcome_detail.text="Passaggi: %d · Calci: %d · %d/%d turni. Menu per un nuovo match."%[totals.passes,totals.kicks,totals.turns,match_model.turn_count()]+match_save_warning
 	elif pending:
-		outcome_title.text="GOL GRISE" if match_model.pending.won else "PUNTO RIVALI (SIMULATO)"
+		outcome_title.text=full_result_label() if match_model.integrated else ("GOL GRISE" if match_model.pending.won else "PUNTO RIVALI (SIMULATO)")
 		outcome_title.modulate=Color("72f5ba") if match_model.pending.won else Color("ff9f91")
-		outcome_detail.text=str(match_model.pending.reason)+" Conferma per registrare il punto oppure riprova."
+		outcome_detail.text=str(match_model.pending.reason)+" Conferma il turno oppure riprova."
 
 func start_defense(which: int=0) -> void:
 	match_mode=false
