@@ -100,6 +100,11 @@ jobs:
           timeout 60s godot --headless --path . --script tests/test_audio.gd 2>&1 | tee ci-logs/audio.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/audio.log; then exit 1; fi
           test "$(grep -c '^PASS ' ci-logs/audio.log)" -eq 16
+      - name: Match engine and checkpoint regression tests
+        run: |
+          timeout 60s godot --headless --path . --script tests/test_match_engine.gd 2>&1 | tee ci-logs/match.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/match.log; then exit 1; fi
+          test "$(grep -c '^PASS ' ci-logs/match.log)" -eq 19
       - name: Football regression tests
         run: |
           godot --headless --path . --script tests/test_football.gd 2>&1 | tee ci-logs/football.log
