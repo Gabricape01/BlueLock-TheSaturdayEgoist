@@ -1,7 +1,7 @@
 # BLUE LOCK — The Saturday Egoist
 
 ## V5.7 — Arena base
-Arena indoor a moduli, erba procedurale, porte con rete a maglie, pannelli e copertura adattiva alla camera. Il motore e i personaggi provvisori V5.6.1 restano invariati. Usare l'artefatto CI `BlueLock-V5.9-Editor-Godot-Project` per il progetto con GLB rigenerati. Le immagini `V5.9-Actual-Gameplay-Screenshots` sono catture reali della scena Training.
+Arena indoor a moduli, erba procedurale, porte con rete a maglie, pannelli e copertura adattiva alla camera. Il motore e i personaggi provvisori V5.6.1 restano invariati. Usare l'artefatto CI `BlueLock-V5.9.1-Flow-Godot-Project` per il progetto con GLB rigenerati. Le immagini `V5.9.1-Actual-Gameplay-Screenshots` sono catture reali della scena Training.
 ## V5.6.1 — Character art
 
 I modelli pesati V5.6.1 vengono generati prima dell'importazione. Per provarli senza Python, scaricare l'artefatto CI `BlueLock-V5.6.1-Facial-Godot-Project` ed estrarre anche lo ZIP interno, poi importare `project.godot`. Lo ZIP del branch contiene ancora i GLB V5.1 di partenza: per ottenere quelli V5.6.1 eseguire dalla cartella del progetto:
@@ -66,3 +66,7 @@ Replay dell'ultimo calcio a 60 campioni/s, massimo 12 s. Dopo un gol parte autom
 
 ## V5.9 — Scenario Lab
 Dal campo premi Editor. Trascina i sette giocatori, scegli possessore, destinatario, numero minimo di passaggi, gol e difficoltà. Carica un modello di partenza o un'azione salvata; Salva aggiorna la voce corrente, Salva copia ne crea una nuova. I dati sono locali (`user://custom_scenarios_v1.json`, massimo 100 azioni). Prova azione avvia il motore reale. Selezionare un livello originale dal menu ripristina gli scenari standard. Le azioni custom non modificano i record standard. La validazione controlla struttura, limiti e sovrapposizioni, non garantisce che una nuova azione sia vincibile. Il numero di giocatori è ancora fisso e le impostazioni IA usano i quattro livelli esistenti.
+
+
+## V5.9.1 — Flow
+In allenamento il Flow parte pieno. Premi FLOW (o F) quando hai il possesso, poi disegna normalmente: il prossimo calcio valido consuma la barra. Ogni passaggio completato restituisce 25%. Grise: +18% velocità iniziale tiro; Isagi: indicazioni geometriche di passaggio e +15% velocità iniziale tiro di prima; Bachira: +25% velocità di corsa e maggiore effetto disponibile nei passaggi curvi. Ai due livelli più difficili, dopo due passaggi riusciti l'avversario attiva a rotazione Rin, Barou o Nagi al prossimo calcio. Rewind ripristina le cariche. I bonus di tiro sono calcolati prima del volo, non garantiscono un gol. Monster Run è un adattamento al gameplay gestuale senza dribbling libero. Le aure sono effetti procedurali provvisori, registrati anche nel replay.
