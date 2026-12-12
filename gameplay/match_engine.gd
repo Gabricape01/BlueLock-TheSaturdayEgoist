@@ -3,26 +3,49 @@ extends RefCounted
 # Six offensive situations: a failed objective awards a simulated rival point.
 # Only confirmed turns are saved; rewind discards the provisional result.
 const TURNS := [2,3,4,6,8,9]
+const FULL_TURNS := [2,-1,6,-2,9,-3]
 const VERSION := 1
+var integrated := false
 var difficulty := 1
 var results: Array[Dictionary] = []
 var pending: Dictionary = {}
 var save_path := "user://match_v594.json"
 
-func start(level: int) -> void:
+func start(level: int, full: bool=false) -> void:
+	integrated=full
 	difficulty=clampi(level,0,3)
 	results.clear()
 	pending.clear()
 
+func turn_count() -> int:
+	return FULL_TURNS.size() if integrated else TURNS.size()
+
+func turn_id() -> int:
+	var schedule: Array=FULL_TURNS if integrated else TURNS
+	return int(schedule[mini(results.size(),schedule.size()-1)])
+
+func defensive_turn() -> bool:
+	return integrated and turn_id()<0
+
+func defensive_index() -> int:
+	return -turn_id()-1 if defensive_turn() else 0
+
 func finished() -> bool:
-	return results.size()>=TURNS.size()
+	return results.size()>=turn_count()
 
 func scenario_index() -> int:
-	return TURNS[mini(results.size(),TURNS.size()-1)]
+	return maxi(0,turn_id())
 
 func stage(success: bool, passes: int, kicks: int, reason: String) -> bool:
-	if finished() or not pending.is_empty(): return false
+	if integrated or finished() or not pending.is_empty(): return false
 	pending={"won":success,"passes":maxi(passes,0),"kicks":maxi(kicks,0),"reason":reason}
+	return true
+
+# An unsuccessful attack or successful defense is scoreless unless the ball crosses a goal line.
+func stage_score(home: int, away: int, passes: int, kicks: int, reason: String) -> bool:
+	if not integrated or finished() or not pending.is_empty(): return false
+	if home<0 or away<0 or home+away>1: return false
+	pending={"won":home==1,"home":home,"away":away,"passes":maxi(passes,0),"kicks":maxi(kicks,0),"reason":reason}
 	return true
 
 func discard() -> void:
@@ -37,7 +60,10 @@ func confirm() -> bool:
 func score() -> Vector2i:
 	var s := Vector2i.ZERO
 	for item in results:
-		if item.won: s.x+=1
+		if integrated:
+			s.x+=int(item.home)
+			s.y+=int(item.away)
+		elif item.won: s.x+=1
 		else: s.y+=1
 	return s
 
@@ -58,7 +84,9 @@ func verdict() -> String:
 	return "PAREGGIO"
 
 func serialize() -> Dictionary:
-	return {"version":VERSION,"difficulty":difficulty,"results":results.duplicate(true)}
+	var data := {"version":VERSION,"difficulty":difficulty,"results":results.duplicate(true)}
+	if integrated: data["integrated"]=true
+	return data
 
 func restore(data: Variant) -> bool:
 	if not data is Dictionary: return false
@@ -66,14 +94,23 @@ func restore(data: Variant) -> bool:
 	var d: Variant=data.get("difficulty")
 	var rows: Variant=data.get("results")
 	if not valid_int(d,0,3) or not rows is Array: return false
-	if rows.size()>TURNS.size(): return false
+	var full: Variant=data.get("integrated",false)
+	if not full is bool: return false
+	if rows.size()>(FULL_TURNS.size() if full else TURNS.size()): return false
 	var checked: Array[Dictionary]=[]
 	for row in rows:
 		if not row is Dictionary: return false
 		if not row.get("won") is bool: return false
 		if not valid_int(row.get("passes"),0,100000) or not valid_int(row.get("kicks"),0,100000): return false
 		if not row.get("reason") is String: return false
-		checked.append({"won":row.won,"passes":int(row.passes),"kicks":int(row.kicks),"reason":row.reason})
+		var clean := {"won":row.won,"passes":int(row.passes),"kicks":int(row.kicks),"reason":row.reason}
+		if full:
+			if not valid_int(row.get("home"),0,1) or not valid_int(row.get("away"),0,1): return false
+			if int(row.home)+int(row.away)>1 or row.won!=(int(row.home)==1): return false
+			clean["home"]=int(row.home)
+			clean["away"]=int(row.away)
+		checked.append(clean)
+	integrated=full
 	difficulty=int(d)
 	results=checked
 	pending.clear()
