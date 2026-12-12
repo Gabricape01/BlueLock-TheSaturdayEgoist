@@ -3,6 +3,12 @@ const Football = preload("res://engine/football.gd")
 const Arena = preload("res://engine/arena.gd")
 const CameraRig = preload("res://engine/camera_rig.gd")
 const Scenarios = preload("res://gameplay/scenarios.gd")
+const MatchEngine = preload("res://gameplay/match_engine.gd")
+var match_model := MatchEngine.new()
+var match_mode := false
+var match_save_warning := ""
+var match_retry: Button
+var match_resume: Button
 const AimOverlay = preload("res://interface/aim_overlay.gd")
 const MODELS := [preload("res://assets/Grise.glb"),preload("res://assets/Isagi.glb"),preload("res://assets/Bachira.glb"),preload("res://assets/Rin.glb"),preload("res://assets/Barou.glb"),preload("res://assets/Nagi.glb"),preload("res://assets/BLMan.glb")]
 const TOON = preload("res://engine/toon.gdshader")
@@ -278,6 +284,7 @@ func play_clip(i: int, name: String, loop: bool, speed: float=1.0) -> void:
 	clips[i]=name
 
 func reset_scenario() -> void:
+	if match_mode: match_model.discard()
 	if tape.playing: stop_replay()
 	sound.clear()
 	audio_events.clear()
@@ -416,6 +423,16 @@ func update_scene(dt: float) -> void:
 		mesh.surface_end()
 
 func check_objective() -> void:
+	if match_mode:
+		if match_model.finished() or not match_model.pending.is_empty(): return
+		if sim.phase not in ["goal","lost","out"]: return
+		var action: Array=scenario_data()
+		var won: bool=sim.phase=="goal" and sim.passes>=action[3] and (action[5]<0 or sim.last_receiver==action[5])
+		var explanation: String="Gol e obiettivo completato." if won else ("Gol senza i passaggi richiesti." if sim.phase=="goal" else sim.reason)
+		match_model.stage(won,sim.passes,sim.history.size(),explanation)
+		completed=won
+		update_hud()
+		return
 	if completed: return
 	var d: Array = scenario_data()
 	var enough: bool = sim.passes>=d[3]
@@ -584,7 +601,10 @@ func build_pause_menu(root: Control) -> void:
 	difficulty_select=OptionButton.new()
 	for name in ["Assistita","Standard","Egoista","World Class"]: difficulty_select.add_item(name)
 	difficulty_select.select(level)
-	difficulty_select.item_selected.connect(func(i): level=i; reset_scenario())
+	difficulty_select.item_selected.connect(func(i):
+		if match_mode: return
+		level=i
+		reset_scenario())
 	col.add_child(difficulty_select)
 	var row := HBoxContainer.new()
 	col.add_child(row)
@@ -595,6 +615,12 @@ func build_pause_menu(root: Control) -> void:
 	editor_button=button("Scenario Lab",open_editor)
 	col.add_child(editor_button)
 	col.add_child(button("Audio e volumi",open_audio_menu))
+	var match_row := HBoxContainer.new()
+	col.add_child(match_row)
+	match_row.add_child(button("Nuovo match",new_match))
+	match_resume=button("Continua match",resume_match)
+	match_row.add_child(match_resume)
+	match_row.add_child(button("Allenamento",exit_match))
 	var resume := button("RIPRENDI  →",toggle_pause)
 	EgoTheme.accent(resume)
 	col.add_child(resume)
@@ -614,7 +640,8 @@ func build_outcome(root: Control) -> void:
 	outcome_detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var row := HBoxContainer.new()
 	col.add_child(row)
-	row.add_child(button("Riprova",rewind))
+	match_retry=button("Riprova",rewind)
+	row.add_child(match_retry)
 	outcome_replay=button("Replay",start_replay)
 	row.add_child(outcome_replay)
 	outcome_next=button("Continua →",next_scenario)
@@ -624,6 +651,12 @@ func build_outcome(root: Control) -> void:
 
 func update_outcome() -> void:
 	if outcome_panel==null: return
+	if match_mode:
+		update_match_outcome()
+		return
+	match_retry.visible=true
+	match_retry.disabled=false
+	outcome_next.text="Continua →"
 	var key: String = "success" if completed else (sim.phase if sim.phase in ["goal","lost","out"] else "")
 	var show: bool = not key.is_empty() and not paused
 	outcome_panel.visible=show
@@ -666,8 +699,10 @@ func center_camera() -> void:
 	camera.reset_view(point+Vector3.FORWARD*CameraRig.HERO_LOOK_AHEAD)
 	update_hud()
 func rewind() -> void:
+	if match_mode and match_model.finished(): return
 	if tape.playing: stop_replay()
 	if sim.rewind():
+		if match_mode: match_model.discard()
 		sound.clear()
 		sound.cue("rewind",sim.ball,false)
 		audio_events.clear()
@@ -688,6 +723,14 @@ func rewind() -> void:
 		update_flow_visuals(0.0)
 		update_hud()
 func next_scenario() -> void:
+	if match_mode:
+		if tape.playing or paused or not match_model.confirm(): return
+		persist_match()
+		if match_model.finished():
+			update_hud()
+		else:
+			load_match_turn()
+		return
 	if not custom_action.is_empty():
 		open_editor()
 		return
@@ -728,6 +771,9 @@ func update_hud() -> void:
 	view_button.text=CameraRig.MODES[camera.mode]
 	if replay_button!=null: replay_button.disabled=tape.recording or tape.frames.size()<2 or sim.phase in ["flight","windup"]
 	update_flow_hud()
+	if match_resume!=null: match_resume.disabled=not FileAccess.file_exists(match_model.save_path)
+	difficulty_select.disabled=match_mode
+	if match_mode: update_match_hud()
 
 func update_offscreen() -> void:
 	if hint_labels.is_empty(): return
@@ -1132,6 +1178,8 @@ func stop_replay(stop_sounds: bool=true) -> void:
 
 func select_builtin(index: int) -> void:
 	if index>=Scenarios.DATA.size(): return
+	match_mode=false
+	match_model.discard()
 	custom_action.clear()
 	if scenario_select.item_count>Scenarios.DATA.size(): scenario_select.remove_item(Scenarios.DATA.size())
 	scenario=index
@@ -1170,6 +1218,8 @@ func close_editor() -> void:
 func play_custom(data: Dictionary) -> void:
 	if not Library.valid(data): return
 	close_editor()
+	match_mode=false
+	match_model.discard()
 	custom_action=data.duplicate(true)
 	level=int(data.level)
 	difficulty_select.select(level)
@@ -1274,3 +1324,75 @@ func open_audio_menu() -> void:
 func close_audio_menu() -> void:
 	sound.save_settings()
 	audio_menu.visible=false
+
+# V5.9.4: orchestration deliberately reuses the proven offensive scenarios.
+func persist_match() -> void:
+	match_save_warning="" if match_model.save_progress() else " · Salvataggio non riuscito"
+
+func new_match() -> void:
+	match_model.start(level)
+	match_mode=true
+	persist_match()
+	load_match_turn()
+
+func resume_match() -> void:
+	if not match_model.load_progress():
+		match_save_warning="Checkpoint non valido o non disponibile"
+		status.text=match_save_warning
+		return
+	match_mode=true
+	match_save_warning=""
+	load_match_turn()
+
+func exit_match() -> void:
+	match_mode=false
+	match_model.discard()
+	select_builtin(0)
+
+func load_match_turn() -> void:
+	custom_action.clear()
+	if scenario_select.item_count>Scenarios.DATA.size(): scenario_select.remove_item(Scenarios.DATA.size())
+	level=match_model.difficulty
+	difficulty_select.select(level)
+	scenario=match_model.scenario_index()
+	scenario_select.select(scenario)
+	reset_scenario()
+
+func update_match_hud() -> void:
+	var score := match_model.score()
+	var turn := mini(match_model.results.size()+1,MatchEngine.TURNS.size())
+	heading.text="GRISE %d – %d RIVALI  |  %d/%d"%[score.x,score.y,turn,MatchEngine.TURNS.size()]
+	objective.text=str(scenario_data()[0])+" · "+str(scenario_data()[1])+" | Passaggi %d/%d"%[sim.passes,scenario_data()[3]]
+	var pending := not match_model.pending.is_empty()
+	next_button.disabled=not pending or match_model.finished() or paused
+	next_button.text="Conferma →"
+	rewind_button.disabled=sim.history.is_empty() or match_model.finished()
+	if match_model.finished():
+		status.text=match_model.verdict()+match_save_warning
+	elif pending:
+		status.text=("Gol Grise" if match_model.pending.won else "Punto simulato rivali")+" · conferma o riprova"+match_save_warning
+	elif not match_save_warning.is_empty():
+		status.text+=match_save_warning
+
+func update_match_outcome() -> void:
+	var final := match_model.finished()
+	var pending := not match_model.pending.is_empty()
+	outcome_panel.visible=(final or pending) and not paused
+	outcome_key=""
+	if outcome_tween!=null: outcome_tween.kill()
+	outcome_panel.modulate.a=1.0
+	match_retry.visible=not final
+	match_retry.disabled=sim.history.is_empty()
+	outcome_replay.disabled=tape.recording or tape.frames.size()<2
+	outcome_next.visible=pending and not final
+	outcome_next.text="Conferma turno →"
+	if final:
+		var score := match_model.score()
+		var totals := match_model.stats()
+		outcome_title.text="%s  %d – %d"%[match_model.verdict(),score.x,score.y]
+		outcome_title.modulate=Color("72f5ba") if score.x>score.y else EgoTheme.CYAN
+		outcome_detail.text="Passaggi: %d · Calci: %d · %d/%d turni. Menu per un nuovo match."%[totals.passes,totals.kicks,totals.turns,MatchEngine.TURNS.size()]+match_save_warning
+	elif pending:
+		outcome_title.text="GOL GRISE" if match_model.pending.won else "PUNTO RIVALI (SIMULATO)"
+		outcome_title.modulate=Color("72f5ba") if match_model.pending.won else Color("ff9f91")
+		outcome_detail.text=str(match_model.pending.reason)+" Conferma per registrare il punto oppure riprova."
