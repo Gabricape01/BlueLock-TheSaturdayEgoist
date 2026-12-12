@@ -1,6 +1,7 @@
 extends RefCounted
 # Isolated defensive phase; existing offensive engine stays untouched.
 const Football = preload("res://engine/football.gd")
+const TeamAI = preload("res://engine/team_ai.gd")
 const DATA := [
 	["Intercettazione","Anticipa il filtrante di Rin.",[[3,1],[-9,-3],[10,-5],[-5,-4],[-11,4],[5,9],[0,-21]],3],
 	["Contrasto e pressing","Chiudi la corsa di Barou.",[[2,5],[-9,2],[9,-4],[-10,-4],[0,0],[11,8],[0,-21]],4],
@@ -23,6 +24,7 @@ var goal_conceded := false
 var windup := 0.55
 var last_path := PackedVector3Array()
 var cover_assignments: Dictionary={}
+var next_cover_update := 0.0
 
 func setup(sim: Football, which: int, level: int, four: bool=false) -> void:
 	index=clampi(which,0,DATA.size()-1)
@@ -32,6 +34,7 @@ func setup(sim: Football, which: int, level: int, four: bool=false) -> void:
 	sim.phase="defense_decision"
 	sim.reason=""
 	cover_assignments.clear()
+	next_cover_update=0.0
 	route.clear()
 	last_path.clear()
 	cursor=0
@@ -92,6 +95,7 @@ func prepare_followup_shot(sim: Football) -> bool:
 	target=Vector3(-1.1 if sim.players[0].pos.x>0.0 else 1.1,Football.RADIUS,Football.HALF_LENGTH)
 	sim.players[rival].face=(Vector3(target.x,0,target.z)-sim.players[rival].pos).normalized()
 	cover_assignments.clear()
+	next_cover_update=0.0
 	sim.finish("defense_decision","Possesso rivale: chiudi il tiro.")
 	sim.attach_ball()
 	return true
@@ -150,31 +154,28 @@ func fail(sim: Football, message: String) -> void:
 	outcome="failed"
 	sim.finish("lost",message)
 
-# First collective coverage for 4v4. Assign unique marks and keep support players
-# goal-side; the human-controlled defender remains responsible for the intervention.
+# Same coordinator for 3v3 and 4v4. Grise remains human-controlled.
 func move_support(sim: Football, dt: float) -> void:
-	if sim.players.size()!=9: return
-	if cover_assignments.is_empty():
-		var remaining:=sim.team_ids(1)
-		remaining.erase(rival)
-		for a in sim.team_ids(0):
-			if a==0 or remaining.is_empty(): continue
-			var best: int=remaining[0]
-			for r in remaining:
-				if sim.players[a].pos.distance_to(sim.players[r].pos)<sim.players[a].pos.distance_to(sim.players[best].pos): best=r
-			cover_assignments[a]=best
-			remaining.erase(best)
-	for a in cover_assignments:
-		var r: int=cover_assignments[a]
-		var mark: Vector3=sim.players[r].pos
-		var goal:=Vector3(0,0,Football.HALF_LENGTH)
-		var dest:=mark.lerp(goal,0.12)
-		move(sim,int(a),dest,sim.speed_limit(int(a))*0.72,dt)
-	for r in sim.team_ids(1):
-		if r==rival or r==receiver: continue
-		var anchor: Vector3=sim.support_anchor[r]
-		var dest:=anchor.lerp(Vector3(anchor.x,0,clampf(sim.ball.z+4.0,-18.0,18.0)),0.5)
+	var defenders := sim.team_ids(0)
+	defenders.erase(0)
+	var attackers := sim.team_ids(1)
+	attackers.erase(rival)
+	if age>=next_cover_update or cover_assignments.is_empty():
+		cover_assignments=TeamAI.assign(sim.players,defenders,attackers,cover_assignments)
+		next_cover_update=age+TeamAI.ROLE_INTERVAL
+	for a in defenders:
+		if age<sim.reaction(a): continue
+		var r: int=cover_assignments.get(a,-1)
+		var mark: Vector3=sim.players[r].pos if r>=0 else Vector3(sim.ball.x,0,sim.ball.z)
+		var dest:=TeamAI.goal_side(mark,Vector3(0,0,Football.HALF_LENGTH),0.12)
+		move(sim,a,dest,sim.speed_limit(a)*0.72,dt)
+	for r in attackers:
+		if r==receiver or age<sim.reaction(r): continue
+		var dest:=TeamAI.support_lane(sim.support_anchor[r],sim.ball,1.0,Football.HALF_WIDTH,Football.HALF_LENGTH)
 		move(sim,r,dest,sim.speed_limit(r)*0.55,dt)
+
+func tactical_roles(sim: Football, team: int) -> Dictionary:
+	return TeamAI.roles(sim.team_ids(team),0 if team==0 else rival,cover_assignments if team==0 else {},team==1)
 
 func tick(sim: Football, dt: float) -> void:
 	if not active or sim.phase!="defense_run": return
