@@ -14,7 +14,7 @@ var match_save_warning := ""
 var match_retry: Button
 var match_resume: Button
 const AimOverlay = preload("res://interface/aim_overlay.gd")
-const MODELS := [preload("res://assets/Grise.glb"),preload("res://assets/Isagi.glb"),preload("res://assets/Bachira.glb"),preload("res://assets/Rin.glb"),preload("res://assets/Barou.glb"),preload("res://assets/Nagi.glb"),preload("res://assets/BLMan.glb")]
+const MODELS := [preload("res://assets/Grise.glb"),preload("res://assets/Isagi.glb"),preload("res://assets/Bachira.glb"),preload("res://assets/Rin.glb"),preload("res://assets/Barou.glb"),preload("res://assets/Nagi.glb"),preload("res://assets/BLMan.glb"),preload("res://assets/Isagi.glb"),preload("res://assets/Barou.glb")]
 const TOON = preload("res://engine/toon.gdshader")
 const OUTLINE = preload("res://engine/character_outline.gdshader")
 const Face = preload("res://engine/facial_controller.gd")
@@ -76,7 +76,7 @@ var replay_camera: Dictionary = {}
 var auto_replay_age := -1.0
 const REPLAY_ANGLES := ["Hero","Laterale","Porta"]
 
-const NUMBERS := [9,11,8,10,13,7,1]
+const NUMBERS := [9,11,8,10,13,7,1,6,14]
 var sim = Football.new()
 var camera: CameraRig
 var actors: Array[Node3D] = []
@@ -168,7 +168,7 @@ func _ready() -> void:
 		label.pixel_size=0.005
 		label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 		label.outline_size=5
-		label.modulate=Color("a9eaff") if i<3 else Color("ffc1be")
+		label.modulate=Color("a9eaff") if Football.allied(i) else Color("ffc1be")
 		label.position.y=1.99
 		actor.add_child(label)
 		markers.append(label)
@@ -305,9 +305,14 @@ func reset_scenario() -> void:
 	var holder: int = 0 if custom_action.is_empty() else int(custom_action.holder)
 	sim.flow_enabled=true
 	flow_clock=0.0
+	var four: bool=match_mode and match_model.team_size==4
 	if defense_mode:
-		defense.setup(sim,defense_index,level)
-	else: sim.reset(d[2],holder,level)
+		defense.setup(sim,defense_index,level,four)
+	else:
+		sim.reset(Football.expand_layout(d[2]) if four else d[2],holder,level)
+	for i in range(actors.size()):
+		actors[i].visible=i<sim.players.size()
+		if i>=sim.players.size() and i<hint_labels.size(): hint_labels[i].hide()
 	for face in faces: face.reset()
 	arena.clear_effects()
 	paused=false
@@ -325,7 +330,7 @@ func reset_scenario() -> void:
 	pinch_active=false
 	camera.reset_view(sim.players[holder].pos+Vector3.FORWARD*CameraRig.HERO_LOOK_AHEAD)
 	camera_follow=false
-	for i in range(7):
+	for i in range(sim.players.size()):
 		clips[i]=""
 		play_clip(i,"Idle",true)
 	update_hud()
@@ -401,7 +406,7 @@ func _physics_process(dt: float) -> void:
 				start_replay()
 
 func update_scene(dt: float) -> void:
-	for i in range(actors.size()):
+	for i in range(sim.players.size()):
 		var p: Dictionary = sim.players[i]
 		actors[i].position=p.pos
 		var facing := atan2(p.face.x,p.face.z)
@@ -413,8 +418,8 @@ func update_scene(dt: float) -> void:
 		elif p.vel.length()>0.5 and sim.phase in ["flight","defense_run"]: play_clip(i,"Run",true,clampf(p.vel.length()/5.0,0.8,1.5))
 		else: play_clip(i,"Idle",true)
 		var expression := "Neutral"
-		if sim.phase=="goal": expression="Joy" if i<3 else "Surprise"
-		elif sim.phase=="lost": expression="Surprise" if i<3 else "Focus"
+		if sim.phase=="goal": expression="Joy" if Football.allied(i) else "Surprise"
+		elif sim.phase=="lost": expression="Surprise" if Football.allied(i) else "Focus"
 		elif clips[i] in ["Shot","Sprint"]: expression="Effort"
 		elif sim.phase=="flight" or sim.owner==i: expression="Focus"
 		faces[i].step(dt,expression)
@@ -473,7 +478,7 @@ func check_objective() -> void:
 func check_full_match() -> void:
 	if match_model.finished() or not match_model.pending.is_empty(): return
 	if sim.phase not in ["goal","lost","out","defended"]: return
-	if sim.phase=="lost" and sim.owner>=3 and sim.owner<=5:
+	if sim.phase=="lost" and Football.rival_outfield(sim.owner):
 		if not defense_mode or (defense.action!="shot" and not defense.recovered):
 			if defense.prepare_followup_shot(sim):
 				defense_mode=true
@@ -533,8 +538,8 @@ func build_ui() -> void:
 	root.add_child(aim_overlay)
 	aim_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	aim_overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	for i in range(7):
-		var label := ui_text(root,"",13,Color("b0efff") if i<3 else Color("ffbab9"))
+	for i in range(MODELS.size()):
+		var label := ui_text(root,"",13,Color("b0efff") if Football.allied(i) else Color("ffbab9"))
 		label.add_theme_color_override("font_shadow_color",Color.BLACK)
 		label.add_theme_constant_override("shadow_offset_x",2)
 		label.add_theme_constant_override("shadow_offset_y",2)
@@ -675,6 +680,7 @@ func build_pause_menu(root: Control) -> void:
 	var match_row := HBoxContainer.new()
 	col.add_child(match_row)
 	match_row.add_child(button("Nuovo 3v3",new_match))
+	match_row.add_child(button("Nuovo 4v4",func(): new_match(true,4)))
 	match_resume=button("Continua match",resume_match)
 	match_row.add_child(match_resume)
 	match_row.add_child(button("Allenamento",exit_match))
@@ -855,7 +861,7 @@ func update_hud() -> void:
 func update_offscreen() -> void:
 	if hint_labels.is_empty(): return
 	var size := get_viewport().get_visible_rect().size
-	for i in range(7):
+	for i in range(sim.players.size()):
 		var label := hint_labels[i]
 		var point: Vector3 = actors[i].position+Vector3.UP*1.1
 		var screen := camera.unproject_position(point)
@@ -1013,7 +1019,7 @@ func end_drag(point: Vector2) -> void:
 func focus_nearest(point: Vector2) -> void:
 	var closest := -1
 	var dist := 65.0
-	for i in range(7):
+	for i in range(sim.players.size()):
 		var pos: Vector3 = actors[i].position+Vector3.UP*0.9
 		if camera.is_position_behind(pos): continue
 		var d := camera.unproject_position(pos).distance_to(point)
@@ -1083,7 +1089,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # Record presentation state, never mutate the simulator during playback.
 func visual_frame() -> Dictionary:
 	var frame := {"ball":ball_model.transform,"actors":[],"animations":[],"faces":[],"phase":sim.phase,"passes":sim.passes,"ring":holder_ring.visible,"ring_pos":holder_ring.position,"net_age":arena.net_age,"net_side":arena.active_net,"flow_ally":ally_aura.actor if ally_aura.visible else -1,"flow_rival":enemy_aura.actor if enemy_aura.visible else -1,"flow_time":flow_clock,"audio_events":audio_events.duplicate(true)}
-	for i in range(actors.size()):
+	for i in range(sim.players.size()):
 		frame.actors.append(actors[i].transform)
 		var player := animators[i]
 		var item := {"clip":"","time":0.0,"speed":1.0,"playing":false}
@@ -1103,7 +1109,7 @@ func visual_frame() -> Dictionary:
 
 func apply_visual_frame(frame: Dictionary, resume: bool=false) -> void:
 	ball_model.transform=frame.ball
-	for i in range(actors.size()):
+	for i in range(frame.actors.size()):
 		actors[i].transform=frame.actors[i]
 		var player := animators[i]
 		var item: Dictionary = frame.animations[i]
@@ -1334,6 +1340,9 @@ func update_flow_hud() -> void:
 	if index>=0 and index<3:
 		portrait.texture=PORTRAITS[index]
 		identity_label.text="%s  /  #%02d"%[Football.PROFILES[index][0].to_upper(),NUMBERS[index]]
+	elif index==7:
+		portrait.texture=null
+		identity_label.text="ALLEATO 4  /  #06"
 	flow_label.text=("ATTIVO  ·  "+ability) if sim.flow_armed or sim.flow_actor>=0 else "%s  ·  %d%%"%[ability,sim.flow_charge]
 	if sim.rival_flow>=0: flow_label.text+="  |  "+Football.FLOW_NAMES[sim.rival_flow]
 
@@ -1348,7 +1357,8 @@ func update_flow_visuals(dt: float) -> void:
 	lane_mesh.visible=sim.phase=="decision" and sim.flow_armed and sim.owner==1
 	if lane_mesh.visible:
 		mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-		for i in [0,2]:
+		for i in sim.team_ids(0):
+			if i==1: continue
 			var gap: float = sim.lane_clearance(i)
 			mesh.surface_set_color(Color("68f6b6") if gap>=1.5 else Color("ffc06e"))
 			mesh.surface_add_vertex(Vector3(sim.ball.x,0.045,sim.ball.z))
@@ -1418,9 +1428,9 @@ func close_audio_menu() -> void:
 func persist_match() -> void:
 	match_save_warning="" if match_model.save_progress() else " · Salvataggio non riuscito"
 
-func new_match(full: bool=true) -> void:
+func new_match(full: bool=true, size: int=3) -> void:
 	defense_mode=false
-	match_model.start(level,full)
+	match_model.start(level,full,size)
 	match_mode=true
 	persist_match()
 	load_match_turn()
@@ -1455,7 +1465,7 @@ func load_match_turn() -> void:
 func update_match_hud() -> void:
 	var score := match_model.score()
 	var turn := mini(match_model.results.size()+1,match_model.turn_count())
-	heading.text="GRISE %d – %d RIVALI  |  %d/%d"%[score.x,score.y,turn,match_model.turn_count()]
+	heading.text="%dv%d · GRISE %d – %d RIVALI  |  %d/%d"%[match_model.team_size,match_model.team_size,score.x,score.y,turn,match_model.turn_count()]
 	objective.text=str(scenario_data()[0])+" · "+str(scenario_data()[1])+" | Passaggi %d/%d"%[sim.passes,scenario_data()[3]]
 	var pending := not match_model.pending.is_empty()
 	next_button.disabled=not pending or match_model.finished() or paused
