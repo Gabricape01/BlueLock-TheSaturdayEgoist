@@ -82,6 +82,9 @@ func capture() -> void:
 	game.camera.update_view(true)
 	game.update_offscreen()
 	await save_frame("13_CustomPlaytest")
+	if not await capture_flow(game):
+		quit(1)
+		return
 	camera.focus=original_focus
 	quit(0)
 
@@ -136,6 +139,39 @@ func capture_replay(game: Node) -> bool:
 		game.show_replay_frame()
 		await save_frame("08_ReplayHero" if angle==0 else ("09_ReplaySide" if angle==1 else "10_ReplayGoal"))
 	game.stop_replay()
+	return true
+
+func capture_flow(game: Node) -> bool:
+	game.select_builtin(2)
+	game.set_physics_process(false)
+	game.toggle_flow()
+	if not game.sim.flow_armed:
+		push_error("Flow activation failed")
+		return false
+	game.update_flow_visuals(0.35)
+	game.camera.focus_player(game.actors[0].position)
+	game.camera.update_view(true)
+	game.arena.adjust_walls(game.camera.position)
+	await save_frame("14_GriseFlow")
+	var data: Dictionary=game.Library.from_builtin(0)
+	data.holder=1
+	game.play_custom(data)
+	game.toggle_flow()
+	if not game.lane_mesh.visible:
+		push_error("Meta Vision lanes absent")
+		return false
+	game.camera.update_view(true)
+	game.update_flow_visuals(0.4)
+	game.arena.adjust_walls(game.camera.position)
+	await save_frame("15_IsagiMetaVision")
+	data.holder=2
+	game.play_custom(data)
+	game.toggle_flow()
+	game.update_flow_visuals(0.45)
+	game.camera.focus_player(game.actors[2].position)
+	game.camera.update_view(true)
+	game.arena.adjust_walls(game.camera.position)
+	await save_frame("16_BachiraFlow")
 	return true
 
 func save_frame(label: String) -> void:
