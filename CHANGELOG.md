@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.9.5 (Defensive Gameplay — verifica pendente)
+- Add isolated deterministic defense module: Grise follows drawn ground waypoints with finite acceleration; rival pass, carry and shot; swept contact and distinct failed/recovered/blocked results.
+- Three selectable drills, four difficulties, live counterattack after recovery, pause/rewind and replay isolation. No changes to character assets, arena or offensive physics.
+- Add defense tests to full CI. Match-integrated defense, collective marking and player goalkeeper remain open.
+- V5.9.4 CI run 48966880949 completed successfully.
+
 ## 5.9.4 (Match Engine — verifica pendente)
 - Add six-turn offensive match mode using existing scenarios, provisional/confirmed scores, win/draw/loss, pass and kick totals, and isolated JSON checkpoint.
 - Rewind/reset discard provisional outcomes; replay never confirms points. Resume restarts the last unconfirmed turn. Training and custom editor remain independent.
