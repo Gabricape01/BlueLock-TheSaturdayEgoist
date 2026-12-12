@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.9.3 (Audio and Sound Design)
+- Generate 24 original WAVs offline, bounded spatial audio pool, dynamic music, individual Flow cues, contact/step/goal/UI sounds and replay event playback.
+- Persistent four-channel volume settings with previews. Restore camera explicitly before result-screen captures; no simulation change.
+- Add 16 audio checks, audio settings screenshot, package WAV assets. V5.9.2 full CI succeeded; new audio CI pending.
+
 ## 5.9.2 (UI and UX)
 - Compact sports HUD, touch targets, holder portrait and Flow card, unified dark-blue theme, modal pause menu and animated success/failure panels.
 - Preserve scenario selection, difficulty, editor, replay, camera and rewind. Add UI checks and actual screenshots. V5.9.1 CI completed successfully; 5.9.2 awaits validation.
