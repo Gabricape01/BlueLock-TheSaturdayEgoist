@@ -2,6 +2,7 @@ extends RefCounted
 ## Headless simulation: metres, seconds, X lateral, -Z attacking.
 const TeamAI = preload("res://engine/team_ai.gd")
 const PlayerAI = preload("res://engine/player_ai.gd")
+const TacticalMemory = preload("res://engine/tactical_memory.gd")
 const HALF_WIDTH := 14.0
 const HALF_LENGTH := 22.0
 const GOAL_HALF := 3.66
@@ -51,6 +52,12 @@ var keeper_side := 0.0
 var first_touch_point := Vector3.ZERO
 var first_touch_available := false
 var first_time_kick := false
+var memory_enabled := false
+var prior_lanes: Array=[]
+var observed_lanes: Array=[]
+var memory_cover := -1
+var observation_pending := false
+var observation_origin := Vector3.ZERO
 
 # Optional training Flow: one full gauge at kickoff, +25 per completed pass.
 # Enemy Flow charges through completed passes only on the two highest levels.
@@ -124,6 +131,7 @@ func lane_clearance(receiver: int) -> float:
 
 
 func reset(positions: Array, holder: int, level: int) -> void:
+	configure_memory(false,[])
 	flow_charge=100
 	flow_armed=false
 	flow_actor=-1
@@ -170,18 +178,34 @@ func reset(positions: Array, holder: int, level: int) -> void:
 	trail.clear()
 	attach_ball()
 
+# Called only by integrated match orchestration after a scenario reset.
+func configure_memory(enabled: bool, confirmed: Array) -> void:
+	memory_enabled=enabled
+	prior_lanes=TacticalMemory.recent([],confirmed) if enabled and TacticalMemory.valid(confirmed) else []
+	observed_lanes.clear()
+	memory_cover=-1
+	observation_pending=false
+	observation_origin=Vector3.ZERO
+
+func preferred_lane() -> int:
+	return TacticalMemory.tendency(prior_lanes) if memory_enabled else -1
+
 func attach_ball() -> void:
 	if owner >= 0:
 		var p: Dictionary = players[owner]
 		ball = p.pos + p.face * 0.42 + Vector3.UP * RADIUS
 
 func snapshot() -> Dictionary:
-	return {"players":players.duplicate(true),"ball":ball,"owner":owner,"passes":passes,"interceptions":interceptions,"last_receiver":last_receiver,"first_touch_point":first_touch_point,"first_touch_available":first_touch_available,"flow_charge":flow_charge,"flow_armed":flow_armed,"rival_charge":rival_charge,"rival_uses":rival_uses}
+	return {"players":players.duplicate(true),"ball":ball,"owner":owner,"passes":passes,"interceptions":interceptions,"last_receiver":last_receiver,"first_touch_point":first_touch_point,"first_touch_available":first_touch_available,"flow_charge":flow_charge,"flow_armed":flow_armed,"rival_charge":rival_charge,"rival_uses":rival_uses,"observed_lanes":observed_lanes.duplicate()}
 
 func rewind() -> bool:
 	if history.is_empty():
 		return false
 	var state: Dictionary = history.pop_back()
+	observed_lanes.assign(state.get("observed_lanes",[]))
+	observation_pending=false
+	observation_origin=Vector3.ZERO
+	memory_cover=-1
 	flow_charge=int(state.get("flow_charge",100))
 	flow_armed=bool(state.get("flow_armed",false))
 	flow_actor=-1
@@ -569,6 +593,7 @@ func tactical_destination(i: int, ally_chaser: int, rival_chaser: int, samples: 
 		if i==4: dest=dest.lerp(ground,0.25)
 		if i==5: dest=dest.lerp(anchor,0.35)
 		dest=anchor.lerp(dest,0.65)
+		if i==memory_cover: dest=TacticalMemory.bias(dest,preferred_lane())
 	return Vector3(clampf(dest.x,-HALF_WIDTH+0.25,HALF_WIDTH-0.25),0,clampf(dest.z,-HALF_LENGTH+0.25,HALF_LENGTH-0.25))
 
 # Earliest swept contact between moving player and moving ball, including reachable height.
@@ -638,6 +663,8 @@ func tick(dt: float = STEP) -> void:
 			spin = launch_spin
 			owner = -1
 			phase = "flight"
+			observation_pending=memory_enabled and allied(kicker) and kick_type in ["pass","lob"]
+			observation_origin=ball
 		return
 	if phase != "flight": return
 	elapsed += dt
@@ -657,6 +684,7 @@ func tick(dt: float = STEP) -> void:
 		active_ally=choose_chaser(0,3,future,active_ally)
 		active_rival=choose_chaser(3,6,future,active_rival)
 		marks=assign_marks(active_ally,active_rival)
+		memory_cover=TacticalMemory.cover_player(players,marks,active_rival,preferred_lane())
 		next_role_update=elapsed+TeamAI.ROLE_INTERVAL
 	var positions: Array[Vector3] = []
 	for player in players: positions.append(player.pos)
@@ -723,6 +751,7 @@ func tick(dt: float = STEP) -> void:
 		var limit := control_limit(i,point.y)
 		hits.append({"i":i,"t":t,"dist":gap,"clean":relative.length() <= limit,"speed":relative.length()})
 	if not hits.is_empty():
+		observation_pending=false
 		hits.sort_custom(func(a,b): return a.i<b.i if absf(a.t-b.t)<0.000001 else a.t<b.t)
 		var hit: Dictionary = hits[0]
 		var i: int = hit.i
@@ -776,9 +805,14 @@ func tick(dt: float = STEP) -> void:
 			attach_ball()
 		return
 	if outcome!="":
+		observation_pending=false
 		ball=old.lerp(ball,crossing)
 		finish(outcome,message)
 		return
+	# Learn only a physically travelled, uncontested pass segment; never the drawn endpoint.
+	if observation_pending and Vector2(ball.x-observation_origin.x,ball.z-observation_origin.z).length()>=2.0:
+		observed_lanes=TacticalMemory.recent(observed_lanes,[TacticalMemory.lane(ball.x)])
+		observation_pending=false
 	if velocity.length() < 0.2: stopped_time += dt
 	else: stopped_time = 0.0
 	if elapsed > 9.0 or stopped_time > 2.0: finish("out","Pallone non raggiunto.")
