@@ -1,16 +1,20 @@
 # BLUE LOCK — The Saturday Egoist
-**Versione in sviluppo: V5.9.7 — 4v4. Ultima baseline verificata: V5.9.6 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48969895954)).**  
+**Versione in sviluppo: V5.9.8.1 — Individual AI. Ultima baseline verificata: V5.9.8 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48971983565)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il nuovo motore è un ambiente di allenamento: **non è ancora la campagna completa**. Il prototipo HTML precedente e main restano preservati.
 
 ## Download e verifica
-- [Ultimo collaudo verificato, V5.9.6](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48969895954) — success.
-- [Progetto Godot](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48969895954/artifacts/16614034348)
-- [APK debug Android](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48969895954/artifacts/16614224227)
-- [Build Windows debug](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48969895954/artifacts/16614952246)
-- [Catture Godot](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48969895954/artifacts/16614044365)
-- [Log dei test](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48969895954/artifacts/16614493491)
+- [Ultimo collaudo verificato, V5.9.8](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48971983565) — success, 48/48 scenari standard.
+- [Progetto Godot](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48971983565/artifacts/16615264381)
+- [APK debug Android](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48971983565/artifacts/16616320558)
+- [Build Windows debug](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48971983565/artifacts/16616385133)
+- [Catture Godot](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48971983565/artifacts/16616245757)
+- [Log dei test](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48971983565/artifacts/16616335704)
+- [CI V5.9.8.1](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48972218879) — verification in progress.
 
 Gli artefatti Actions hanno scadenza; usare il run più recente per rigenerarli. Gli APK debug richiedono installazione consentita da Android e non sono una release pubblica. Nessun test su telefono fisico attestato.
+
+## IA unificata e individuale
+In 3v3 e 4v4 il coordinatore assegna marcature globali e ruoli stabili. V5.9.8.1 introduce profili di utilità, rifinitura locale degli smarcamenti, selezione del destinatario e del bersaglio del tiro avversario dopo un recupero. Le azioni guidate mantengono il tipo di azione; scelta autonoma passaggio/conduzione/tiro, interventi difensivi autonomi, integrazione 2v2, adattamento e bilanciamento restano da sviluppare. Nessuna modifica artistica. [Piano e limiti](AI_BALANCE_PLAN.md).
 
 ## Avvio
 Scaricare il progetto CI (estrarre anche l'eventuale ZIP interno), installare Godot 4.6 Standard, importare `project.godot`, premere F5. Per il branch sorgente grezzo, rigenerare prima modelli e audio:
