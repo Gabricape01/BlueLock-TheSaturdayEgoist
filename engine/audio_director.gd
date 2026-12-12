@@ -17,7 +17,7 @@ var suspended := false
 
 func _ready() -> void:
 	for name in NAMES:
-		var file := "res://assets/audio/"+name+".wav"
+		var file: String = "res://assets/audio/"+name+".wav"
 		if ResourceLoader.exists(file):
 			clips[name]=load(file) as AudioStreamWAV
 		else:
@@ -38,7 +38,7 @@ func _ready() -> void:
 			var stream: AudioStreamWAV=clips[name].duplicate()
 			stream.loop_mode=AudioStreamWAV.LOOP_FORWARD
 			stream.loop_begin=0
-			stream.loop_end=stream.data.size()/2
+			stream.loop_end=int(round(stream.get_length()*stream.mix_rate))
 			p.stream=stream
 		p.volume_db=-80.0
 		add_child(p)
@@ -46,17 +46,17 @@ func _ready() -> void:
 		if p.stream!=null: p.play()
 	update_mix(0.0,false,false)
 
-func load_settings() -> void:
+func load_settings(path: String=SETTINGS) -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SETTINGS)!=OK: return
+	if cfg.load(path)!=OK: return
 	for key in levels:
 		var v: Variant=cfg.get_value("audio",key,levels[key])
 		if (v is float or v is int) and is_finite(float(v)): levels[key]=clampf(float(v),0.0,1.0)
 
-func save_settings() -> bool:
+func save_settings(path: String=SETTINGS) -> bool:
 	var cfg := ConfigFile.new()
 	for key in levels: cfg.set_value("audio",key,levels[key])
-	return cfg.save(SETTINGS)==OK
+	return cfg.save(path)==OK
 
 func set_level(key: String,value: float) -> void:
 	if not levels.has(key) or not is_finite(value): return
