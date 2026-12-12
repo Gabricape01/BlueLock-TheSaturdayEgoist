@@ -17,6 +17,20 @@ var flow_button: Button
 var flow_meter: ProgressBar
 var flow_label: Label
 var lane_mesh: MeshInstance3D
+const EgoTheme = preload("res://interface/ego_theme.gd")
+var pause_menu: Control
+var outcome_panel: PanelContainer
+var outcome_title: Label
+var outcome_detail: Label
+var outcome_key := ""
+var outcome_tween: Tween
+var outcome_replay: Button
+var outcome_next: Button
+var identity_label: Label
+var portrait: TextureRect
+var live_top: Control
+var live_bottom: Control
+const PORTRAITS := [preload("res://assets/ui/grise.svg"),preload("res://assets/ui/isagi.svg"),preload("res://assets/ui/bachira.svg")]
 
 const Editor = preload("res://interface/scenario_editor.gd")
 const Library = preload("res://gameplay/scenario_library.gd")
@@ -130,10 +144,10 @@ func _ready() -> void:
 		clips.append("")
 		var label := Label3D.new()
 		label.text=Football.PROFILES[i][0]+" #"+str(NUMBERS[i])
-		label.font_size=54
-		label.pixel_size=0.007
+		label.font_size=38
+		label.pixel_size=0.005
 		label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-		label.outline_size=9
+		label.outline_size=5
 		label.modulate=Color("a9eaff") if i<3 else Color("ffc1be")
 		label.position.y=1.99
 		actor.add_child(label)
@@ -398,18 +412,23 @@ func save_record() -> void:
 func button(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text=text
-	b.custom_minimum_size=Vector2(80,46)
+	b.custom_minimum_size=Vector2(80,48)
 	b.pressed.connect(action)
 	return b
 func make_panel() -> PanelContainer:
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color=Color(0.025,0.07,0.13,0.88)
-	style.border_color=Color("467b9e")
-	style.set_border_width_all(1)
-	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]: style.set_content_margin(side,9.0)
-	panel.add_theme_stylebox_override("panel",style)
+	panel.add_theme_stylebox_override("panel",EgoTheme.style(EgoTheme.PANEL,Color("34546f")))
 	return panel
+
+func ui_text(parent: Node, words: String, px: int, color: Color=Color("e4f2ff")) -> Label:
+	var l := Label.new()
+	l.text=words
+	l.add_theme_font_size_override("font_size",px)
+	l.modulate=color
+	l.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
 func build_ui() -> void:
 	ui=CanvasLayer.new()
 	add_child(ui)
@@ -417,97 +436,182 @@ func build_ui() -> void:
 	root.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	ui.add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var theme_resource := Theme.new()
-	theme_resource.default_font_size=19
-	root.theme=theme_resource
+	root.theme=EgoTheme.make_theme()
 	aim_overlay=AimOverlay.new()
 	root.add_child(aim_overlay)
 	aim_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	aim_overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	for i in range(7):
-		var label := Label.new()
-		label.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		label.add_theme_color_override("font_color",Color("b0efff") if i<3 else Color("ffbab9"))
+		var label := ui_text(root,"",13,Color("b0efff") if i<3 else Color("ffbab9"))
 		label.add_theme_color_override("font_shadow_color",Color.BLACK)
 		label.add_theme_constant_override("shadow_offset_x",2)
 		label.add_theme_constant_override("shadow_offset_y",2)
-		root.add_child(label)
 		hint_labels.append(label)
-	var top := make_panel()
+	var top := HBoxContainer.new()
+	live_top=top
 	root.add_child(top)
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.offset_left=12; top.offset_top=10; top.offset_right=-12; top.offset_bottom=76
-	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation",10)
-	top.add_child(bar)
+	top.offset_left=16; top.offset_top=12; top.offset_right=-16; top.offset_bottom=76
+	top.add_theme_constant_override("separation",10)
+	var mission := make_panel()
+	top.add_child(mission)
+	mission.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var texts := VBoxContainer.new()
-	texts.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	bar.add_child(texts)
-	heading=Label.new()
-	heading.add_theme_font_size_override("font_size",23)
-	heading.add_theme_color_override("font_color",Color("91dcff"))
-	texts.add_child(heading)
-	objective=Label.new()
-	objective.add_theme_font_size_override("font_size",16)
-	texts.add_child(objective)
-	scenario_select=OptionButton.new()
-	for i in range(Scenarios.DATA.size()): scenario_select.add_item("%02d · %s"%[i+1,Scenarios.DATA[i][0]])
-	scenario_select.custom_minimum_size=Vector2(225,45)
-	scenario_select.item_selected.connect(select_builtin)
-	bar.add_child(scenario_select)
-	difficulty_select=OptionButton.new()
-	for name in ["Assistita","Standard","Egoista","World Class"]: difficulty_select.add_item(name)
-	difficulty_select.select(level)
-	difficulty_select.item_selected.connect(func(i): level=i; reset_scenario())
-	bar.add_child(difficulty_select)
-	pause_button=button("Pausa",toggle_pause)
-	bar.add_child(pause_button)
-	editor_button=button("Editor",open_editor)
-	bar.add_child(editor_button)
-	var bottom := make_panel()
+	mission.add_child(texts)
+	heading=ui_text(texts,"",20,EgoTheme.CYAN)
+	heading.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	objective=ui_text(texts,"",15,EgoTheme.MUTED)
+	objective.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	var right := make_panel()
+	top.add_child(right)
+	var right_row := HBoxContainer.new()
+	right.add_child(right_row)
+	pause_button=button("Ⅱ  Menu",toggle_pause)
+	right_row.add_child(pause_button)
+	var bottom := HBoxContainer.new()
+	live_bottom=bottom
 	root.add_child(bottom)
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.offset_left=12; bottom.offset_right=-12; bottom.offset_top=-112; bottom.offset_bottom=-10
+	bottom.offset_left=16; bottom.offset_right=-16; bottom.offset_top=-112; bottom.offset_bottom=-12
+	bottom.add_theme_constant_override("separation",12)
+	var flow_card := make_panel()
+	flow_card.custom_minimum_size.x=344
+	bottom.add_child(flow_card)
+	var flow_row := HBoxContainer.new()
+	flow_card.add_child(flow_row)
+	portrait=TextureRect.new()
+	portrait.custom_minimum_size=Vector2(64,72)
+	portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	flow_row.add_child(portrait)
+	var flow_col := VBoxContainer.new()
+	flow_col.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	flow_row.add_child(flow_col)
+	identity_label=ui_text(flow_col,"GRISE  /  #09",17)
+	flow_label=ui_text(flow_col,"",13,EgoTheme.CYAN)
+	flow_label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	flow_meter=ProgressBar.new()
+	flow_meter.max_value=100
+	flow_meter.show_percentage=false
+	flow_meter.custom_minimum_size.y=8
+	flow_col.add_child(flow_meter)
+	flow_button=button("FLOW",toggle_flow)
+	EgoTheme.accent(flow_button)
+	flow_row.add_child(flow_button)
+	var command := make_panel()
+	command.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	bottom.add_child(command)
 	var stack := VBoxContainer.new()
-	bottom.add_child(stack)
-	status=Label.new()
-	status.add_theme_font_size_override("font_size",19)
-	status.add_theme_color_override("font_color",Color("a9eaff"))
-	stack.add_child(status)
+	command.add_child(stack)
+	status=ui_text(stack,"",16,EgoTheme.CYAN)
+	status.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation",8)
 	stack.add_child(actions)
-	var guide := Label.new()
-	guide.text="CALCIO"
-	guide.add_theme_color_override("font_color",Color("91dcff"))
-	actions.add_child(guide)
-	flow_button=button("FLOW",toggle_flow)
-	actions.add_child(flow_button)
+	view_button=button("Hero",cycle_view)
+	actions.add_child(view_button)
+	replay_button=button("Replay",start_replay)
+	actions.add_child(replay_button)
+	rewind_button=button("↶ Rewind",rewind)
+	actions.add_child(rewind_button)
 	var stretch := Control.new()
 	stretch.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	stretch.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	actions.add_child(stretch)
-	view_button=button("Hero",cycle_view)
-	actions.add_child(view_button)
-	cinematic_button=button("Regia ON",toggle_cinematic)
-	actions.add_child(cinematic_button)
-	replay_button=button("Replay",start_replay)
-	actions.add_child(replay_button)
-	actions.add_child(button("Centra",center_camera))
-	rewind_button=button("↶ Rewind",rewind)
-	actions.add_child(rewind_button)
-	actions.add_child(button("Reset",reset_scenario))
 	next_button=button("Avanti →",next_scenario)
+	EgoTheme.accent(next_button)
 	actions.add_child(next_button)
-	info=Label.new()
-	info.text="Disegna dal pallone · più lontano = più forza · gesto rapido alla ricezione = di prima"
-	info.add_theme_font_size_override("font_size",15)
-	info.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	root.add_child(info)
+	info=ui_text(root,"TRACCIA DAL PALLONE  ·  DISTANZA = POTENZA",14,EgoTheme.MUTED)
 	info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	info.offset_left=25; info.offset_top=-139; info.offset_bottom=-116
-	build_flow_ui(root)
+	info.offset_left=20; info.offset_top=-140; info.offset_bottom=-118
+	build_pause_menu(root)
+	build_outcome(root)
 	build_replay_ui()
+
+func build_pause_menu(root: Control) -> void:
+	pause_menu=Control.new()
+	root.add_child(pause_menu)
+	pause_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var veil := ColorRect.new()
+	veil.color=Color(0.015,0.035,0.065,0.78)
+	pause_menu.add_child(veil)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	pause_menu.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := make_panel()
+	panel.custom_minimum_size.x=490
+	center.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation",10)
+	panel.add_child(col)
+	ui_text(col,"BLUE LOCK  /  EGO ENGINE",15,EgoTheme.CYAN)
+	ui_text(col,"PARTITA IN PAUSA",30)
+	ui_text(col,"ALLENAMENTO",13,EgoTheme.MUTED)
+	scenario_select=OptionButton.new()
+	for i in range(Scenarios.DATA.size()): scenario_select.add_item("%02d · %s"%[i+1,Scenarios.DATA[i][0]])
+	scenario_select.custom_minimum_size.y=48
+	scenario_select.item_selected.connect(select_builtin)
+	col.add_child(scenario_select)
+	difficulty_select=OptionButton.new()
+	for name in ["Assistita","Standard","Egoista","World Class"]: difficulty_select.add_item(name)
+	difficulty_select.select(level)
+	difficulty_select.item_selected.connect(func(i): level=i; reset_scenario())
+	col.add_child(difficulty_select)
+	var row := HBoxContainer.new()
+	col.add_child(row)
+	cinematic_button=button("Regia ON",toggle_cinematic)
+	row.add_child(cinematic_button)
+	row.add_child(button("Centra",center_camera))
+	row.add_child(button("Reset",reset_scenario))
+	editor_button=button("Scenario Lab",open_editor)
+	col.add_child(editor_button)
+	var resume := button("RIPRENDI  →",toggle_pause)
+	EgoTheme.accent(resume)
+	col.add_child(resume)
+	pause_menu.visible=false
+
+func build_outcome(root: Control) -> void:
+	outcome_panel=make_panel()
+	root.add_child(outcome_panel)
+	outcome_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	outcome_panel.offset_left=-245; outcome_panel.offset_right=245
+	outcome_panel.offset_top=-290; outcome_panel.offset_bottom=-150
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation",6)
+	outcome_panel.add_child(col)
+	outcome_title=ui_text(col,"",25,EgoTheme.CYAN)
+	outcome_detail=ui_text(col,"",15,EgoTheme.MUTED)
+	outcome_detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	var row := HBoxContainer.new()
+	col.add_child(row)
+	row.add_child(button("Riprova",rewind))
+	outcome_replay=button("Replay",start_replay)
+	row.add_child(outcome_replay)
+	outcome_next=button("Continua →",next_scenario)
+	EgoTheme.accent(outcome_next)
+	row.add_child(outcome_next)
+	outcome_panel.visible=false
+
+func update_outcome() -> void:
+	if outcome_panel==null: return
+	var key := "success" if completed else (sim.phase if sim.phase in ["goal","lost","out"] else "")
+	var show := not key.is_empty() and not paused
+	outcome_panel.visible=show
+	if not show:
+		outcome_key=""
+		return
+	outcome_replay.disabled=tape.recording or tape.frames.size()<2
+	outcome_next.visible=completed
+	outcome_title.text="OBIETTIVO COMPLETATO" if completed else ("GOL!" if key=="goal" else "AZIONE INTERROTTA")
+	outcome_title.modulate=Color("72f5ba") if completed else (EgoTheme.CYAN if key=="goal" else Color("ff9f91"))
+	outcome_detail.text="Continua il percorso dell'Egoista." if completed else ("Completa anche i passaggi richiesti." if key=="goal" else sim.reason)
+	if outcome_key!=key:
+		outcome_key=key
+		if outcome_tween!=null: outcome_tween.kill()
+		outcome_panel.modulate.a=0.0
+		outcome_tween=create_tween()
+		outcome_tween.tween_property(outcome_panel,"modulate:a",1.0,0.24)
 
 func toggle_cinematic() -> void:
 	cancel_gesture()
@@ -571,7 +675,7 @@ func toggle_pause() -> void:
 func update_hud() -> void:
 	if heading==null: return
 	var d: Array = scenario_data()
-	heading.text=("EGO ENGINE  /  CUSTOM · "+str(d[0])) if not custom_action.is_empty() else "EGO ENGINE  /  %02d · %s"%[scenario+1,d[0]]
+	heading.text=("CUSTOM  /  "+str(d[0])) if not custom_action.is_empty() else "ALLENAMENTO  %02d  /  %s"%[scenario+1,d[0]]
 	objective.text=d[1]+"   |   Passaggi: %d / %d"%[sim.passes,d[3]]
 	var text := "Palla: "+str(sim.players[sim.owner].name)+" · leggi gli spazi e disegna." if sim.owner>=0 else "Pallone in gioco · corsa e intercetto in tempo reale."
 	if sim.reason!="": text=sim.reason
@@ -580,7 +684,9 @@ func update_hud() -> void:
 	if completed: text="PROVA CUSTOM COMPLETATA" if not custom_action.is_empty() else "PROVA COMPLETATA · "+str(record.size())+" record registrati."
 	if paused: text="IN PAUSA · premi Riprendi."
 	status.text=text
-	pause_button.text="Riprendi" if paused else "Pausa"
+	pause_button.text="Riprendi" if paused else "Ⅱ  Menu"
+	pause_menu.visible=paused
+	update_outcome()
 	next_button.disabled=not completed and custom_action.is_empty()
 	next_button.text="Editor" if not custom_action.is_empty() else "Avanti →"
 	rewind_button.disabled=sim.history.is_empty()
@@ -597,7 +703,7 @@ func update_offscreen() -> void:
 		var screen := camera.unproject_position(point)
 		var behind := camera.is_position_behind(point)
 		if behind: screen=size-screen
-		var rect := Rect2(36,95,size.x-72,maxf(1.0,size.y-260))
+		var rect := Rect2(36,86,size.x-72,maxf(1.0,size.y-230))
 		label.visible=not paused and sim.phase=="decision" and (behind or not rect.has_point(screen))
 		if label.visible:
 			var edge := Vector2(clampf(screen.x,rect.position.x,rect.end.x-100),clampf(screen.y,rect.position.y,rect.end.y))
@@ -851,6 +957,7 @@ func build_replay_ui() -> void:
 	replay_ui.layer=5
 	add_child(replay_ui)
 	var surface := Control.new()
+	surface.theme=EgoTheme.make_theme()
 	replay_ui.add_child(surface)
 	surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	surface.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -1017,28 +1124,6 @@ func play_custom(data: Dictionary) -> void:
 	scenario_select.select(Scenarios.DATA.size())
 	reset_scenario()
 
-func build_flow_ui(root: Control) -> void:
-	var panel := make_panel()
-	root.add_child(panel)
-	panel.position=Vector2(12,86)
-	panel.custom_minimum_size=Vector2(360,64)
-	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	var column := VBoxContainer.new()
-	panel.add_child(column)
-	flow_label=Label.new()
-	flow_label.add_theme_font_size_override("font_size",15)
-	flow_label.modulate=Color("8cecff")
-	column.add_child(flow_label)
-	flow_meter=ProgressBar.new()
-	flow_meter.custom_minimum_size.y=12
-	flow_meter.max_value=100
-	flow_meter.show_percentage=false
-	var fill := StyleBoxFlat.new()
-	fill.bg_color=Color("38c9ff")
-	fill.set_corner_radius_all(3)
-	flow_meter.add_theme_stylebox_override("fill",fill)
-	column.add_child(flow_meter)
-
 func toggle_flow() -> void:
 	if paused or completed or editor_active or tape.playing or drag_kind=="aim": return
 	if sim.arm_flow():
@@ -1052,7 +1137,10 @@ func update_flow_hud() -> void:
 	flow_button.text="FLOW ✓" if sim.flow_armed else "FLOW"
 	var index: int = sim.flow_actor if sim.flow_actor>=0 else sim.owner
 	var ability: String = Football.FLOW_NAMES[index] if index>=0 and index<3 else "EGO"
-	flow_label.text=("FLOW ATTIVO  ·  "+ability) if sim.flow_armed or sim.flow_actor>=0 else "%s  ·  FLOW %d%%"%[ability,sim.flow_charge]
+	if index>=0 and index<3:
+		portrait.texture=PORTRAITS[index]
+		identity_label.text="%s  /  #%02d"%[Football.PROFILES[index][0].to_upper(),NUMBERS[index]]
+	flow_label.text=("ATTIVO  ·  "+ability) if sim.flow_armed or sim.flow_actor>=0 else "%s  ·  %d%%"%[ability,sim.flow_charge]
 	if sim.rival_flow>=0: flow_label.text+="  |  "+Football.FLOW_NAMES[sim.rival_flow]
 
 func update_flow_visuals(dt: float) -> void:
