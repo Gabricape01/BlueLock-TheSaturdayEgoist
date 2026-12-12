@@ -283,6 +283,7 @@ func launch_plan(destination: Vector3, kind: String, bend: float, power: float, 
 		# Scale spin with speed and distance: a long powerful shot needs much
 		# more lateral acceleration than a short pass to show the same arc.
 		var strength := clampf(2.2*speed*speed/maxf(distance,2.0),12.0,52.0)
+		if owner==2 and flow_for(owner) and not auto_goal: strength*=1.28
 		initial_spin=-clampf(bend,-1.0,1.0)*strength
 		return solve_auto_arc(destination,flat.normalized(),speed,up,initial_spin,direct,auto_goal,power)
 	if kind=="shot" or auto_goal or absf(bend)>0.001:
