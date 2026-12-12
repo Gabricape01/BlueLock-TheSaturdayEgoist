@@ -1,5 +1,6 @@
 extends RefCounted
 ## Headless simulation: metres, seconds, X lateral, -Z attacking.
+const TeamAI = preload("res://engine/team_ai.gd")
 const HALF_WIDTH := 14.0
 const HALF_LENGTH := 22.0
 const GOAL_HALF := 3.66
@@ -489,9 +490,8 @@ func intercept_point(i: int, samples: Array[Dictionary]) -> Vector3:
 # Only one primary challenger per outfield team; nearby players may still make contact.
 func choose_chaser(first: int, last: int, samples: Array[Dictionary], incumbent: int = -1) -> int:
 	var ids: Array=range(first,last)
-	if players.size()==9:
-		if first==0 and last==3: ids=team_ids(0)
-		elif first==3 and last==6: ids=team_ids(1)
+	if first==0 and last==3: ids=team_ids(0)
+	elif first==3 and last==6: ids=team_ids(1)
 	var best := -1
 	var best_score := INF
 	for i in ids:
@@ -516,25 +516,16 @@ func choose_chaser(first: int, last: int, samples: Array[Dictionary], incumbent:
 			best=i
 	return best
 
-# Cover the two off-ball attackers with unique assignments, stable until roles change.
+# Shared coordinator: one challenger per side, unique off-ball marks.
 func assign_marks(ally_chaser: int, rival_chaser: int) -> Dictionary:
-	var available: Array[int] = []
-	for a in team_ids(0):
-		if a!=ally_chaser: available.append(a)
-	var result := {}
-	for d in team_ids(1):
-		if d==rival_chaser or available.is_empty(): continue
-		var best: int = available[0]
-		var best_cost := INF
-		for a in available:
-			var cost: float = players[d].pos.distance_to(players[a].pos)
-			if marks.get(d,-1)==a: cost-=1.5
-			if cost<best_cost:
-				best_cost=cost
-				best=a
-		result[d]=best
-		available.erase(best)
-	return result
+	var attackers := team_ids(0)
+	var defenders := team_ids(1)
+	attackers.erase(ally_chaser)
+	defenders.erase(rival_chaser)
+	return TeamAI.assign(players,defenders,attackers,marks)
+
+func tactical_roles(team: int) -> Dictionary:
+	return TeamAI.roles(team_ids(team),active_ally if team==0 else active_rival,{} if team==0 else marks,team==0)
 
 # Repulsion is a steering preference, not teleportation or collision-driven ball movement.
 func separated_velocity(i: int, desired: Vector3, positions: Array[Vector3]) -> Vector3:
@@ -574,10 +565,9 @@ func tactical_destination(i: int, ally_chaser: int, rival_chaser: int, samples: 
 		dest=anchor.lerp(dest,0.65)
 	else:
 		# Assign distinct cover targets; preserve goal-side positioning.
-		var marked: int = marks.get(i,(i-3+1)%3)
-		if marked==ally_chaser: marked=(marked+1)%3
-		var mark: Vector3 = players[marked].pos
-		dest=mark.lerp(Vector3(0,0,-HALF_LENGTH),0.18)
+		var marked: int = marks.get(i,-1)
+		var mark: Vector3 = players[marked].pos if marked>=0 else ground
+		dest=TeamAI.goal_side(mark,Vector3(0,0,-HALF_LENGTH))
 		if i==4: dest=dest.lerp(ground,0.25)
 		if i==5: dest=dest.lerp(anchor,0.35)
 		dest=anchor.lerp(dest,0.65)
@@ -669,7 +659,7 @@ func tick(dt: float = STEP) -> void:
 		active_ally=choose_chaser(0,3,future,active_ally)
 		active_rival=choose_chaser(3,6,future,active_rival)
 		marks=assign_marks(active_ally,active_rival)
-		next_role_update=elapsed+0.20
+		next_role_update=elapsed+TeamAI.ROLE_INTERVAL
 	var positions: Array[Vector3] = []
 	for player in players: positions.append(player.pos)
 	var ally_chaser := active_ally
