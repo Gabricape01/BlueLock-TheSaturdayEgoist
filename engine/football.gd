@@ -1,6 +1,7 @@
 extends RefCounted
 ## Headless simulation: metres, seconds, X lateral, -Z attacking.
 const TeamAI = preload("res://engine/team_ai.gd")
+const PlayerAI = preload("res://engine/player_ai.gd")
 const HALF_WIDTH := 14.0
 const HALF_LENGTH := 22.0
 const GOAL_HALF := 3.66
@@ -505,11 +506,7 @@ func choose_chaser(first: int, last: int, samples: Array[Dictionary], incumbent:
 			var gap := delta.length()-reach_distance(i,sample.time,delta.normalized())
 			var cost: float = sample.time + maxf(0.0,gap)/speed_limit(i)*2.0
 			if cost < score: score=cost
-		# Rin anticipates, Barou presses nearby loose balls, Nagi favors aerial reception.
-		if i==3: score-=0.08
-		if i==4 and p.pos.distance_to(ball)<5.0: score-=0.12
-		if i==5 and ball.y>0.6: score-=0.10
-		if i==1: score-=0.05
+		score-=PlayerAI.challenge_bonus(i,p.pos.distance_to(ball),ball.y)
 		if i==incumbent: score-=0.18 # avoid swapping on marginal improvements
 		if score<best_score:
 			best_score=score
@@ -563,6 +560,7 @@ func tactical_destination(i: int, ally_chaser: int, rival_chaser: int, samples: 
 			# Grise advances toward a finishing lane rather than chasing his own pass.
 			dest=Vector3(ground.x+side*3.0,0,ground.z-5.0)
 		dest=anchor.lerp(dest,0.65)
+		dest=PlayerAI.support_destination(i,players,team_ids(0),team_ids(1),ground,dest,-1.0,HALF_WIDTH,HALF_LENGTH)
 	else:
 		# Assign distinct cover targets; preserve goal-side positioning.
 		var marked: int = marks.get(i,-1)
