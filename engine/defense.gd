@@ -22,6 +22,7 @@ var outcome := ""
 var goal_conceded := false
 var windup := 0.55
 var last_path := PackedVector3Array()
+var cover_assignments: Dictionary={}
 
 func setup(sim: Football, which: int, level: int, four: bool=false) -> void:
 	index=clampi(which,0,DATA.size()-1)
@@ -30,6 +31,7 @@ func setup(sim: Football, which: int, level: int, four: bool=false) -> void:
 	sim.reset(Football.expand_layout(d[2]) if four else d[2],rival,level)
 	sim.phase="defense_decision"
 	sim.reason=""
+	cover_assignments.clear()
 	route.clear()
 	last_path.clear()
 	cursor=0
@@ -89,6 +91,7 @@ func prepare_followup_shot(sim: Football) -> bool:
 	windup=[0.78,0.65,0.55,0.48][sim.difficulty]
 	target=Vector3(-1.1 if sim.players[0].pos.x>0.0 else 1.1,Football.RADIUS,Football.HALF_LENGTH)
 	sim.players[rival].face=(Vector3(target.x,0,target.z)-sim.players[rival].pos).normalized()
+	cover_assignments.clear()
 	sim.finish("defense_decision","Possesso rivale: chiudi il tiro.")
 	sim.attach_ball()
 	return true
@@ -147,6 +150,32 @@ func fail(sim: Football, message: String) -> void:
 	outcome="failed"
 	sim.finish("lost",message)
 
+# First collective coverage for 4v4. Assign unique marks and keep support players
+# goal-side; the human-controlled defender remains responsible for the intervention.
+func move_support(sim: Football, dt: float) -> void:
+	if sim.players.size()!=9: return
+	if cover_assignments.is_empty():
+		var remaining:=sim.team_ids(1)
+		remaining.erase(rival)
+		for a in sim.team_ids(0):
+			if a==0 or remaining.is_empty(): continue
+			var best: int=remaining[0]
+			for r in remaining:
+				if sim.players[a].pos.distance_to(sim.players[r].pos)<sim.players[a].pos.distance_to(sim.players[best].pos): best=r
+			cover_assignments[a]=best
+			remaining.erase(best)
+	for a in cover_assignments:
+		var r: int=cover_assignments[a]
+		var mark: Vector3=sim.players[r].pos
+		var goal:=Vector3(0,0,Football.HALF_LENGTH)
+		var dest:=mark.lerp(goal,0.12)
+		move(sim,int(a),dest,sim.speed_limit(int(a))*0.72,dt)
+	for r in sim.team_ids(1):
+		if r==rival or r==receiver: continue
+		var anchor: Vector3=sim.support_anchor[r]
+		var dest:=anchor.lerp(Vector3(anchor.x,0,clampf(sim.ball.z+4.0,-18.0,18.0)),0.5)
+		move(sim,r,dest,sim.speed_limit(r)*0.55,dt)
+
 func tick(sim: Football, dt: float) -> void:
 	if not active or sim.phase!="defense_run": return
 	age+=dt
@@ -155,6 +184,7 @@ func tick(sim: Football, dt: float) -> void:
 	if cursor<route.size() and old_player.distance_to(route[cursor])<0.28: cursor+=1
 	var dest: Vector3=route[cursor] if cursor<route.size() else route[-1]
 	move(sim,0,dest,float(sim.players[0].speed),dt)
+	move_support(sim,dt)
 	if action=="carry":
 		if age>=windup:
 			move(sim,rival,target,3.8*float(Football.LEVELS[sim.difficulty][0]),dt)
