@@ -595,8 +595,8 @@ func build_outcome(root: Control) -> void:
 
 func update_outcome() -> void:
 	if outcome_panel==null: return
-	var key := "success" if completed else (sim.phase if sim.phase in ["goal","lost","out"] else "")
-	var show := not key.is_empty() and not paused
+	var key: String = "success" if completed else (sim.phase if sim.phase in ["goal","lost","out"] else "")
+	var show: bool = not key.is_empty() and not paused
 	outcome_panel.visible=show
 	if not show:
 		outcome_key=""
