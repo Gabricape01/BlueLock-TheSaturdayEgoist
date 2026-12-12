@@ -299,7 +299,7 @@ func reset_scenario() -> void:
 	arena.clear_effects()
 	paused=false
 	if audio_menu!=null: audio_menu.visible=false
-	completed=false
+	completed=match_mode and match_model.finished()
 	last_phase=""
 	last_owner=-1
 	kick_age=0.0
