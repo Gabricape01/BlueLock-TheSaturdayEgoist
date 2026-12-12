@@ -311,6 +311,7 @@ func reset_scenario() -> void:
 		defense.setup(sim,defense_index,level,four,match_mode and match_model.integrated)
 	else:
 		sim.reset(Football.expand_layout(d[2]) if four else d[2],holder,level)
+	sim.configure_memory(match_mode and match_model.integrated,match_model.memory_lanes() if match_mode else [])
 	for i in range(actors.size()):
 		actors[i].visible=i<sim.players.size()
 		if i>=sim.players.size() and i<hint_labels.size(): hint_labels[i].hide()
@@ -495,7 +496,7 @@ func check_full_match() -> void:
 	if home==1: explanation="Gol Team Grise."
 	elif away==1: explanation="Gol Team Rin."
 	elif sim.phase=="defended": explanation="Tiro bloccato: nessun gol."
-	match_model.stage_score(home,away,sim.passes,sim.history.size(),explanation)
+	match_model.stage_score(home,away,sim.passes,sim.history.size(),explanation,sim.observed_lanes)
 	completed=true
 	update_hud()
 
