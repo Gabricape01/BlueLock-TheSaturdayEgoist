@@ -1,10 +1,16 @@
 # Changelog
 
-## 5.9.5 (Defensive Gameplay — verifica pendente)
+## 5.9.6 (Full Match 3v3 — CI da verificare)
+- Add six alternating attacking and defending situations with fixed teams Grise/Isagi/Bachira and Rin/Barou/Nagi.
+- Confirm actual goals or neutral turns; keep checkpoint, replay isolation, retry and legacy checkpoint support.
+- Recover into counterattack; rival interceptions and failed pressing can lead to a defendable shot without resetting positions.
+- Add match tests and update CI artifact labels. Not a continuous free-roaming match; collective defense, playable goalkeeper, balance and physical Android testing remain open. No artistic changes.
+
+## 5.9.5 (Defensive Gameplay — CI completata)
 - Add isolated deterministic defense module: Grise follows drawn ground waypoints with finite acceleration; rival pass, carry and shot; swept contact and distinct failed/recovered/blocked results.
 - Three selectable drills, four difficulties, live counterattack after recovery, pause/rewind and replay isolation. No changes to character assets, arena or offensive physics.
 - Add defense tests to full CI. Match-integrated defense, collective marking and player goalkeeper remain open.
-- V5.9.4 CI run 48966880949 completed successfully.
+- V5.9.4 CI run 48966880949 completed successfully; V5.9.5 CI run 48967975055 passed all suites, 48/48 standard scenarios and both exports. Physical device testing remains open.
 
 ## 5.9.4 (Match Engine — verifica pendente)
 - Add six-turn offensive match mode using existing scenarios, provisional/confirmed scores, win/draw/loss, pass and kick totals, and isolated JSON checkpoint.
