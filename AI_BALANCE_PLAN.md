@@ -24,3 +24,8 @@ No omniscient decisions, no teleporting, unique role assignments, stable role ch
 ## 5.9.8.2 autonomy scope
 - OpponentAI scores pass, carry and shot candidates from visible geometry, physical ground-kick range and individual biases. Decision committed before gesture; new decision after successful carry or physical reception, four per situation at most. Grise input remains route drawing; allies may intercept/block by swept contact. No tactical history, no autonomous pass/shot for the human's attacking team. Dribbling is straight/lateral carry selection, not a full skill/feint engine. Rival reception checks only designated receiver; defense still uses separate execution path. No final balance tuning or mobile playtest.
 - 36 new assertions plus inherited suites. V5.9.8.1 validated CI 48972218879; V5.9.8.2 verification run 48973161460.
+
+## 5.9.8.3 tactical adaptation
+- Match-local sliding window of eight confirmed observed pass/lob lanes. Observation at actual travel >=2 m without prior contact/exit. Dominance requires >=3 observations, >=60% and a lead of two. One off-ball marked rival shifts target toward dominant lane by at most 1.2 m; no physical boosts. Existing challenger/keeper unaffected.
+- Confirmed-turn memory survives JSON checkpoint, rewind/discard and replay do not add observations, no cross-match or training memory. No learned shot/dribble preference yet. Thresholds initial and subject to balancing.
+- 41 dedicated assertions. V5.9.8.2 validated CI 48973161460; V5.9.8.3 run 48973682905.
