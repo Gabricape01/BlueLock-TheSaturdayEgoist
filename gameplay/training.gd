@@ -9,6 +9,15 @@ const TOON = preload("res://engine/toon.gdshader")
 const OUTLINE = preload("res://engine/character_outline.gdshader")
 const Face = preload("res://engine/facial_controller.gd")
 var faces: Array[Face] = []
+const Aura = preload("res://engine/flow_aura.gd")
+var ally_aura: Aura
+var enemy_aura: Aura
+var flow_clock := 0.0
+var flow_button: Button
+var flow_meter: ProgressBar
+var flow_label: Label
+var lane_mesh: MeshInstance3D
+
 const Editor = preload("res://interface/scenario_editor.gd")
 const Library = preload("res://gameplay/scenario_library.gd")
 var editor_layer: CanvasLayer
@@ -184,6 +193,18 @@ func _ready() -> void:
 	trail_mat.albedo_color=Color("a2e8ff")
 	trail_mesh.material_override=trail_mat
 	add_child(trail_mesh)
+	ally_aura=Aura.new()
+	add_child(ally_aura)
+	enemy_aura=Aura.new()
+	add_child(enemy_aura)
+	lane_mesh=MeshInstance3D.new()
+	lane_mesh.mesh=ImmediateMesh.new()
+	var lanes_material := StandardMaterial3D.new()
+	lanes_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	lanes_material.vertex_color_use_as_albedo=true
+	lane_mesh.material_override=lanes_material
+	lane_mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(lane_mesh)
 	camera=CameraRig.new()
 	camera.fov=CameraRig.HERO_FOV
 	camera.far=120.0
@@ -239,6 +260,8 @@ func reset_scenario() -> void:
 	auto_replay_age=-1.0
 	var d := scenario_data()
 	var holder: int = 0 if custom_action.is_empty() else int(custom_action.holder)
+	sim.flow_enabled=true
+	flow_clock=0.0
 	sim.reset(d[2],holder,level)
 	for face in faces: face.reset()
 	arena.clear_effects()
@@ -261,6 +284,7 @@ func reset_scenario() -> void:
 		play_clip(i,"Idle",true)
 	update_hud()
 	update_scene(0.0)
+	update_flow_visuals(0.0)
 
 func _physics_process(dt: float) -> void:
 	if editor_active: return
@@ -286,6 +310,7 @@ func _physics_process(dt: float) -> void:
 			camera.frame_decision(sim.players[sim.owner].pos)
 		if camera_follow: camera.direct_action(sim.ball,sim.velocity,sim.kick_type,float(sim.spin))
 		update_scene(dt)
+		update_flow_visuals(dt)
 		check_objective()
 	if not paused: arena.tick_visuals(dt)
 	if sim.phase=="goal" and last_phase!="goal":
@@ -453,9 +478,11 @@ func build_ui() -> void:
 	actions.add_theme_constant_override("separation",8)
 	stack.add_child(actions)
 	var guide := Label.new()
-	guide.text="DISEGNA IL CALCIO"
+	guide.text="CALCIO"
 	guide.add_theme_color_override("font_color",Color("91dcff"))
 	actions.add_child(guide)
+	flow_button=button("FLOW",toggle_flow)
+	actions.add_child(flow_button)
 	var stretch := Control.new()
 	stretch.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	stretch.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -479,6 +506,7 @@ func build_ui() -> void:
 	root.add_child(info)
 	info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	info.offset_left=25; info.offset_top=-139; info.offset_bottom=-116
+	build_flow_ui(root)
 	build_replay_ui()
 
 func toggle_cinematic() -> void:
@@ -521,6 +549,7 @@ func rewind() -> void:
 		camera_follow=false
 		cancel_gesture()
 		center_camera()
+		update_flow_visuals(0.0)
 		update_hud()
 func next_scenario() -> void:
 	if not custom_action.is_empty():
@@ -557,6 +586,7 @@ func update_hud() -> void:
 	rewind_button.disabled=sim.history.is_empty()
 	view_button.text=CameraRig.MODES[camera.mode]
 	if replay_button!=null: replay_button.disabled=tape.recording or tape.frames.size()<2 or sim.phase in ["flight","windup"]
+	update_flow_hud()
 
 func update_offscreen() -> void:
 	if hint_labels.is_empty(): return
@@ -697,6 +727,7 @@ func end_drag(point: Vector2) -> void:
 			if sim.kick(plan.destination,"auto",plan.bend,1.0,direct_gesture):
 				kick_age=0.0
 				auto_replay_age=-1.0
+				update_flow_visuals(0.0)
 				tape.begin(visual_frame())
 				seen_contact=0
 				keeper_pose_age=10.0
@@ -725,6 +756,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_Q: camera.orbit(Vector2(45,0)); update_hud()
 			KEY_E: camera.orbit(Vector2(-45,0)); update_hud()
 			KEY_C: cycle_view()
+			KEY_F: toggle_flow()
 			KEY_SPACE: center_camera()
 			KEY_R: rewind()
 			KEY_ESCAPE: toggle_pause()
@@ -774,7 +806,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # Record presentation state, never mutate the simulator during playback.
 func visual_frame() -> Dictionary:
-	var frame := {"ball":ball_model.transform,"actors":[],"animations":[],"faces":[],"phase":sim.phase,"passes":sim.passes,"ring":holder_ring.visible,"ring_pos":holder_ring.position,"net_age":arena.net_age,"net_side":arena.active_net}
+	var frame := {"ball":ball_model.transform,"actors":[],"animations":[],"faces":[],"phase":sim.phase,"passes":sim.passes,"ring":holder_ring.visible,"ring_pos":holder_ring.position,"net_age":arena.net_age,"net_side":arena.active_net,"flow_ally":ally_aura.actor if ally_aura.visible else -1,"flow_rival":enemy_aura.actor if enemy_aura.visible else -1,"flow_time":flow_clock}
 	for i in range(actors.size()):
 		frame.actors.append(actors[i].transform)
 		var player := animators[i]
@@ -873,6 +905,7 @@ func start_replay() -> void:
 		if player!=null: player.pause()
 	for label in markers: label.visible=false
 	trail_mesh.visible=false
+	lane_mesh.visible=false
 	ui.visible=false
 	replay_ui.visible=true
 	show_replay_frame()
@@ -881,6 +914,7 @@ func show_replay_frame() -> void:
 	var frame := tape.sample()
 	if frame.is_empty(): return
 	apply_visual_frame(frame)
+	apply_replay_auras(frame)
 	var point: Vector3 = frame.ball.origin
 	camera.offset=Vector3.ZERO
 	camera.focus=point+Vector3(0,0.2,-1.3)
@@ -915,6 +949,7 @@ func stop_replay() -> void:
 	if not tape.playing: return
 	tape.playing=false
 	apply_visual_frame(replay_saved,true)
+	update_flow_visuals(0.0)
 	camera.focus=replay_camera.focus
 	camera.yaw=replay_camera.yaw
 	camera.pitch=replay_camera.pitch
@@ -981,3 +1016,66 @@ func play_custom(data: Dictionary) -> void:
 	scenario_select.add_item("CUSTOM · "+str(data.name))
 	scenario_select.select(Scenarios.DATA.size())
 	reset_scenario()
+
+func build_flow_ui(root: Control) -> void:
+	var panel := make_panel()
+	root.add_child(panel)
+	panel.position=Vector2(12,86)
+	panel.custom_minimum_size=Vector2(360,64)
+	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var column := VBoxContainer.new()
+	panel.add_child(column)
+	flow_label=Label.new()
+	flow_label.add_theme_font_size_override("font_size",15)
+	flow_label.modulate=Color("8cecff")
+	column.add_child(flow_label)
+	flow_meter=ProgressBar.new()
+	flow_meter.custom_minimum_size.y=12
+	flow_meter.max_value=100
+	flow_meter.show_percentage=false
+	var fill := StyleBoxFlat.new()
+	fill.bg_color=Color("38c9ff")
+	fill.set_corner_radius_all(3)
+	flow_meter.add_theme_stylebox_override("fill",fill)
+	column.add_child(flow_meter)
+
+func toggle_flow() -> void:
+	if paused or completed or editor_active or tape.playing or drag_kind=="aim": return
+	if sim.arm_flow():
+		update_flow_hud()
+		update_flow_visuals(0.0)
+
+func update_flow_hud() -> void:
+	if flow_meter==null: return
+	flow_meter.value=sim.flow_charge
+	flow_button.disabled=paused or completed or sim.phase!="decision" or sim.owner<0 or sim.owner>=3 or sim.flow_charge<100
+	flow_button.text="FLOW ✓" if sim.flow_armed else "FLOW"
+	var index: int = sim.flow_actor if sim.flow_actor>=0 else sim.owner
+	var ability: String = Football.FLOW_NAMES[index] if index>=0 and index<3 else "EGO"
+	flow_label.text=("FLOW ATTIVO  ·  "+ability) if sim.flow_armed or sim.flow_actor>=0 else "%s  ·  FLOW %d%%"%[ability,sim.flow_charge]
+	if sim.rival_flow>=0: flow_label.text+="  |  "+Football.FLOW_NAMES[sim.rival_flow]
+
+func update_flow_visuals(dt: float) -> void:
+	flow_clock+=dt
+	var ally: int = sim.flow_actor if sim.flow_actor>=0 else (sim.owner if sim.flow_armed else -1)
+	var rival: int = sim.rival_flow
+	ally_aura.show_actor(ally,actors[ally].position if ally>=0 else Vector3.ZERO,flow_clock)
+	enemy_aura.show_actor(rival,actors[rival].position if rival>=0 else Vector3.ZERO,flow_clock)
+	var mesh := lane_mesh.mesh as ImmediateMesh
+	mesh.clear_surfaces()
+	lane_mesh.visible=sim.phase=="decision" and sim.flow_armed and sim.owner==1
+	if lane_mesh.visible:
+		mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+		for i in [0,2]:
+			var gap: float = sim.lane_clearance(i)
+			mesh.surface_set_color(Color("68f6b6") if gap>=1.5 else Color("ffc06e"))
+			mesh.surface_add_vertex(Vector3(sim.ball.x,0.045,sim.ball.z))
+			mesh.surface_add_vertex(actors[i].position+Vector3.UP*0.045)
+		mesh.surface_end()
+
+func apply_replay_auras(frame: Dictionary) -> void:
+	var ally: int = frame.get("flow_ally",-1)
+	var rival: int = frame.get("flow_rival",-1)
+	var time: float = frame.get("flow_time",0.0)
+	ally_aura.show_actor(ally,actors[ally].position if ally>=0 else Vector3.ZERO,time)
+	enemy_aura.show_actor(rival,actors[rival].position if rival>=0 else Vector3.ZERO,time)
