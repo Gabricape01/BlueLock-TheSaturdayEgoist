@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.9.2 (UI and UX)
+- Compact sports HUD, touch targets, holder portrait and Flow card, unified dark-blue theme, modal pause menu and animated success/failure panels.
+- Preserve scenario selection, difficulty, editor, replay, camera and rewind. Add UI checks and actual screenshots. V5.9.1 CI completed successfully; 5.9.2 awaits validation.
+
 ## 5.9.1 (Flow and abilities)
 - Deterministic Flow gauge, arm/cancel, one-action consumption and pass-based recharge. Grise shot speed, Isagi lane guidance and direct shot, Bachira run speed and curved delivery. Higher difficulty enemy rotation: Rin reaction, Barou press, Nagi aerial control. Rewind restores charge and rival rotation.
 - Character-colored aura, HUD and recorded replay effects; 27 new checks and three real in-game captures. Existing normal engine behavior unchanged when Flow disabled; training starts with full gauge. V5.9 CI passed both exports.
