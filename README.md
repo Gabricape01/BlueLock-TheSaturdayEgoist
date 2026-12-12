@@ -1,15 +1,15 @@
 # BLUE LOCK — The Saturday Egoist
-**Versione in sviluppo: V5.9.8.2 — Autonomous Opponents. Ultima baseline verificata: V5.9.8.1 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48972218879)).**  
+**Versione in sviluppo: V5.9.8.3 — Tactical Memory. Ultima baseline verificata: V5.9.8.2 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il nuovo motore è un ambiente di allenamento: **non è ancora la campagna completa**. Il prototipo HTML precedente e main restano preservati.
 
 ## Download e verifica
-- [Ultimo collaudo verificato, V5.9.8.1](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48972218879) — success.
-- [Progetto Godot](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48972218879/artifacts/16615487485)
-- [APK debug Android](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48972218879/artifacts/16615432844)
-- [Build Windows debug](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48972218879/artifacts/16616350665)
-- [Catture Godot](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48972218879/artifacts/16615512466)
-- [Log dei test](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48972218879/artifacts/16615966978)
-- [CI V5.9.8.2](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460) — da verificare.
+- [Ultimo collaudo verificato, V5.9.8.2](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460) — success.
+- [Progetto Godot](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460/artifacts/16616601096)
+- [APK debug Android](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460/artifacts/16616700666)
+- [Build Windows debug](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460/artifacts/16615573747)
+- [Catture Godot](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460/artifacts/16615909530)
+- [Log dei test](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460/artifacts/16616680756)
+- [CI V5.9.8.3](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905) — verifica in corso.
 
 Gli artefatti Actions hanno scadenza; usare il run più recente per rigenerarli. Gli APK debug richiedono installazione consentita da Android e non sono una release pubblica. Nessun test su telefono fisico attestato.
 
@@ -18,6 +18,9 @@ In 3v3 e 4v4 il coordinatore assegna marcature globali e ruoli stabili. V5.9.8.1
 
 ## V5.9.8.2 — autonomia avversaria
 Nelle partite integrate 3v3 e 4v4 il possessore rivale valuta passaggi raggiungibili, conduzioni in sei direzioni e tiri verso cinque punti dello specchio. Le preferenze di Rin, Barou e Nagi non impongono più il tipo d'azione. Decisione fissata prima del gesto; nuova decisione dopo ricezione o conduzione completata, senza reset delle posizioni. Le intercettazioni e i blocchi dei compagni richiedono un contatto fisico; il recupero lascia la palla all'effettivo intercettatore. Limite di quattro decisioni rivali per situazione, senza punto artificiale. Le tre prove difensive guidate restano invariate. Memoria tattica, 2v2, bilanciamento, finte avanzate e playtest fisico restano aperti. Le ricezioni avversarie sono ancora limitate al destinatario selezionato. Nessuna modifica artistica.
+
+## V5.9.8.3 — memoria tattica
+Nelle partite integrate 3v3 e 4v4 si registrano le corsie X del pallone dopo almeno 2 m di tragitto effettivo di passaggi/lob alleati senza contatto o uscita precedente. Non si leggono destinazione del gesto, tiri o input futuri. Le ultime otto osservazioni confermate sono conservate nel checkpoint; per adattarsi servono almeno tre, quota dominante >=60% e vantaggio di almeno due sul secondo. Un solo difensore avversario fuori palla anticipa lateralmente fino a 1.2 m verso la corsia dominante, senza aumentare velocità o cambiare il giocatore primario. Memoria aggiornata tra turni confermati; rewind/riprova non insegnano azioni scartate, nuova partita e allenamento non ereditano memoria. Non è apprendimento persistente fra match né adattamento a dribbling/tiri. I valori sono iniziali, da bilanciare. Nessuna modifica artistica.
 
 ## Avvio
 Scaricare il progetto CI (estrarre anche l'eventuale ZIP interno), installare Godot 4.6 Standard, importare `project.godot`, premere F5. Per il branch sorgente grezzo, rigenerare prima modelli e audio:
