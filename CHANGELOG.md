@@ -1,5 +1,10 @@
 # Changelog
 
+## 7.2.0 • Visual
+- Due atlanti WebP e un inserto dalla roadmap. Interfaccia manga, scelte dinamiche, camera offensiva dedicata e riepilogo XP. Nessuna modifica ai dati di salvataggio.
+- Test headless Godot 4.7.2 a 1280×720. Corretto il margine fra palla e comandi inferiori. Catture di scena e collaudo grafico su dispositivo da verificare.
+
+
 ## 7.1.0 • Story
 - Sami e Nico rimangono nel prologo esterno. Le scene interne e le indicazioni in campo usano i personaggi del progetto.
 - 211 battute di scena, 52 risposte, 6 incarichi, salvataggi per scena e migrazione V7.0. Verifiche headless delle risposte, dell’archivio e delle ricompense uniche. Immagini e verifica su telefono ancora aperte.

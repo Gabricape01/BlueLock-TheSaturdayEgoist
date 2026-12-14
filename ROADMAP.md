@@ -2,6 +2,9 @@
 Aggiornata il 12/12/2026. Baseline verificata: V5.9.6, [CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48969895954).
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
+## V7.2 • prima integrazione visiva
+Menu, dialoghi, blocco e stanze, inserti manga, risultati e finale usano le tavole offline. Il campo usa la camera di campagna, il punteggio dinamico e una freccia sul gesto. Restano da verificare la leggibilità con rendering, le prove su telefono, l’esplorazione interna e i ritratti individuali. Modelli e animazioni congelati.
+
 ## V7.1 • ampliamento narrativo
 24 scene, tre decisioni per capitolo, sei consegne opzionali e reazioni agli esiti. Riferimenti a sfondi, inserti e ritratti predisposti. Restano da produrre e verificare la grafica e le build di destinazione.
 

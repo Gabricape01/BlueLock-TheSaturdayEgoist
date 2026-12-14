@@ -135,6 +135,7 @@ func frame_decision(point: Vector3) -> void:
 		return
 	if cinematic_enabled: restore_hero_composition()
 	focus = point + Vector3.FORWARD * HERO_LOOK_AHEAD
+	story_view()
 	offset = Vector3.ZERO
 
 func follow_action(ball: Vector3, velocity: Vector3) -> void:
@@ -170,3 +171,12 @@ func update_view(immediate: bool = false, dt: float = 0.0) -> void:
 	if position.distance_squared_to(look_point) > 0.0001:
 		look_at(look_point, Vector3.UP)
 	initialized = true
+
+# A lower attacking angle keeps the ball above the gesture controls.
+var story_angle := false
+func story_view() -> void:
+	if not story_angle or mode!=0 or aim_locked or not cinematic_enabled: return
+	pitch=0.36
+	distance=12.4
+	target_fov=59.0
+	yaw=-0.10

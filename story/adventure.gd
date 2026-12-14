@@ -1,4 +1,9 @@
 extends Control
+const Art=preload("res://story/art.gd")
+const PAPER=Art.PAPER
+const BLACK=Art.BLACK
+const BLUE=Art.BLUE
+var printing:Tween
 const UI = preload("res://interface/ego_theme.gd")
 const BOOK = preload("res://story/chapter.json")
 const FIELD = preload("res://gameplay/Training.tscn")
@@ -73,7 +78,7 @@ func btn(words,x,y,w,action:Callable,lit:=false)->Button:
 	b.text=words
 	b.position=Vector2(x,y)
 	b.size=Vector2(w,54)
-	if lit: UI.accent(b)
+	Art.button(b,lit)
 	b.pressed.connect(action)
 	layer.add_child(b)
 	return b
@@ -102,26 +107,16 @@ func screen(id:String,heading:String):
 		layer.create_tween().tween_property(layer,"modulate:a",1.0,0.16)
 	if save_error: txt("Salvataggio non riuscito",740,22,295,44,16,GOLD)
 
-func illustration(path:String):
-	if path.is_empty() or not ResourceLoader.exists(path): return
-	var image:=TextureRect.new()
-	image.texture=load(path)
-	image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	image.position=Vector2(45,99)
-	image.size=Vector2(1190,566)
-	image.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	layer.add_child(image)
-	box(45,99,1190,566,Color("07132182"))
-
 func portrait(x,y,w):
-	var face:=TextureRect.new()
-	face.texture=HERO
-	face.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	face.position=Vector2(x,y)
-	face.size=Vector2(w,w*1.125)
-	face.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	layer.add_child(face)
+	Art.art(layer,Art.tile(Art.INK,1),x,y,w,w*1.12)
+
+func page_art(index:int,x,y,w,h):
+	return Art.art(layer,Art.tile(Art.INK,index),x,y,w,h)
+
+func spread(index:int):
+	box(36,100,1208,586,PAPER)
+	page_art(index,666,108,570,570)
+	box(59,122,53,6,BLUE)
 
 func write_slot(slot:="auto"):
 	var path:=prefix+slot+".json"
@@ -165,19 +160,18 @@ func home():
 	if is_instance_valid(field): remove_field()
 	archive=false
 	screen("home","THE SATURDAY EGOIST")
-	txt("GRISE",54,98,740,160,119)
-	txt("IL SABATO SI GIOCA.",61,258,630,58,32,CYAN)
-	txt("Otto capitoli    /    Un contratto    /    Numero 09",64,321,710,44,20,PALE)
-	portrait(793,124,413)
-	txt("IT–01     •     PUNTA CENTRALE",809,600,410,40,18,GOLD)
+	spread(0)
+	Art.headline(txt("THE SATURDAY",68,144,560,67,48,BLACK))
+	Art.headline(txt("EGOIST",64,188,565,123,100,BLUE))
+	txt("GRISE    /    09       •       PUNTA CENTRALE",74,313,545,40,18,BLACK)
 	var auto:=read_slot("auto")
-	btn("Continua" if auto.is_empty() else "Continua   /   %02d   %s"%[auto.ch,BOOK.data[auto.ch].title],64,395,560,resume.bind("auto"),true).disabled=auto.is_empty()
-	btn("Nuova partita",64,461,272,confirm_new)
-	btn("Carica manuale",352,461,272,resume.bind("manual")).disabled=read_slot("manual").is_empty()
-	btn("Allenamento",64,527,272,launch.bind(true))
-	btn("Extra  /  Capitoli",352,527,272,extras)
-	btn("Impostazioni",64,593,272,settings)
-	txt("BUILD   7.1     /     OFFLINE",362,600,300,42,15,PALE)
+	btn("Continua" if auto.is_empty() else "Continua   /   %02d   %s"%[auto.ch,BOOK.data[auto.ch].title],70,382,558,resume.bind("auto"),not auto.is_empty()).disabled=auto.is_empty()
+	btn("Nuova partita",70,447,273,confirm_new,auto.is_empty())
+	btn("Carica manuale",355,447,273,resume.bind("manual")).disabled=read_slot("manual").is_empty()
+	btn("Allenamento",70,512,273,launch.bind(true))
+	btn("Extra  /  Capitoli",355,512,273,extras)
+	btn("Impostazioni",70,577,273,settings)
+	txt("V7.2    /    OFFLINE",390,584,222,40,16,BLACK)
 
 func settings():
 	screen("settings","IMPOSTAZIONI")
@@ -251,36 +245,50 @@ func current_scene()->Dictionary:
 func dialogue():
 	var c:=current_scene()
 	screen("talk","%02d    /    %s     •     SCENA %d/3"%[state.ch,chapter().place,state.part+1])
-	illustration(c.insert if state.stage=="reply" and ResourceLoader.exists(c.insert) else c.background)
-	txt(chapter().title.to_upper(),56,125,775,148,60)
-	var path:String=c.portrait[state.line] if state.line<c.lines.size() else ""
-	if path!="" and ResourceLoader.exists(path):
-		portrait(917,110,247)
-		layer.get_child(-1).texture=load(path)
-	else: portrait(917,110,247)
-	if (archive or state.ch<2 or state.part>0 or state.line!=0) and state.line<c.lines.size() and c.lines[state.line][0]!="GRISE":
-		txt("IN ASCOLTO   /   09",65,307,600,48,18,PALE)
-	if state.line==c.lines.size() and state.stage=="talk":
-		txt("Cosa rispondi?",62,275,695,70,28,CYAN)
+	var deciding:bool=state.line==c.lines.size() and state.stage=="talk"
+	var answer:bool=state.stage=="reply"
+	var speaker:String=c.lines[state.line][0] if not deciding and not answer else ""
+	var photo:Texture2D=Art.place(c.bg)
+	if ResourceLoader.exists(c.background): photo=load(c.background)
+	if speaker=="EGO" or (state.ch==0 and state.part==2 and deciding): photo=Art.GATE
+	var insert:Texture2D=Art.tile(Art.INK,Art.PANELS[state.ch][state.part])
+	if answer and ResourceLoader.exists(c.insert): insert=load(c.insert)
+	elif not answer and not deciding:
+		var file:String=c.portrait[state.line]
+		if not file.is_empty() and ResourceLoader.exists(file): insert=load(file)
+	box(36,102,1208,586,PAPER)
+	box(43,109,663,572,BLACK)
+	if answer:
+		Art.art(layer,insert,47,113,655,564)
+	else:
+		Art.art(layer,photo,47,113,655,368)
+		Art.art(layer,insert,47,486,655,191)
+		if speaker=="GRISE  /  PENSIERO":
+			box(47,113,655,368,Color("06133246"))
+			page_art(4,47,486,655,191)
+	Art.headline(txt(chapter().title.to_upper(),732,124,489,76,32,BLACK))
+	box(735,210,465,3,BLUE)
+	if deciding:
+		txt("LA TUA SCELTA",735,226,465,44,19,BLUE)
 		for i in c.choices.size():
-			btn(c.choices[i],63,359+i*63,690,choose.bind(i),i==0)
+			btn(c.choices[i],735,286+i*72,471,choose.bind(i),i==0)
 		return
-	var entry:Array=c.lines[state.line] if state.stage=="talk" else ["ESITO",c.reply[state.pick]]
-	if state.stage=="reply" and state.part<2:
+	var entry:Array=c.lines[state.line] if not answer else ["ESITO",c.reply[state.pick]]
+	if answer and state.part<2:
 		entry[0]+="    /    "+("Rivalità +1" if state.pick==0 else "Intesa +1")
-	if not archive and state.stage=="talk" and state.part==0 and state.line==0 and state.ch>=2:
+	txt(entry[0],735,224,471,54,20,BLUE)
+	line_label=txt(entry[1],735,286,469,183,24,BLACK)
+	line_label.vertical_alignment=VERTICAL_ALIGNMENT_TOP
+	if not archive and not answer and state.part==0 and state.line==0 and state.ch>=2:
 		var previous:String=state.flags.get("echo"+str(state.ch-1),"")
-		if previous!="": txt(previous,64,293,790,78,17,GOLD)
-	box(46,390,1188,286,Color("0d1d32"))
-	box(46,390,1188,4,CYAN)
-	txt(entry[0],76,413,830,44,21,CYAN)
-	line_label=txt(entry[1],76,457,1117,126,26)
+		if previous!="": txt(previous,735,478,466,96,17,Color("395578"))
 	if not slow:
 		line_label.visible_ratio=0
-		line_label.create_tween().tween_property(line_label,"visible_ratio",1.0,entry[1].length()*0.017)
-	btn("Indietro",76,601,156,back_line).disabled=state.line==0 or state.stage=="reply"
-	btn("Alla scelta",249,601,180,skip_lines).disabled=state.stage=="reply"
-	btn("Avanti   →",979,601,218,next_line,true)
+		printing=line_label.create_tween()
+		printing.tween_property(line_label,"visible_ratio",1.0,entry[1].length()*0.017)
+	btn("Indietro",734,598,126,back_line).disabled=state.line==0 or answer
+	btn("Alla scelta",869,598,145,skip_lines).disabled=answer
+	btn("Avanti   →",1023,598,184,next_line,true)
 
 func back_line():
 	state.line-=1
@@ -309,10 +317,8 @@ func next_line():
 	else: route()
 
 func slow_finish():
-	var words:=line_label.text
-	line_label.hide()
-	txt(words,76,457,1117,126,26)
-	line_label=layer.get_child(-1)
+	if printing and printing.is_valid(): printing.kill()
+	line_label.visible_ratio=1.0
 
 func choose(i:int):
 	state.pick=i
@@ -337,6 +343,8 @@ func hub():
 	target=hero
 	destination=-1
 	screen("hub","BLOCCO 09    /    CAP. %02d    •    %s"%[state.ch,chapter().title])
+	Art.art(layer,Art.place("corridoio"),45,102,1190,435)
+	box(45,102,1190,435,Color("00173228"))
 	btn("Profilo",783,17,142,profile)
 	btn("Salva",939,17,146,manual)
 	for i in ROOMS.size():
@@ -345,11 +353,10 @@ func hub():
 		var b:=btn(ROOMS[i] if not locked else "Cap. %02d  ·  %s"%[LEVELS[i],ROOMS[i]],pos.x-124,pos.y-27,248,walk.bind(i))
 		b.disabled=locked
 		box(pos.x-123,pos.y+30,246,3,CYAN if not locked else Color("22374c"))
-	box(56,247,1160,182,Color("112844"))
-	for i in 25: box(72+46*i,339,24,2,Color("346083"))
+	box(45,536,1190,4,CYAN)
 	avatar=box(0,0,42,42,CYAN)
 	var sprite:=TextureRect.new()
-	sprite.texture=HERO
+	sprite.texture=Art.tile(Art.INK,5)
 	sprite.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	sprite.size=Vector2(38,42)
 	sprite.position=Vector2(2,0)
@@ -416,7 +423,11 @@ func resolve_quest():
 func visit(i:int):
 	room=i
 	screen("room","BLOCCO 09    /    "+ROOMS[i])
-	txt(ROOMS[i].to_upper(),60,124,1040,100,54)
+	Art.art(layer,Art.tile(Art.BLOCK,Art.ROOMS[i]),45,104,1190,345)
+	box(45,104,1190,345,Color("00112334"))
+	box(45,258,1190,213,Color("06142be9"))
+	box(45,123,490,80,Color("071022da"))
+	Art.headline(txt(ROOMS[i].to_upper(),65,123,465,80,40))
 	txt(PEOPLE[i],66,262,600,60,24,CYAN)
 	var q:Array=chapter().quest
 	var step:=quest_step()
@@ -492,7 +503,9 @@ func trial(title:String,optional:bool):
 		if k>0 and sequence.back()==lane: lane=(lane+1)%3
 		sequence.append(lane)
 	screen("trial","PROVA   /   "+title)
-	txt(title.to_upper(),60,114,795,90,48)
+	Art.art(layer,Art.place("gabbia" if title=="Gabbia" else "campo"),45,104,1190,476)
+	box(45,104,1190,476,Color("031226ad"))
+	Art.headline(txt(title.to_upper(),60,114,795,90,48))
 	marker=txt("",895,123,340,65,25,GOLD)
 	var instruction: String={"Smarcamento":"Segui il segnale di Isagi. Entra nello spazio indicato prima che cambi.", "Dribbling":"Supera il difensore cambiando lato. Tocca solo quando compare il verde.", "Allenamento":"Memorizza la sequenza, poi ripetila da sinistra a destra."}.get(title,"Tocca una corsia libera. Evita il rosso e cambia lato a ogni tocco.")
 	txt(instruction,64,213,1120,66,23)
@@ -635,11 +648,19 @@ func finish(ok:bool,detail:String):
 
 func result_screen():
 	screen("result",chapter().title)
-	txt(state.result,68,142,1120,128,45,CYAN if state.won else GOLD)
-	txt(chapter().post[0 if state.won else 1],72,294,1090,131,28)
-	txt("Rin  /  Ci rivediamo alla prossima prova." if state.rival>state.bond else "Isagi  /  Ho capito il tuo movimento. Me lo segno.",72,423,1100,52,21,CYAN)
-	btn("Riprova",72,495,234,begin)
-	btn("Conferma   /   +%d XP"%(50 if state.won else 15),329,495,357,advance,true)
+	var draw:bool=state.result.begins_with("PAREGGIO")
+	spread(2 if state.won else (1 if draw else 3))
+	var title:="VITTORIA" if state.won else ("PAREGGIO" if draw else "PROVA PERSA")
+	Art.headline(txt(title,68,143,570,90,62,BLACK))
+	txt(state.result,72,232,548,70,25,BLUE)
+	txt(chapter().post[0 if state.won else 1],72,307,555,114,22,BLACK)
+	txt("Rin  /  Ci rivediamo alla prossima prova." if state.rival>state.bond else "Isagi  /  Ho capito il tuo movimento. Me lo segno.",72,425,545,70,18,Color("395578"))
+	var reward:=50 if state.won else 15
+	txt("GRISE    /    %d XP     →     %d XP"%[state.xp,state.xp+reward],73,496,548,48,19,BLUE)
+	box(73,547,543,8,Color("c2d2e5"))
+	box(73,547,543*float((state.xp+reward)%60)/60,8,BLUE)
+	btn("Riprova",72,591,182,begin)
+	btn("Conferma   /   +%d XP"%reward,267,591,351,advance,true)
 
 func advance():
 	if state.ch>0:
@@ -659,13 +680,14 @@ func advance():
 
 func ending():
 	screen("final","FIRMA    /    "+state.club)
-	txt("MARCO   «GRISE»",64,137,1110,92,64)
-	txt("N° 09    /    %s    /    %d XP    /    %d prove vinte"%( [state.club,state.xp,state.wins] ),68,263,1120,60,26,CYAN)
+	page_art(8,720,128,515,515)
+	Art.headline(txt("MARCO   «GRISE»",64,117,642,92,57))
+	txt("N° 09    /    %s    /    %d XP    /    %d prove vinte"%( [state.club,state.xp,state.wins] ),68,217,630,65,21,CYAN)
 	var note: String="Per la squadra del sabato." if state.pick==0 else "Per chi ha contato anche il settimo."
 	if state.flags.get("decision_0_0",0)==1:
 		note+="    /    Ora leggo il terzino prima di ricevere."
 	else:
 		note+="    /    Adesso so perché Gabri urlava «Lasciala!»."
-	txt(note,69,323,1115,45,22,GOLD)
-	txt("Il tuo contratto è pronto. Resta una cosa da fare.\nApri il pacchetto del Secret Santa. La prossima maglia è tua.",69,366,1105,148,31)
-	txt("Per Marco, da Gabri     •     Ci vediamo sabato.",69,580,1050,79,24,GOLD)
+	txt(note,69,286,605,91,21,GOLD)
+	txt("Il tuo contratto è pronto. Resta una cosa da fare.\nApri il pacchetto del Secret Santa. La prossima maglia è tua.",69,388,606,165,27)
+	txt("Per Marco, da Gabri     •     Ci vediamo sabato.",69,571,627,79,21,GOLD)

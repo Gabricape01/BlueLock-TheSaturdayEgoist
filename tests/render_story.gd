@@ -15,15 +15,25 @@ func run():
 	await shot("02_invitation")
 	for scene_id in 3:
 		a.skip_lines()
+		if scene_id==2: await shot("05_ego")
 		a.choose(0)
+		if scene_id==1: await shot("06_insert")
 		a.next_line()
 	for scene_id in 3:
 		a.skip_lines()
 		a.choose(1)
 		a.next_line()
 	await shot("03_block")
+	a.visit(1)
+	await shot("07_gym")
 	a.begin()
 	await shot("04_trial")
+	a.finish(true,"Tre varchi superati")
+	await shot("08_result")
+	a.state.ch=2
+	a.launch(false)
+	await shot("09_pitch")
+	a.remove_field()
 	quit()
 
 func shot(title:String):

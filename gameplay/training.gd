@@ -126,6 +126,9 @@ var camera_follow := false
 var arena: Arena
 var toon_cache := {}
 
+const StoryArt = preload("res://story/art.gd")
+var story_score: Label
+var story_face: Texture2D
 signal story_concede
 signal story_exit
 signal story_finish(won: bool, detail: String)
@@ -350,7 +353,11 @@ func reset_scenario() -> void:
 	cancel_gesture()
 	touch.clear()
 	pinch_active=false
+	camera.story_angle=adventure and not defense_mode
 	camera.reset_view(sim.players[holder].pos+Vector3.FORWARD*CameraRig.HERO_LOOK_AHEAD)
+	if camera.story_angle:
+		camera.story_view()
+		camera.update_view(true)
 	camera_follow=false
 	for i in range(sim.players.size()):
 		clips[i]=""
@@ -573,6 +580,15 @@ func build_ui() -> void:
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top.offset_left=16; top.offset_top=12; top.offset_right=-16; top.offset_bottom=76
 	top.add_theme_constant_override("separation",10)
+	if adventure:
+		story_face=StoryArt.tile(StoryArt.INK,1)
+		var board:=make_panel()
+		board.add_theme_stylebox_override("panel",EgoTheme.style(Color("f0f5ff"),Color("1462f4"),2,9))
+		top.add_child(board)
+		story_score=ui_text(board,"GRISE   /   09",19,Color("0b245c"))
+		story_score.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		StoryArt.headline(story_score)
+		story_score.custom_minimum_size.x=204
 	var mission := make_panel()
 	top.add_child(mission)
 	mission.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -903,6 +919,15 @@ func update_hud() -> void:
 	if match_resume!=null: match_resume.disabled=not FileAccess.file_exists(match_model.save_path)
 	difficulty_select.disabled=match_mode
 	if match_mode: update_match_hud()
+	if adventure and story_score!=null:
+		if match_mode:
+			var tally:=match_model.score()
+			tally.x+=int(match_model.pending.get("home",0))
+			tally.y+=int(match_model.pending.get("away",0))
+			story_score.text="GRISE   %d – %d   RIVALI"%[tally.x,tally.y]
+			heading.text="%dv%d    /    AZIONE %d DI %d"%[match_model.team_size,match_model.team_size,mini(match_model.results.size()+1,6),match_model.turn_count()]
+		else:
+			story_score.text="GRISE    /    09"
 	if adventure and match_mode and match_model.results.size()==3 and sim.phase=="decision" and not paused:
 		status.text="Isagi  /  Chiudono il centro. Prova ad allargare il gioco."
 	if adventure and not match_mode:
@@ -1395,7 +1420,7 @@ func update_flow_hud() -> void:
 	var index: int = 0 if defense_mode and not defense.recovered else (sim.flow_actor if sim.flow_actor>=0 else sim.owner)
 	var ability: String = Football.FLOW_NAMES[index] if index>=0 and index<3 else "EGO"
 	if index>=0 and index<3:
-		portrait.texture=PORTRAITS[index]
+		portrait.texture=story_face if adventure and index==0 else PORTRAITS[index]
 		identity_label.text="%s  /  #%02d"%[Football.PROFILES[index][0].to_upper(),NUMBERS[index]]
 	elif index==7:
 		portrait.texture=null
