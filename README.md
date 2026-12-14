@@ -1,6 +1,13 @@
 # BLUE LOCK — The Saturday Egoist
-**Versione in sviluppo: V8.0.0 — Adventure, prova offline. Ultima baseline verificata: V5.9.8.3 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905)).**  
+**Versione in sviluppo: V8.1.0 — Android e vignette, hotfix. Ultima baseline verificata: V5.9.8.3 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
+
+## V8.1 • hotfix Android e vignette
+
+- I tocchi sul campo vengono acquisiti prima dei controlli GUI; un dito disegna dal pallone o ruota la camera da una zona libera, due dita zoomano e spostano la visuale. I tocchi iniziati sulla HUD restano ai pulsanti. Il passaggio in background annulla il gesto.
+- Ogni battuta usa un'immagine locale a 655 × 506 unità virtuali, senza ritagliarla. VIGNETTA + apre la vista ingrandita. Se un file individuale non è presente, si usa un'immagine degli atlanti inclusi; per Rin e Anri, senza ritratto disponibile, si mostra l'ambiente. Non sono state create nuove illustrazioni: i ritratti e le scene specifiche mancanti saranno da completare con la regia narrativa.
+- Campagna, testi, IA, salvataggi e simulazione restano invariati. Il test visuale include eventi touch sintetici via viewport. Il test su dispositivo Android fisico rimane necessario.
+- [Build e test del ramo V8.1](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions?query=branch%3Av8.1-android-visual-hotfix).
 
 ## V8.0 • prova offline
 
