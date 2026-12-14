@@ -127,6 +127,9 @@ var arena: Arena
 var toon_cache := {}
 
 const StoryArt = preload("res://story/art.gd")
+var move_buttons:Array[Button]=[]
+var manga:Control
+var manga_anim:Tween
 var story_score: Label
 var story_face: Texture2D
 signal story_concede
@@ -304,6 +307,7 @@ func play_clip(i: int, name: String, loop: bool, speed: float=1.0) -> void:
 	clips[i]=name
 
 func reset_scenario() -> void:
+	clear_manga()
 	defense.reset_turn()
 	if match_mode:
 		match_model.discard()
@@ -374,7 +378,7 @@ func _physics_process(dt: float) -> void:
 	if not paused and not completed:
 		if defense_mode and sim.phase=="defense_run": defense.tick(sim,dt)
 		else: sim.tick(dt)
-	sound.update_mix(dt,sim.phase in ["windup","flight","defense_run"] or sim.flow_armed,paused)
+	sound.update_mix(dt,sim.phase in ["windup","flight","defense_run","burst"] or sim.flow_armed,paused)
 	if not paused:
 		if not direct_gesture: receive_age+=dt
 		keeper_pose_age+=dt
@@ -383,7 +387,7 @@ func _physics_process(dt: float) -> void:
 			if absf(sim.spin)>8.0: sound.cue("curve",sim.ball)
 			if sim.flow_actor>=0: sound.cue("flow_"+str(sim.flow_actor),sim.players[sim.flow_actor].pos)
 			if sim.rival_flow>=0: sound.cue("flow_"+str(sim.rival_flow),sim.players[sim.rival_flow].pos)
-		if sim.phase in ["flight","defense_run"]: sound.update_steps(dt,sim.players,sim.ball)
+		if sim.phase in ["flight","defense_run","burst"]: sound.update_steps(dt,sim.players,sim.ball)
 		if sim.contact_serial!=seen_contact:
 			var contact_sound: String = {"catch":"catch","parry":"parry","receive":"receive","interception":"intercept","challenge":"challenge","deflection":"deflect","pass":"pass","shot":"shot"}.get(sim.last_contact,"")
 			if not contact_sound.is_empty(): sound.cue(contact_sound,sim.ball)
@@ -391,12 +395,14 @@ func _physics_process(dt: float) -> void:
 			if sim.last_contact in ["catch","parry"]: keeper_pose_age=0.0
 			update_hud()
 		if sim.phase=="windup" or sim.phase=="flight": kick_age+=dt
+		if sim.phase=="burst" and camera.mode==0:
+			camera.focus=sim.ball+Vector3.FORWARD*CameraRig.HERO_LOOK_AHEAD
 		if sim.phase=="flight": camera_follow=true
 		elif sim.phase not in ["windup"]: camera_follow=false
-		if sim.phase=="decision" and last_phase in ["flight","defense_run"]:
-			receive_actor=sim.owner
+		if sim.phase=="decision" and last_phase in ["flight","defense_run","burst"]:
+			receive_actor=sim.owner if last_phase!="burst" else -1
 			receive_origin=sim.first_touch_point if sim.first_touch_available else ball_model.position
-			receive_age=0.0
+			receive_age=10.0 if last_phase=="burst" else 0.0
 			camera_follow=false
 			camera.frame_decision(sim.players[sim.owner].pos)
 		if camera_follow: camera.direct_action(sim.ball,sim.velocity,sim.kick_type,float(sim.spin))
@@ -406,6 +412,10 @@ func _physics_process(dt: float) -> void:
 		check_objective()
 		if completed and not was_completed: sound.cue("success",sim.ball)
 	if not paused: arena.tick_visuals(dt)
+	if adventure and camera.cinematic_enabled and last_phase!=sim.phase:
+		if sim.phase=="goal": show_manga(2,"GOL   /   "+str(sim.players[sim.kicker].name).to_upper())
+		elif sim.phase=="lost": show_manga(7,"INTERCETTO")
+		elif sim.phase=="windup" and sim.flow_actor>=0: show_manga(4,"FLOW")
 	if sim.phase=="goal" and last_phase!="goal":
 		sound.cue("net",sim.ball)
 		sound.cue("goal",sim.ball)
@@ -424,7 +434,7 @@ func _physics_process(dt: float) -> void:
 	if not paused:
 		if tape.recording:
 			tape.append_frame(visual_frame())
-			if sim.phase not in ["windup","flight","defense_run"]:
+			if sim.phase not in ["windup","flight","defense_run","burst"]:
 				tape.recording=false
 				if sim.phase=="goal" and camera.cinematic_enabled: auto_replay_age=0.65
 				update_hud()
@@ -443,8 +453,8 @@ func update_scene(dt: float) -> void:
 		if i==sim.kicker and sim.phase in ["windup","flight"] and kick_age<0.7:
 			play_clip(i,"Shot" if sim.kick_type=="shot" else "Pass",false,1.75)
 		elif i==receive_actor and receive_age<0.65 and sim.phase=="decision": play_clip(i,"Receive",false)
-		elif p.vel.length()>5.5 and sim.phase in ["flight","defense_run"]: play_clip(i,"Sprint",true,clampf(p.vel.length()/7.0,0.8,1.4))
-		elif p.vel.length()>0.5 and sim.phase in ["flight","defense_run"]: play_clip(i,"Run",true,clampf(p.vel.length()/5.0,0.8,1.5))
+		elif p.vel.length()>5.5 and sim.phase in ["flight","defense_run","burst"]: play_clip(i,"Sprint",true,clampf(p.vel.length()/7.0,0.8,1.4))
+		elif p.vel.length()>0.5 and sim.phase in ["flight","defense_run","burst"]: play_clip(i,"Run",true,clampf(p.vel.length()/5.0,0.8,1.5))
 		else: play_clip(i,"Idle",true)
 		var expression := "Neutral"
 		if sim.phase=="goal": expression="Joy" if Football.allied(i) else "Surprise"
@@ -468,7 +478,7 @@ func update_scene(dt: float) -> void:
 		holder_ring.position=sim.players[controlled].pos+Vector3.UP*0.025
 	var mesh := trail_mesh.mesh as ImmediateMesh
 	mesh.clear_surfaces()
-	if sim.trail.size()>1 and sim.phase in ["flight","defense_run"]:
+	if sim.trail.size()>1 and sim.phase in ["flight","defense_run","burst"]:
 		mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
 		for p in sim.trail: mesh.surface_add_vertex(p)
 		mesh.surface_end()
@@ -650,6 +660,11 @@ func build_ui() -> void:
 	actions.add_child(replay_button)
 	rewind_button=button("↶ Rewind",rewind)
 	actions.add_child(rewind_button)
+	if adventure:
+		for side in [-1,1]:
+			var b:=button("Scatto",start_move.bind(side))
+			actions.add_child(b)
+			move_buttons.append(b)
 	var stretch := Control.new()
 	stretch.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	stretch.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -816,6 +831,7 @@ func center_camera() -> void:
 	camera.reset_view(point+Vector3.FORWARD*CameraRig.HERO_LOOK_AHEAD)
 	update_hud()
 func rewind() -> void:
+	clear_manga()
 	if match_mode and match_model.integrated:
 		if match_model.finished(): return
 		if defense_mode or sim.history.is_empty():
@@ -914,12 +930,17 @@ func update_hud() -> void:
 	next_button.text="Editor" if not custom_action.is_empty() else "Avanti →"
 	rewind_button.disabled=sim.history.is_empty()
 	view_button.text=CameraRig.MODES[camera.mode]
-	if replay_button!=null: replay_button.disabled=tape.recording or tape.frames.size()<2 or sim.phase in ["flight","windup","defense_run"]
+	if replay_button!=null: replay_button.disabled=tape.recording or tape.frames.size()<2 or sim.phase in ["flight","windup","defense_run","burst"]
 	update_flow_hud()
 	if match_resume!=null: match_resume.disabled=not FileAccess.file_exists(match_model.save_path)
 	difficulty_select.disabled=match_mode
 	if match_mode: update_match_hud()
 	if adventure and story_score!=null:
+		for i in move_buttons.size():
+			var b:=move_buttons[i]
+			b.text=("Dribbla" if sim.owner==0 else "Taglia")+(" SX" if i==0 else " DX")
+			b.visible=sim.phase=="decision" and not completed and not sim.move_used and not paused
+		if sim.phase=="burst": status.text=sim.reason
 		if match_mode:
 			var tally:=match_model.score()
 			tally.x+=int(match_model.pending.get("home",0))
@@ -1260,7 +1281,7 @@ func restart_replay() -> void:
 	if tape.playing: show_replay_frame()
 
 func start_replay() -> void:
-	if tape.playing or sim.phase in ["windup","flight","defense_run"] or not tape.start(): return
+	if tape.playing or sim.phase in ["windup","flight","defense_run","burst"] or not tape.start(): return
 	auto_replay_age=-1.0
 	cancel_gesture()
 	touch.clear()
@@ -1644,3 +1665,45 @@ func update_defense_hud() -> void:
 func open_motion_lab() -> void:
 	if paused and not has_node("CharacterLab"):
 		add_child(load("res://lab/Lab.tscn").instantiate())
+
+func start_move(side:int) -> void:
+	if not adventure or paused or completed or tape.playing or drag_kind!="": return
+	if not sim.grise_move(side):
+		status.text="Spazio insufficiente. Cambia lato o gioca il pallone."
+		return
+	auto_replay_age=-1.0
+	receive_actor=-1
+	receive_age=10
+	seen_contact=0
+	audio_events.clear()
+	sound.drain()
+	tape.begin(visual_frame())
+	update_hud()
+
+func clear_manga() -> void:
+	if manga_anim and manga_anim.is_valid(): manga_anim.kill()
+	if is_instance_valid(manga):
+		manga.queue_free()
+		manga=null
+
+func show_manga(tile:int, caption:String) -> void:
+	clear_manga()
+	manga=Control.new()
+	manga.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	ui.add_child(manga)
+	manga.position=Vector2(18,115)
+	StoryArt.art(manga,StoryArt.tile(StoryArt.INK,tile),0,0,258,150)
+	var band:=ColorRect.new()
+	band.position=Vector2(0,150)
+	band.size=Vector2(258,38)
+	band.color=StoryArt.BLUE
+	band.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	manga.add_child(band)
+	var title:=ui_text(band,caption,20,Color.WHITE)
+	title.position=Vector2(13,5)
+	title.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	manga_anim=create_tween()
+	manga_anim.tween_property(manga,"position:x",18.0,0.12).from(-265.0)
+	manga_anim.tween_interval(0.55)
+	manga_anim.tween_property(manga,"modulate:a",0.0,0.18)
+	manga_anim.tween_callback(manga.queue_free)

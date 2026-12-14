@@ -138,6 +138,7 @@ func lane_clearance(receiver: int) -> float:
 
 func reset(positions: Array, holder: int, level: int) -> void:
 	configure_memory(false,[])
+	move_used=false
 	flow_charge=100
 	flow_armed=false
 	flow_actor=-1
@@ -202,7 +203,7 @@ func attach_ball() -> void:
 		ball = p.pos + p.face * 0.42 + Vector3.UP * RADIUS
 
 func snapshot() -> Dictionary:
-	return {"players":players.duplicate(true),"ball":ball,"owner":owner,"passes":passes,"interceptions":interceptions,"last_receiver":last_receiver,"first_touch_point":first_touch_point,"first_touch_available":first_touch_available,"flow_charge":flow_charge,"flow_armed":flow_armed,"rival_charge":rival_charge,"rival_uses":rival_uses,"observed_lanes":observed_lanes.duplicate()}
+	return {"move_used":move_used,"players":players.duplicate(true),"ball":ball,"owner":owner,"passes":passes,"interceptions":interceptions,"last_receiver":last_receiver,"first_touch_point":first_touch_point,"first_touch_available":first_touch_available,"flow_charge":flow_charge,"flow_armed":flow_armed,"rival_charge":rival_charge,"rival_uses":rival_uses,"observed_lanes":observed_lanes.duplicate()}
 
 func rewind() -> bool:
 	if history.is_empty():
@@ -218,6 +219,7 @@ func rewind() -> bool:
 	rival_charge=int(state.get("rival_charge",0))
 	rival_uses=int(state.get("rival_uses",0))
 	rival_flow=-1
+	move_used=state.get("move_used",false)
 	players.assign(state.players)
 	ball = state.ball
 	owner = state.owner
@@ -272,6 +274,7 @@ func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 
 	if flat.length() < 0.7 or (kind=="auto" and not gesture_allowed(destination)):
 		return false
 	history.append(snapshot())
+	move_used=false
 	flow_actor=owner if flow_enabled and flow_armed and flow_charge>=100 else -1
 	if flow_actor>=0: flow_charge=0
 	flow_armed=false
@@ -662,6 +665,9 @@ func finish(result: String, text: String) -> void:
 	for p in players: p.vel = Vector3.ZERO
 
 func tick(dt: float = STEP) -> void:
+	if phase=="burst":
+		tick_move(dt)
+		return
 	if phase == "windup":
 		windup -= dt
 		if windup <= 0.0:
@@ -824,3 +830,78 @@ func tick(dt: float = STEP) -> void:
 	if velocity.length() < 0.2: stopped_time += dt
 	else: stopped_time = 0.0
 	if elapsed > 9.0 or stopped_time > 2.0: finish("out","Pallone non raggiunto.")
+
+# One acceleration per possession. A cut leaves possession with the teammate.
+var move_used := false
+var move_side := 0
+var move_marker := -1
+const MOVE_TIME := 0.86
+
+func grise_move(side:int) -> bool:
+	if phase!="decision" or move_used or not allied(owner) or side not in [-1,1]: return false
+	var start:Vector3=players[0].pos
+	if absf(start.x+side*2.7)>HALF_WIDTH-0.8 or start.z < -HALF_LENGTH+4.4: return false
+	history.append(snapshot())
+	move_used=true
+	move_side=side
+	move_marker=-1
+	var best:=INF
+	for id in team_ids(1):
+		var gap:=start.distance_squared_to(players[id].pos)
+		if gap<best:
+			move_marker=id
+			best=gap
+	elapsed=0.0
+	first_touch_available=false
+	first_time_kick=false
+	phase="burst"
+	reason="Cambio di passo" if owner==0 else "Taglio senza palla"
+	trail.clear()
+	kicker=-1
+	last_contact=""
+	contact_serial=0
+	return true
+
+func tick_move(dt:float) -> void:
+	elapsed+=dt
+	var old_ball:=ball
+	var runner:Dictionary=players[0]
+	var carrying:=owner==0
+	var lane:=Vector3(move_side,0,0)
+	var direction:Vector3
+	if carrying and elapsed<0.15:
+		direction=(-lane*0.85+Vector3.FORWARD).normalized()
+	else:
+		direction=(lane*(0.95 if elapsed<0.58 else 0.32)+Vector3.FORWARD).normalized()
+	var positions:Array[Vector3]=[]
+	for p in players: positions.append(p.pos)
+	var pace:=speed_limit(0)*(0.86 if carrying else 1.0)
+	runner.vel=runner.vel.move_toward(direction*pace,runner.accel*dt*1.45)
+	runner.face=runner.face.slerp(direction,minf(1,dt*10)).normalized()
+	runner.pos+=separated_velocity(0,runner.vel,positions)*dt
+	runner.pos.x=clampf(runner.pos.x,-HALF_WIDTH+0.6,HALF_WIDTH-0.6)
+	runner.pos.z=maxf(-HALF_LENGTH+0.7,runner.pos.z)
+	if carrying:
+		attach_ball()
+		velocity=(ball-old_ball)/dt
+		trail.append(ball)
+	var opponents:=team_ids(1)
+	opponents.append(6)
+	for i in opponents:
+		var rival:Dictionary=players[i]
+		var mark:Vector3=runner.pos if i==move_marker else ball
+		if i!=6 and elapsed>=reaction(i):
+			var pursuit:Vector3=(mark-rival.pos).normalized()*speed_limit(i)
+			rival.vel=rival.vel.move_toward(pursuit,rival.accel*dt)
+			rival.pos+=separated_velocity(i,rival.vel,positions)*dt
+			if rival.vel.length()>0.01: rival.face=rival.vel.normalized()
+		var reach:=0.86 if i==6 else 0.66
+		if contact_fraction(old_ball,ball,positions[i],rival.pos,reach,1.3)>=0:
+			owner=i
+			interceptions+=1
+			contact_serial+=1
+			last_contact="interception"
+			finish("lost","Contrasto di "+str(rival.name)+". Prova l’altra corsia.")
+			return
+	if elapsed>=MOVE_TIME:
+		finish("decision","Scegli il tiro o il passaggio." if carrying else "Grise si è smarcato. Cerca il passaggio.")

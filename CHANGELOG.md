@@ -1,5 +1,11 @@
 # Changelog
 
+## 7.3.0 • Immersion
+- Scatto con finta e taglio senza palla nella simulazione. Rilevamento dei contrasti durante l’azione, limiti del campo, snapshot, replay, pannelli manga.
+- Camminata nelle stanze, postazioni, prove di potenza e precisione, ricordi. Separata la schermata di conversazione per evitare di aggiornare un avatar già rimosso.
+- Firma persistente, contratto e carta PNG. Regalo accessibile dopo la firma. Test di integrazione headless Godot 4.7.2. Verifica visiva ed export grafici su dispositivo ancora aperti.
+
+
 ## 7.2.0 • Visual
 - Due atlanti WebP e un inserto dalla roadmap. Interfaccia manga, scelte dinamiche, camera offensiva dedicata e riepilogo XP. Nessuna modifica ai dati di salvataggio.
 - Test headless Godot 4.7.2 a 1280×720. Corretto il margine fra palla e comandi inferiori. Catture di scena e collaudo grafico su dispositivo da verificare.

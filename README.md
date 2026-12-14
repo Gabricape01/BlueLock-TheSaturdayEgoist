@@ -1,6 +1,14 @@
 # BLUE LOCK — The Saturday Egoist
-**Versione in sviluppo: V7.2.0 — Adventure, prototipo. Ultima baseline verificata: V5.9.8.3 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905)).**  
+**Versione in sviluppo: V7.3.0 — Adventure, prototipo. Ultima baseline verificata: V5.9.8.3 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
+
+## Immersione • 7.3
+
+- Avvia con F5 e usa Continua per riprendere la campagna esistente. Nel blocco tocca una porta, poi il pavimento per spostarti o un pulsante per raggiungere la persona o l’oggetto indicato. Puoi usare anche le frecce. Gli interni sono illustrazioni con un’area percorribile e due punti interattivi per stanza.
+- In palestra premi Calcia nella fascia verde. In sala video ripeti la sequenza. Sul campo tocca i bersagli mobili. Il primo allenamento superato in ciascun capitolo assegna 15 XP, un punto di controllo e 25 punti Flow. I ricordi in mensa e negli spogliatoi danno 5 XP ciascuno, una volta per campagna.
+- Nelle azioni offensive di storia usa Dribbla SX/DX se Grise ha palla oppure Taglia SX/DX se la possiede un alleato. Hai una scelta laterale prima del calcio successivo. I difensori possono intervenire durante il movimento. Traccia il tiro o il passaggio come di consueto. Rewind ripristina la situazione precedente. In pausa, Regia disattiva gli inserti manga.
+- Il contratto finale è un ricordo di gioco. Firma come Grise sblocca la carta e il regalo. I pulsanti PNG tentano il salvataggio in Download e, se necessario, nella cartella dati del gioco. Controlla il percorso mostrato. Il salvataggio dell’immagine richiede il rendering.
+- Esegui godot --headless -s tests/test_immersion.gd per verificare il movimento e il percorso di interazione. Il workflow grafico include anche la verifica dei due PNG.
 
 ## Grafica • 7.2
 
@@ -20,7 +28,7 @@ Per la grafica futura ogni scena in story/chapter.json ha un campo background, u
 
 ## Avventura • 7.0
 
-Nel pacchetto con gli asset generati, apri project.godot e premi F5. Dal clone GitHub esegui prima i due generatori indicati nella sezione Avvio. [Build e catture del ramo](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions?query=branch%3Av7.2-visual).
+Nel pacchetto con gli asset generati, apri project.godot e premi F5. Dal clone GitHub esegui prima i due generatori indicati nella sezione Avvio. [Build e catture del ramo](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions?query=branch%3Av7.3-immersion).
 
 - Nuova partita apre l’invito. Continua legge il checkpoint automatico. Salva nel corridoio crea un secondo slot. Extra permette di rileggere i capitoli sbloccati senza scrivere sui salvataggi.
 - Tocca una porta per camminare fino alla stanza. Incontra due persone per un bonus. Le prove facoltative di memoria aumentano controllo e Flow. Le stanze sono schermate di interazione provvisorie.

@@ -26,6 +26,22 @@ var line_label: Label
 var hero := Vector2(640,350)
 var target := hero
 var room := -1
+var next_spot := -1
+var beat := 0.0
+var precision_round := 0
+var precision_time := 0.0
+var export_busy := false
+const STATIONS = ["Armadietto","Pedana","Vassoio","Maglia 09","Monitor","Bersagli","Tabellone","Ingresso"]
+const NOTES = [
+	"Sulla panca c’è un biglietto. «Sabato, solita ora. La maglia la porti tu.»",
+	"Rilascia il tiro quando la barra attraversa la fascia verde.",
+	"Riso, pollo e una mela. Rin si è già preso l’ultimo dolce.",
+	"Sul retro del nove trovi cucite due iniziali. M. G.",
+	"Ricorda le quattro corsie. Dopo il primo tocco la sequenza scompare.",
+	"Colpisci i bersagli prima che il portiere si sposti.",
+	"Il tabellone si accende. Per un istante compare il tuo nome.",
+	"La prossima sfida è pronta. Puoi tornare nel blocco prima del calcio d’inizio."
+]
 var destination := -1
 var avatar: Control
 var marker: Label
@@ -171,7 +187,7 @@ func home():
 	btn("Allenamento",70,512,273,launch.bind(true))
 	btn("Extra  /  Capitoli",355,512,273,extras)
 	btn("Impostazioni",70,577,273,settings)
-	txt("V7.2    /    OFFLINE",390,584,222,40,16,BLACK)
+	txt("V7.3    /    OFFLINE",390,584,222,40,16,BLACK)
 
 func settings():
 	screen("settings","IMPOSTAZIONI")
@@ -386,6 +402,11 @@ func walk(i:int):
 	target=door(i)
 
 func _input(e:InputEvent):
+	if page=="room" and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
+		var local:Vector2=e.position-layer.position
+		if Rect2(85,300,1100,220).has_point(local):
+			next_spot=-1
+			target=local
 	if page=="hub" and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
 		var p:Vector2=e.position-layer.position
 		if Rect2(56,247,1160,182).has_point(p):
@@ -393,6 +414,23 @@ func _input(e:InputEvent):
 			target=p
 
 func _process(dt):
+	if page=="precision":
+		update_precision(dt)
+		return
+	if page=="room":
+		var vector:=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
+		if vector!=Vector2.ZERO:
+			next_spot=-1
+			target=(hero+vector*370*dt).clamp(Vector2(90,300),Vector2(1180,520))
+		hero=hero.move_toward(target,550*dt)
+		avatar.position=hero-Vector2(27,30)
+		if hero==target and next_spot>=0:
+			var spot:=next_spot
+			next_spot=-1
+			if spot==0: conversation(room)
+			elif spot==1: station()
+			else: hub()
+		return
 	if page=="hub":
 		var direction:=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 		if direction!=Vector2.ZERO:
@@ -423,6 +461,71 @@ func resolve_quest():
 func visit(i:int):
 	room=i
 	screen("room","BLOCCO 09    /    "+ROOMS[i])
+	Art.art(layer,Art.tile(Art.BLOCK,Art.ROOMS[i]),45,100,1190,473)
+	box(45,100,1190,473,Color("00172b33"))
+	box(45,103,1190,70,Color("071020ca"))
+	Art.headline(txt(ROOMS[i].to_upper(),67,108,500,60,34))
+	var q:Array=chapter().quest
+	var step:=quest_step()
+	var mission:bool=step<2 and i==int(q[step])
+	txt("Missione   /   "+q[2] if mission else "Tocca il pavimento per spostarti",602,111,590,55,19,GOLD)
+	var positions:=spot_positions()
+	for j in 2:
+		var caption:String=("Parla con "+PEOPLE[i]) if j==0 else STATIONS[i]
+		var at:Vector2=positions[j]
+		btn(caption,at.x-119,218,238,approach.bind(j),j==0)
+		box(at.x-3,274,6,24,CYAN if j==0 else GOLD)
+		box(at.x-28,320,56,4,CYAN if j==0 else GOLD)
+		if j==0:
+			var badge:=box(at.x-22,276,44,43,BLUE)
+			if PEOPLE[i]=="Isagi":
+				Art.art(badge,preload("res://assets/ui/isagi.svg"),2,2,40,39)
+			else:
+				txt(PEOPLE[i].substr(0,2).to_upper(),at.x-22,276,44,43,18).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		else:
+			txt("◆",at.x-30,275,60,45,30,GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	hero=Vector2(625,488)
+	target=hero
+	next_spot=-1
+	avatar=box(0,0,54,60,CYAN)
+	Art.art(avatar,Art.tile(Art.INK,5),2,2,50,56)
+	avatar.position=hero-Vector2(27,30)
+	btn("Corridoio",58,604,220,approach.bind(2))
+	txt("Scegli una persona o un oggetto. Grise si avvicinerà per interagire.",314,597,892,67,20,PALE)
+
+func spot_positions()->Array:
+	var x:=230+(room%3)*78
+	return [Vector2(x,356),Vector2(1260-x,356),Vector2(145,520)]
+
+func approach(index:int):
+	next_spot=index
+	target=spot_positions()[index]
+
+func station():
+	screen("station",ROOMS[room])
+	Art.art(layer,Art.tile(Art.BLOCK,Art.ROOMS[room]),44,102,1192,365)
+	box(44,280,1192,187,Color("06142be9"))
+	Art.headline(txt(STATIONS[room],72,291,960,56,33,CYAN))
+	txt(NOTES[room],72,357,1080,94,23)
+	btn("Indietro",67,553,209,visit.bind(room))
+	if room in [1,4,5]: btn("Allenati",308,553,298,room_drill,true)
+	elif room==7: btn("Vai alla prova",308,553,298,begin,true)
+	elif room==6: btn("Vedi classifica",308,553,298,profile,true)
+	elif room==0: btn("Salva",308,553,298,manual,true)
+	else:
+		var key:="find"+str(room)
+		btn("Ricordo raccolto" if state.flags.has(key) else "Raccogli   /   +5 XP",308,553,298,collect.bind(key),true).disabled=state.flags.has(key)
+
+func collect(key:String):
+	if state.flags.has(key): return
+	state.flags[key]=true
+	state.xp+=5
+	write_slot()
+	station()
+
+func conversation(i:int):
+	room=i
+	screen("conversation","BLOCCO 09    /    "+ROOMS[i])
 	Art.art(layer,Art.tile(Art.BLOCK,Art.ROOMS[i]),45,104,1190,345)
 	box(45,104,1190,345,Color("00112334"))
 	box(45,258,1190,213,Color("06142be9"))
@@ -441,10 +544,10 @@ func visit(i:int):
 	var key:="%s-%s"%[state.ch,i]
 	var done:bool=state.flags.has(key)
 	btn("Già completata" if done else "Parla   /   +10 XP",64,492,300,interact.bind(key,i),true).disabled=done
-	if i in [1,4,5]: btn("Allenati",383,492,218,trial.bind("Allenamento",true))
+	if i in [1,4,5]: btn("Allenati",383,492,218,room_drill)
 	if i==7: btn("Vai alla prova",383,492,218,begin,true)
-	btn("Corridoio",64,593,240,hub)
-	if i in [1,4,5]: txt("Allenamento completato · bonus già attivo" if state.bonus else "Sfida memoria   /   +15 XP e +25 Flow",634,491,586,56,19,CYAN)
+	btn("Nella stanza",64,593,240,visit.bind(i))
+	if i in [1,4,5]: txt("Allenamento completato · bonus già attivo" if state.bonus else "Prima prova del capitolo   /   +15 XP e +25 Flow",634,491,586,56,19,CYAN)
 	if done: txt("Missione completata  ·  "+state.flags[key],65,432,1100,44,19,GOLD)
 
 func interact(key:String,i:int):
@@ -464,6 +567,77 @@ func interact(key:String,i:int):
 	else: state.bond+=1
 	write_slot()
 	visit(i)
+
+func room_drill():
+	if room==4:
+		trial("Allenamento",true)
+		return
+	precision_round=0
+	precision_time=18.0 if assist else 12.0
+	beat=0
+	screen("precision","ALLENAMENTO    /    "+ROOMS[room])
+	Art.art(layer,Art.tile(Art.BLOCK,Art.ROOMS[room]),45,102,1190,465)
+	box(45,102,1190,465,Color("04132bc0"))
+	Art.headline(txt("POTENZA" if room==1 else "BERSAGLI",73,140,720,66,42))
+	marker=txt("",790,143,398,59,23,GOLD)
+	txt(NOTES[room],75,215,1120,66,23)
+	if room==1:
+		box(145,345,990,36,Color("314965"))
+		box(145,345,140,36,Color("38c891")).name="Zone"
+		box(145,329,10,68,Color.WHITE).name="Needle"
+		btn("Calcia",446,457,388,shoot_power,true)
+	else:
+		box(273,293,734,240,Color.WHITE)
+		box(279,299,722,234,Color("183752"))
+		btn("Mira",310,326,110,hit_target,true).name="Target"
+	btn("Esci",66,603,240,visit.bind(room))
+	update_precision(0.0)
+
+func update_precision(dt:float):
+	precision_time-=dt
+	beat+=dt
+	if precision_time<=0:
+		precision_end(false)
+		return
+	marker.text="%.1f s     /     %d su 4"%[precision_time,precision_round]
+	if room==1:
+		var zone:Control=layer.get_node("Zone")
+		zone.size.x=195 if assist else 140
+		zone.position.x=[782,306,875,499][precision_round]
+		layer.get_node("Needle").position.x=145+980*pingpong(beat*(0.78+0.12*precision_round),1.0)
+	else:
+		var slot:=int(beat/(1.45 if assist else 1.05))+precision_round
+		layer.get_node("Target").position=Vector2(315+270*(slot%3),320+127*(slot%2))
+
+func shoot_power():
+	if page!="precision": return
+	var needle:Control=layer.get_node("Needle")
+	if layer.get_node("Zone").get_rect().has_point(needle.position+Vector2(5,35)):
+		hit_target()
+	else: precision_time-=1.0
+
+func hit_target():
+	if page!="precision": return
+	precision_round+=1
+	if precision_round>=4: precision_end(true)
+	else: update_precision(0.0)
+
+func bonus_once():
+	if state.bonus: return
+	state.bonus=true
+	state.xp+=15
+	state.skill+=1
+	write_slot()
+
+func precision_end(ok:bool):
+	var awarded:bool=ok and not state.bonus
+	if ok: bonus_once()
+	screen("drill_result",ROOMS[room])
+	page_art(2 if ok else 3,710,128,510,510)
+	Art.headline(txt("PROVA SUPERATA" if ok else "TEMPO SCADUTO",63,160,623,100,46))
+	txt("+15 XP    /    Controllo +1    /    Flow +25" if awarded else ("Bonus già ottenuto in questo capitolo." if ok else "Centri: %d / 4"%precision_round),65,291,630,78,23,PALE)
+	btn("Riprova",65,445,216,room_drill,true)
+	btn("Indietro",300,445,216,visit.bind(room))
 
 func profile():
 	screen("profile","DOSSIER IT–01")
@@ -552,12 +726,8 @@ func tap_lane(i:int):
 func trial_end(ok:bool):
 	if ok:
 		if practice:
-			if not state.bonus:
-				state.bonus=true
-				state.xp+=15
-				state.skill+=1
-			write_slot()
-			visit(room)
+			bonus_once()
+			conversation(room)
 			return
 		state.flags["trial"+str(state.ch)]=true
 		if state.ch==1: finish(true,"Tre varchi superati"); return
@@ -618,7 +788,13 @@ func turn(data:Dictionary):
 	state.match=data
 	if data.results.size()<6: write_slot()
 	if data.results.size()==3:
-		field.status.text="Isagi  /  Chiudono il centro. Prova ad allargare il gioco."
+		midpoint.call_deferred(field)
+
+func midpoint(current):
+	if not is_instance_valid(current) or field!=current or page!="pitch": return
+	if field.camera.cinematic_enabled:
+		var score:Vector2i=field.match_model.score()
+		field.show_manga(4,"DIFENDI IL VANTAGGIO" if score.x>score.y else "CERCA SPAZIO")
 
 func defer_finish(ok:bool,detail:String):
 	finish.call_deferred(ok,detail)
@@ -678,7 +854,7 @@ func advance():
 	state.stage="talk"
 	route()
 
-func ending():
+func reveal_gift():
 	screen("final","FIRMA    /    "+state.club)
 	page_art(8,720,128,515,515)
 	Art.headline(txt("MARCO   «GRISE»",64,117,642,92,57))
@@ -690,4 +866,66 @@ func ending():
 		note+="    /    Adesso so perché Gabri urlava «Lasciala!»."
 	txt(note,69,286,605,91,21,GOLD)
 	txt("Il tuo contratto è pronto. Resta una cosa da fare.\nApri il pacchetto del Secret Santa. La prossima maglia è tua.",69,388,606,165,27)
-	txt("Per Marco, da Gabri     •     Ci vediamo sabato.",69,571,627,79,21,GOLD)
+	txt("Per Marco, da Gabri     •     Ci vediamo sabato.",69,545,627,79,21,GOLD)
+	btn("Contratto e carta",68,628,296,ending)
+
+func ending():
+	screen("final","FIRMA    /    "+state.club)
+	var signed_deal:bool=state.flags.get("signed",false)
+	box(45,106,1190,450,PAPER)
+	box(45,106,1190,9,BLUE)
+	Art.headline(txt("CONTRATTO DI INGAGGIO",81,135,818,79,46,BLACK))
+	txt("IT–01   /   "+state.club.to_upper()+"     •     N° 09",84,216,750,48,23,BLUE)
+	var terms:="Marco «Grise» entra in squadra come punta centrale.\nPrimo impegno: sabato, al solito campo.\nClausola speciale: il settimo gol si conta."
+	txt(terms,83,271,757,128,23,BLACK)
+	txt("PROVE VINTE   %d / 6      +      %d XP      +      LIV. %d"%[state.wins,state.xp,1+int(state.xp/60)],84,405,749,47,19,BLUE)
+	box(84,516,586,2,BLACK)
+	Art.headline(txt("Marco   /   Grise" if signed_deal else "In attesa della firma",86,456,660,56,28,BLACK))
+	page_art(2 if signed_deal else 6,822,137,383,383)
+	if signed_deal:
+		btn("Apri il regalo",56,592,272,reveal_gift,true)
+		btn("Carta giocatore",344,592,260,player_card)
+		btn("Salva contratto PNG",621,592,298,save_print.bind("Contratto",Rect2(45,106,1190,450)))
+	else:
+		btn("Firma come Grise",56,592,330,sign_deal,true)
+
+func sign_deal():
+	state.flags.signed=true
+	write_slot()
+	ending()
+
+func player_card():
+	screen("card","GRISE    /    CARTA GIOCATORE")
+	box(50,102,1180,458,PAPER)
+	page_art(2,59,111,440,440)
+	Art.headline(txt("09   /   GRISE",538,127,663,99,62,BLACK))
+	txt(state.club.to_upper()+"   •   PUNTA CENTRALE",542,230,631,53,24,BLUE)
+	txt("CONTROLLO     %d       INTESA     %d       RIVALITÀ     %d"%[65+state.skill,state.bond,state.rival],541,304,653,62,20,BLACK)
+	txt("LIVELLO  %d     /     %d XP     /     %d PROVE VINTE"%[1+int(state.xp/60),state.xp,state.wins],541,374,651,61,21,BLACK)
+	txt("Finalizzatore" if state.rival>state.bond else "Regista offensivo",542,459,621,62,31,BLUE)
+	btn("Contratto",57,592,250,ending)
+	btn("Salva carta PNG",329,592,275,save_print.bind("Carta",Rect2(50,102,1180,458)),true)
+
+func save_print(kind:String,area:Rect2):
+	if export_busy or DisplayServer.get_name()=="headless": return
+	export_busy=true
+	var source:=layer
+	source.modulate.a=1
+	await RenderingServer.frame_post_draw
+	export_busy=false
+	if not is_instance_valid(source) or source!=layer: return
+	var shot:=get_viewport().get_texture().get_image()
+	if shot==null or shot.is_empty():
+		txt("Cattura non disponibile",57,655,1080,40,17,GOLD)
+		return
+	var ratio:=Vector2(shot.get_size())/get_viewport().get_visible_rect().size
+	var cut:=shot.get_region(Rect2i(Rect2((layer.position+area.position)*ratio,area.size*ratio)))
+	var filename:="Grise_%s_%d.png"%[kind,int(Time.get_unix_time_from_system())]
+	var path:=OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS).path_join(filename)
+	var err:=cut.save_png(path)
+	if err!=OK:
+		path=ProjectSettings.globalize_path("user://"+filename)
+		err=cut.save_png(path)
+	if not layer.has_node("Receipt"):
+		txt("",57,655,1145,50,16,GOLD).name="Receipt"
+	layer.get_node("Receipt").text="Salvato in "+path if err==OK else "Salvataggio non riuscito"

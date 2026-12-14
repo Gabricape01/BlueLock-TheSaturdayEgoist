@@ -26,6 +26,8 @@ func run():
 	await shot("03_block")
 	a.visit(1)
 	await shot("07_gym")
+	a.room_drill()
+	await shot("10_power")
 	a.begin()
 	await shot("04_trial")
 	a.finish(true,"Tre varchi superati")
@@ -33,7 +35,21 @@ func run():
 	a.state.ch=2
 	a.launch(false)
 	await shot("09_pitch")
+	a.field.show_manga(4,"FLOW")
+	await create_timer(0.18).timeout
+	await shot("11_flow")
 	a.remove_field()
+	a.state.ch=7
+	a.state.club="München"
+	a.state.stage="final"
+	a.sign_deal()
+	await shot("12_contract")
+	await a.save_print("Contratto",Rect2(45,106,1190,450))
+	if not a.layer.has_node("Receipt") or not a.layer.get_node("Receipt").text.begins_with("Salvato"): push_error("Contract export failed")
+	a.player_card()
+	await shot("13_card")
+	await a.save_print("Carta",Rect2(50,102,1180,458))
+	if not a.layer.has_node("Receipt") or not a.layer.get_node("Receipt").text.begins_with("Salvato"): push_error("Card export failed")
 	quit()
 
 func shot(title:String):
