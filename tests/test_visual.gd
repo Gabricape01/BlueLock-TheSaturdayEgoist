@@ -55,11 +55,11 @@ func mouse_move(origin:Vector2,point:Vector2):
 	root.push_input(e,true)
 
 func verify_mobile_mouse(g):
-	g.mobile_input=true
+	g.mobile_input=false
 	var point:=Vector2(180,240)
 	var yaw:float=g.camera.yaw
 	mouse_press(point,true)
-	check(g.mouse_gesture and g.drag_kind=="orbit","emulated mouse starts orbit")
+	check(g.mouse_gesture and g.drag_kind=="orbit","emulated mouse starts orbit without platform flag")
 	mouse_move(point,point+Vector2(100,20))
 	check(absf(g.camera.yaw-yaw)>0.001,"emulated mouse rotates camera")
 	mouse_press(point+Vector2(100,20),false)
@@ -130,6 +130,12 @@ func run():
 	a.slow=true
 	await process_frame
 	inspect()
+	a.touch_probe()
+	touch_press(11,Vector2(200,300),true)
+	touch_move(11,Vector2(200,300),Vector2(300,350))
+	check(a.probe_native>=2 and a.probe_trace.get_point_count()>=2,"home diagnostic receives and draws raw touch")
+	touch_press(11,Vector2(300,350),false)
+	a.home()
 	a.fresh()
 	for i in 8:
 		a.state.ch=i
@@ -168,6 +174,7 @@ func run():
 		print("BALL ",i," ",point)
 		check(Rect2(28,110,1224,447).has_point(point),"ball behind HUD")
 		check(g.story_score!=null and g.story_score.text.contains("GRISE"),"score")
+		check(is_instance_valid(g.touch_debug) and g.touch_debug.text.contains("INPUT"),"diagnostic visible independently of platform")
 		if i==3:
 			verify_touch(g)
 			verify_mobile_mouse(g)
