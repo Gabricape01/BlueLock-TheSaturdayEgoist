@@ -415,8 +415,14 @@ func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 	var speaker:String=entry[0]
 	if answer: speaker+="  /  "+("RIVALITÀ +1" if state.pick==0 else "INTESA +1")
 	txt(speaker,58,549,1160,30,20,CYAN)
-	line_label=txt(entry[1],58,582,1150,60,25,Color("f1f5fb"))
+	line_label=txt(entry[1],58,580,1150,66,25,Color("f1f5fb"))
 	line_label.vertical_alignment=VERTICAL_ALIGNMENT_TOP
+	# Wrap at the true caption width, then fit only unusually long lines.
+	var caption_font:=25
+	while line_label.get_minimum_size().y>66.0 and caption_font>20:
+		caption_font-=1
+		line_label.add_theme_font_size_override("font_size",caption_font)
+	line_label.size=Vector2(1150,66)
 	if answer and not archive and c.has("recall"):
 		var choice:int=state.flags.get("decision_0_0",-1)
 		if choice in [0,1]:

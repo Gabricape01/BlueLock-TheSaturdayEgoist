@@ -152,7 +152,7 @@ func run():
 				check(picture.texture!=null and (picture.size.x>=1100 and picture.size.y>=430 if i==0 else picture.size.y>=500),"large dialogue art")
 				if i==0:
 					check(picture.texture.resource_path==a.Art.CH00_PANELS[int(c.panels[n])-1],"prologue beat art")
-					check(a.line_label.get_minimum_size().y<=64,"prologue dialogue fits caption")
+					check(a.line_label.get_minimum_size().y<=66,"prologue dialogue fits caption: "+str(a.line_label.get_minimum_size().y)+" "+c.lines[n][1])
 					inspect()
 				if i==0 and j==0 and n==0:
 					a.show_vignette(picture.texture)
