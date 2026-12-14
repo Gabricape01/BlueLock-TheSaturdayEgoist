@@ -52,6 +52,9 @@ func run():
 	await shot("13_card")
 	await a.save_print("Carta",Rect2(50,102,1180,458))
 	if not a.layer.has_node("Receipt") or not a.layer.get_node("Receipt").text.begins_with("Salvato"): push_error("Card export failed")
+	a.queue_free()
+	for i in 8: await process_frame
+	await RenderingServer.frame_post_draw
 	quit()
 
 func shot(title:String):
