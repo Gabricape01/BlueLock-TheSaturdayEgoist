@@ -985,7 +985,7 @@ func cancel_gesture() -> void:
 		aim_overlay.set_points(drag_points)
 		aim_overlay.set_sector(PackedVector2Array())
 func near_ball(point: Vector2) -> bool:
-	return sim.phase=="decision" and receive_age>=RECEIVE_SETTLE and not completed and sim.owner>=0 and not camera.is_position_behind(ball_model.position) and camera.unproject_position(ball_model.position).distance_to(point)<58.0
+	return sim.phase=="decision" and receive_age>=RECEIVE_SETTLE and not completed and sim.owner>=0 and not camera.is_position_behind(ball_model.position) and camera.unproject_position(ball_model.position).distance_to(point)<(84.0 if OS.has_feature("mobile") else 58.0)
 func start_drag(point: Vector2, forced: String="") -> void:
 	if paused: return
 	drag_kind=forced if forced!="" else ("defend" if near_defender(point) else ("aim" if near_ball(point) else "orbit"))
@@ -1156,38 +1156,53 @@ func _unhandled_input(event: InputEvent) -> void:
 				start_drag(event.position,"orbit" if event.button_index==MOUSE_BUTTON_RIGHT else ("pan" if event.button_index==MOUSE_BUTTON_MIDDLE else ""))
 			else: end_drag(event.position)
 	elif event is InputEventMouseMotion and drag_kind!="": drag(event.position,event.relative)
-	elif event is InputEventScreenTouch:
+
+# Native touch is captured before GUI dispatch. Only touches originating on the
+# pitch belong to the gesture; HUD presses remain available to Control buttons.
+func touch_hits_hud(point: Vector2) -> bool:
+	for control in [live_top, live_bottom, outcome_panel]:
+		if is_instance_valid(control) and control.is_visible_in_tree() and control.get_global_rect().has_point(point):
+			return true
+	return false
+
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventScreenTouch or event is InputEventScreenDrag): return
+	if not is_instance_valid(ui) or not ui.visible or paused or editor_active or tape.playing or get_node_or_null("CharacterLab") != null: return
+	if event is InputEventScreenTouch:
 		if event.pressed:
+			if touch_hits_hud(event.position) or touch.has(event.index): return
 			touch[event.index]=event.position
 			if touch.size()==1:
 				pinch_active=false
-				var now := Time.get_ticks_msec()/1000.0
-				if now-last_tap<0.30 and event.position.distance_to(last_tap_pos)<45:
-					focus_nearest(event.position)
-					last_tap=-10.0
-				else:
-					last_tap=now
-					last_tap_pos=event.position
-					start_drag(event.position)
+				start_drag(event.position)
 			else:
 				pinch_active=true
 				cancel_gesture()
 		else:
+			if not touch.has(event.index): return
 			touch.erase(event.index)
-			if not pinch_active: end_drag(event.position)
-			if touch.is_empty(): pinch_active=false; cancel_gesture()
-	elif event is InputEventScreenDrag and touch.has(event.index):
+			if event.canceled:
+				cancel_gesture()
+				pinch_active=not touch.is_empty()
+			elif not pinch_active:
+				end_drag(event.position)
+			if touch.is_empty():
+				pinch_active=false
+				cancel_gesture()
+	elif event is InputEventScreenDrag:
+		if not touch.has(event.index): return
+		var old: Vector2=touch[event.index]
 		if touch.size()==2:
-			var keys := touch.keys()
-			var other: Vector2 = touch[keys[1] if keys[0]==event.index else keys[0]]
-			var old: Vector2 = touch[event.index]
-			var before := maxf(1.0,old.distance_to(other))
-			var after := maxf(1.0,event.position.distance_to(other))
-			camera.zoom(before/after)
+			var keys:=touch.keys()
+			var other: Vector2=touch[keys[1] if keys[0]==event.index else keys[0]]
+			camera.zoom(maxf(1.0,old.distance_to(other))/maxf(1.0,event.position.distance_to(other)))
 			camera.pan((event.position-old)*0.5)
 			view_button.text="Libera"
-		elif touch.size()==1 and not pinch_active: drag(event.position,event.relative)
+		elif touch.size()==1 and not pinch_active:
+			drag(event.position,event.position-old)
 		touch[event.index]=event.position
+	get_viewport().set_input_as_handled()
+
 
 # Record presentation state, never mutate the simulator during playback.
 func visual_frame() -> Dictionary:
@@ -1707,3 +1722,9 @@ func show_manga(tile:int, caption:String) -> void:
 	manga_anim.tween_interval(0.55)
 	manga_anim.tween_property(manga,"modulate:a",0.0,0.18)
 	manga_anim.tween_callback(manga.queue_free)
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		touch.clear()
+		pinch_active=false
+		cancel_gesture()
