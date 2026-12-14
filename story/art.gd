@@ -3,6 +3,24 @@ const VOICES=preload("res://art/voices.webp")
 const INK=preload("res://art/ink.webp")
 const BLOCK=preload("res://art/places.webp")
 const GATE=preload("res://art/gate.webp")
+# Chapter 00: each illustrated moment has its own local resource.
+const CH00_PANELS=[
+	"res://art/ch00/01_campetto.webp",
+	"res://art/ch00/02_sette_gol.webp",
+	"res://art/ch00/03_occasione_persa.webp",
+	"res://art/ch00/04_notifica.webp",
+	"res://art/ch00/05_convocazione.webp",
+	"res://art/ch00/06_amici.webp",
+	"res://art/ch00/07_decisione.webp",
+	"res://art/ch00/08_navetta.webp",
+	"res://art/ch00/09_ingresso.webp",
+	"res://art/ch00/10_ego_monitor.webp",
+	"res://art/ch00/11_analisi.webp",
+	"res://art/ch00/12_ego_sfida.webp",
+	"res://art/ch00/13_isagi.webp",
+	"res://art/ch00/14_rin.webp",
+	"res://art/ch00/15_gabbia.webp"
+]
 const PLACES=["campetto","cancello_campetto","ascensore","gabbia","spogliatoi","sala_video","campo","arena","dormitorio","palestra","tunnel","stadio","ufficio","mensa","corridoio","ingresso"]
 const ROOMS=[8,9,13,4,5,6,10,7]
 const PANELS=[[1,6,5],[5,7,4],[4,7,0],[7,4,1],[5,7,4],[1,5,0],[4,7,0],[6,1,6]]

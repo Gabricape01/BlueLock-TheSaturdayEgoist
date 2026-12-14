@@ -154,6 +154,7 @@ func write_slot(slot:="auto"):
 	save_error=f==null
 	if save_error: return
 	state.script_revision=74
+	state.chapter0_revision=1
 	f.store_string(JSON.stringify(state))
 	f.flush()
 	save_error=f.get_error()!=OK
@@ -178,7 +179,11 @@ func read_slot(slot:String)->Dictionary:
 	data.part=int(data.part)
 	if data.part<0 or data.part>=3: return {}
 	var current:Dictionary=BOOK.data[data.ch].scenes[data.part]
-	if data.get("script_revision",0)<74 and current.has("added_at") and data.line>=current.added_at:
+	# V9 replaces only chapter 00. Old mid-scene saves restart the current scene;
+	# confirmed replies retain the selected choice and already granted stats.
+	if data.ch==0 and data.get("chapter0_revision",0)<1:
+		data.line=current.lines.size() if data.stage=="reply" else 0
+	elif data.get("script_revision",0)<74 and current.has("added_at") and data.line>=current.added_at:
 		data.line+=4
 	if data.line>current.lines.size(): return {}
 	if data.get("stage") not in ["talk","reply","hub","play","result","final"]: return {}
@@ -379,12 +384,64 @@ func show_vignette(texture:Texture2D):
 	close.pressed.connect(overlay.queue_free)
 	overlay.add_child(close)
 
+# The prologue uses individual cinematic panels, indexed by narrative beat.
+func chapter0_panel(c:Dictionary,deciding:bool,answer:bool)->int:
+	if answer: return int(c.reply_panels[state.pick])
+	if deciding: return int(c.choice_panel)
+	return int(c.panels[state.line])
+
+func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
+	var index:=chapter0_panel(c,deciding,answer)
+	var primary:Texture2D=load(Art.CH00_PANELS[index-1])
+	# A dark surrounding matte keeps wide and portrait crops uncropped.
+	box(36,94,1208,442,Color("03070c"))
+	var backdrop:=Art.art(layer,primary,44,98,1192,434)
+	backdrop.modulate=Color(0.20,0.24,0.30)
+	var picture:=Art.art(layer,primary,44,98,1192,434)
+	picture.name="DialoguePicture"
+	picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	btn("VIGNETTA  +",908,17,180,show_vignette.bind(primary))
+	box(36,542,1208,164,Color("0b1628"))
+	box(36,542,1208,3,CYAN)
+	if deciding:
+		txt("LA TUA SCELTA   /   "+c.name.to_upper(),56,550,1160,36,19,CYAN)
+		var count:int=c.choices.size()
+		var width:float=(1160.0-12.0*(count-1))/count
+		for i in count:
+			btn(c.choices[i],58+i*(width+12),600,width,choose.bind(i),i==0)
+		txt("PANEL %02d / 15   •   SCENA %d / 3"%[index,state.part+1],58,663,1120,32,14,PALE)
+		return
+	var entry:Array=c.lines[state.line] if not answer else ["ESITO",c.reply[state.pick]]
+	var speaker:String=entry[0]
+	if answer: speaker+="  /  "+("RIVALITÀ +1" if state.pick==0 else "INTESA +1")
+	txt(speaker,58,549,1160,30,20,CYAN)
+	line_label=txt(entry[1],58,582,1150,60,25,Color("f1f5fb"))
+	line_label.vertical_alignment=VERTICAL_ALIGNMENT_TOP
+	if answer and not archive and c.has("recall"):
+		var choice:int=state.flags.get("decision_0_0",-1)
+		if choice in [0,1]:
+			txt("GRISE  /  "+c.recall[choice],58,646,715,48,17,PALE).name="Recall"
+	else:
+		txt("PANEL %02d / 15   •   SCENA %d / 3"%[index,state.part+1],58,646,700,48,15,PALE)
+	if not slow:
+		line_label.visible_ratio=0
+		printing=line_label.create_tween()
+		printing.tween_property(line_label,"visible_ratio",1.0,entry[1].length()*0.017)
+	btn("Indietro",789,648,132,back_line).disabled=state.line==0 or answer
+	btn("Alla scelta",930,648,144,skip_lines).disabled=answer
+	btn("Avanti   →",1083,648,150,next_line,true)
+
 func dialogue():
 	var c:=current_scene()
-	screen("talk","%02d    /    %s     •     SCENA %d/3"%[state.ch,chapter().place,state.part+1])
+	var heading:String="%02d    /    %s     •     SCENA %d/3"%[state.ch,chapter().place,state.part+1]
+	if state.ch==0 and c.has("name"): heading="00   /   "+c.name.to_upper()+"    •    SCENA %d/3"%(state.part+1)
+	screen("talk",heading)
 	var deciding:bool=state.line==c.lines.size() and state.stage=="talk"
 	var answer:bool=state.stage=="reply"
 	var speaker:String=c.lines[state.line][0] if not deciding and not answer else ""
+	if state.ch==0 and c.has("panels"):
+		chapter0_dialogue(c,deciding,answer)
+		return
 	var photo:Texture2D=Art.place(c.bg)
 	var background:String=c.get("background","")
 	if not background.is_empty() and ResourceLoader.exists(background,"Texture2D"):
