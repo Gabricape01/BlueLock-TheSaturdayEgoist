@@ -120,6 +120,14 @@ var drag_kind := ""
 var drag_points := PackedVector2Array()
 var touch := {}
 var pinch_active := false
+var mobile_input := OS.has_feature("mobile")
+var mouse_gesture := false
+var mouse_blocked := false
+var mouse_point := Vector2.ZERO
+var blocked_touch := {}
+var native_events := 0
+var mouse_events := 0
+var touch_debug: Label
 var last_tap := -10.0
 var last_tap_pos := Vector2.ZERO
 var camera_follow := false
@@ -355,8 +363,7 @@ func reset_scenario() -> void:
 	keeper_pose_age=10.0
 	seen_contact=0
 	cancel_gesture()
-	touch.clear()
-	pinch_active=false
+	reset_pointer_state()
 	camera.story_angle=adventure and not defense_mode
 	camera.reset_view(sim.players[holder].pos+Vector3.FORWARD*CameraRig.HERO_LOOK_AHEAD)
 	if camera.story_angle:
@@ -675,6 +682,12 @@ func build_ui() -> void:
 	info=ui_text(root,"TRACCIA DAL PALLONE  ·  DISTANZA = POTENZA",14,EgoTheme.MUTED)
 	info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	info.offset_left=20; info.offset_top=-140; info.offset_bottom=-118
+	if mobile_input:
+		touch_debug=ui_text(root,"INPUT  T:0  M:0  |  V8.1.1",14,Color("79ddff"))
+		touch_debug.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+		touch_debug.offset_left=20
+		touch_debug.offset_top=-166
+		touch_debug.offset_bottom=-142
 	build_pause_menu(root)
 	build_outcome(root)
 	build_audio_menu(root)
@@ -903,8 +916,7 @@ func toggle_pause() -> void:
 	sound.update_mix(0.0,false,paused)
 	if paused: sound.clear()
 	cancel_gesture()
-	touch.clear()
-	pinch_active=false
+	reset_pointer_state()
 	for i in range(sim.players.size()):
 		var player: AnimationPlayer = animators[i]
 		if player!=null and not String(player.assigned_animation).is_empty():
@@ -985,7 +997,7 @@ func cancel_gesture() -> void:
 		aim_overlay.set_points(drag_points)
 		aim_overlay.set_sector(PackedVector2Array())
 func near_ball(point: Vector2) -> bool:
-	return sim.phase=="decision" and receive_age>=RECEIVE_SETTLE and not completed and sim.owner>=0 and not camera.is_position_behind(ball_model.position) and camera.unproject_position(ball_model.position).distance_to(point)<(84.0 if OS.has_feature("mobile") else 58.0)
+	return sim.phase=="decision" and receive_age>=RECEIVE_SETTLE and not completed and sim.owner>=0 and not camera.is_position_behind(ball_model.position) and camera.unproject_position(ball_model.position).distance_to(point)<(84.0 if mobile_input else 58.0)
 func start_drag(point: Vector2, forced: String="") -> void:
 	if paused: return
 	drag_kind=forced if forced!="" else ("defend" if near_defender(point) else ("aim" if near_ball(point) else "orbit"))
@@ -1146,7 +1158,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_R: rewind()
 			KEY_ESCAPE: toggle_pause()
 	if paused: return
-	if OS.has_feature("mobile") and (event is InputEventMouseButton or event is InputEventMouseMotion): return
+	if mobile_input and (event is InputEventMouseButton or event is InputEventMouseMotion): return
 	if event is InputEventMouseButton:
 		if event.button_index==MOUSE_BUTTON_WHEEL_UP and event.pressed: camera.zoom(0.88)
 		elif event.button_index==MOUSE_BUTTON_WHEEL_DOWN and event.pressed: camera.zoom(1.14)
@@ -1157,28 +1169,61 @@ func _unhandled_input(event: InputEvent) -> void:
 			else: end_drag(event.position)
 	elif event is InputEventMouseMotion and drag_kind!="": drag(event.position,event.relative)
 
-# Native touch is captured before GUI dispatch. Only touches originating on the
-# pitch belong to the gesture; HUD presses remain available to Control buttons.
+# Capture native and emulated Android pointers before GUI dispatch. A pointer
+# beginning on an actual button belongs to that button, not to the field.
 func touch_hits_hud(point: Vector2) -> bool:
 	for control in [live_top, live_bottom, outcome_panel]:
-		if is_instance_valid(control) and control.is_visible_in_tree() and control.get_global_rect().has_point(point):
+		if is_instance_valid(control) and interactive_at(control,point):
 			return true
 	return false
 
+func interactive_at(control: Control, point: Vector2) -> bool:
+	if not control.is_visible_in_tree(): return false
+	if control is BaseButton and not control.disabled:
+		var local: Vector2=control.get_global_transform_with_canvas().affine_inverse()*point
+		if Rect2(Vector2.ZERO,control.size).has_point(local): return true
+	for child in control.get_children():
+		if child is Control and interactive_at(child,point): return true
+	return false
+
+func reset_pointer_state() -> void:
+	touch.clear()
+	blocked_touch.clear()
+	mouse_gesture=false
+	mouse_blocked=false
+	pinch_active=false
+	cancel_gesture()
+
+func touch_status(source: String) -> void:
+	if is_instance_valid(touch_debug):
+		touch_debug.text="INPUT  T:%d  M:%d  |  %s  %s"%[native_events,mouse_events,source,drag_kind.to_upper()]
+
+func update_single_pointer(point: Vector2, old: Vector2) -> void:
+	if point.distance_squared_to(old)>0.01:
+		drag(point,point-old)
+
 func _input(event: InputEvent) -> void:
-	if not (event is InputEventScreenTouch or event is InputEventScreenDrag): return
 	if not is_instance_valid(ui) or not ui.visible or paused or editor_active or tape.playing or get_node_or_null("CharacterLab") != null: return
 	if event is InputEventScreenTouch:
+		native_events+=1
+		touch_status("TOUCH")
 		if event.pressed:
-			if touch_hits_hud(event.position) or touch.has(event.index): return
+			if touch.has(event.index): return
+			if touch_hits_hud(event.position):
+				blocked_touch[event.index]=true
+				touch_status("HUD")
+				return
 			touch[event.index]=event.position
 			if touch.size()==1:
 				pinch_active=false
-				start_drag(event.position)
+				# Mouse emulation may arrive before the corresponding native press.
+				if not mouse_gesture: start_drag(event.position)
+				mouse_gesture=false
 			else:
 				pinch_active=true
 				cancel_gesture()
 		else:
+			if blocked_touch.erase(event.index): return
 			if not touch.has(event.index): return
 			touch.erase(event.index)
 			if event.canceled:
@@ -1189,20 +1234,83 @@ func _input(event: InputEvent) -> void:
 			if touch.is_empty():
 				pinch_active=false
 				cancel_gesture()
+		touch_status("TOUCH")
+		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
-		if not touch.has(event.index): return
-		var old: Vector2=touch[event.index]
+		native_events+=1
+		touch_status("TOUCH DRAG")
+		if blocked_touch.has(event.index): return
+		if not touch.has(event.index):
+			# Recover a drag if Android did not deliver the initial down event.
+			var origin:Vector2=event.position-event.relative
+			if touch_hits_hud(origin): return
+			touch[event.index]=origin
+			if touch.size()==1:
+				pinch_active=false
+				if not mouse_gesture: start_drag(origin)
+				mouse_gesture=false
+			else:
+				pinch_active=true
+				cancel_gesture()
+		var old:Vector2=touch[event.index]
 		if touch.size()==2:
 			var keys:=touch.keys()
-			var other: Vector2=touch[keys[1] if keys[0]==event.index else keys[0]]
+			var other:Vector2=touch[keys[1] if keys[0]==event.index else keys[0]]
 			camera.zoom(maxf(1.0,old.distance_to(other))/maxf(1.0,event.position.distance_to(other)))
 			camera.pan((event.position-old)*0.5)
 			view_button.text="Libera"
 		elif touch.size()==1 and not pinch_active:
-			drag(event.position,event.position-old)
+			update_single_pointer(event.position,old)
 		touch[event.index]=event.position
-	get_viewport().set_input_as_handled()
-
+		touch_status("TOUCH DRAG")
+		get_viewport().set_input_as_handled()
+	elif mobile_input and event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+		mouse_events+=1
+		touch_status("MOUSE")
+		if event.pressed:
+			if not touch.is_empty():
+				get_viewport().set_input_as_handled()
+				return
+			mouse_blocked=touch_hits_hud(event.position)
+			if mouse_blocked: return
+			mouse_gesture=true
+			mouse_point=event.position
+			start_drag(mouse_point)
+		else:
+			if mouse_blocked:
+				mouse_blocked=false
+				return
+			if not touch.is_empty():
+				get_viewport().set_input_as_handled()
+				return
+			if not mouse_gesture: return
+			mouse_gesture=false
+			end_drag(event.position)
+		touch_status("MOUSE")
+		get_viewport().set_input_as_handled()
+	elif mobile_input and event is InputEventMouseMotion:
+		mouse_events+=1
+		touch_status("MOUSE DRAG")
+		if mouse_blocked or not blocked_touch.is_empty(): return
+		if not touch.is_empty():
+			# Native and emulated motion can both arrive. Use absolute positions
+			# to avoid applying the same rotation twice.
+			if touch.size()==1 and not pinch_active:
+				var index: int=touch.keys()[0]
+				update_single_pointer(event.position,touch[index])
+				touch[index]=event.position
+			get_viewport().set_input_as_handled()
+			return
+		if not mouse_gesture:
+			if not (event.button_mask & MOUSE_BUTTON_MASK_LEFT): return
+			mouse_point=event.position-event.relative
+			if touch_hits_hud(mouse_point): return
+			mouse_gesture=true
+			start_drag(mouse_point)
+		update_single_pointer(event.position,mouse_point)
+		mouse_point=event.position
+		touch_status("MOUSE DRAG")
+		get_viewport().set_input_as_handled()
 
 # Record presentation state, never mutate the simulator during playback.
 func visual_frame() -> Dictionary:
@@ -1299,8 +1407,7 @@ func start_replay() -> void:
 	if tape.playing or sim.phase in ["windup","flight","defense_run","burst"] or not tape.start(): return
 	auto_replay_age=-1.0
 	cancel_gesture()
-	touch.clear()
-	pinch_active=false
+	reset_pointer_state()
 	sound.clear()
 	replay_sound_index=-1
 	sound.update_mix(0.0,false,true)
@@ -1402,8 +1509,7 @@ func open_editor() -> void:
 	if editor_active: return
 	if tape.playing: stop_replay()
 	cancel_gesture()
-	touch.clear()
-	pinch_active=false
+	reset_pointer_state()
 	before_editor_paused=paused
 	if not paused: toggle_pause()
 	editor_active=true
@@ -1725,6 +1831,4 @@ func show_manga(tile:int, caption:String) -> void:
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
-		touch.clear()
-		pinch_active=false
-		cancel_gesture()
+		reset_pointer_state()
