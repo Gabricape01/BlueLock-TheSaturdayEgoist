@@ -185,7 +185,123 @@ jobs:
       - name: Capture the 15 new chapter 00 panels in Godot
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_ch00.gd 2>&1 | tee ci-logs/ch00-render.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/ch00-render.log; then exit 1; fi
+          # The screenshot harness can emit a Godot teardown-only resource warning.
+          # Keep the actual rendering, file count and gameplay tests mandatory.
+          grep '^PASS captured all 15 chapter 00 screenshots' ci-logs/ch00-render.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/ch00-render.log | grep -vE '^ERROR: [0-9]+ resources still in use at exit \\(run with --verbose for details\\)\\.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V9.0.0-Chapter00-Panel-Screenshots
+          path: ci-ch00/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Render Motion Lab controlled demos
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_motion_lab.gd 2>&1 | tee ci-logs/lab-render.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/lab-render.log; then exit 1; fi
+          test "$(find ci-lab -name '*.png' | wc -l)" -eq 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MotionLab-5.10.0-Controlled-Demos
+          path: ci-lab/*.png
+          retention-days: 7
+      - name: Render actual V9.0.0 inherited gameplay views
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_arena.gd 2>&1 | tee ci-logs/arena-render.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/arena-render.log; then exit 1; fi
+          test "$(find ci-arena -name '*.png' | wc -l)" -eq 20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V9.0.0-Regression-Gameplay-Screenshots
+          path: ci-arena/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Package complete Godot project including regenerated models
+        run: |
+          mkdir -p ci-build/source
+          { git ls-files; find assets/audio -name '*.wav'; } | sort -u | zip -q ci-build/source/BlueLock-V9.0.0-Adventure-Godot.zip -@
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlueLock-V9.0.0-Adventure-Godot-Project
+          path: ci-build/source/BlueLock-V9.0.0-Adventure-Godot.zip
+          retention-days: 7
+          if-no-files-found: error
+      - name: Install matching export templates
+        run: |
+          release="$GODOT_VERSION-stable"
+          base="https://github.com/godotengine/godot-builds/releases/download/$release"
+          curl -fL --retry 3 "$base/Godot_v${release}_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/godot-templates"
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv "$RUNNER_TEMP/godot-templates/templates" "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable"
+      - name: Export Windows debug
+        run: |
+          mkdir -p ci-build/windows
+          godot --headless --path . --export-debug "Windows Desktop" "$PWD/ci-build/windows/TheSaturdayEgoist.exe" 2>&1 | tee ci-logs/windows.log
+          test -s ci-build/windows/TheSaturdayEgoist.exe
+          timeout 60s godot --headless --main-pack "$PWD/ci-build/windows/TheSaturdayEgoist.exe" --script "$PWD/tests/test_adventure.gd" 2>&1 | tee ci-logs/pack-windows.log
+          grep '^PASS reload final' ci-logs/pack-windows.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/pack-windows.log; then exit 1; fi
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/windows.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TheSaturdayEgoist-V9.0.0-Windows-debug
+          path: ci-build/windows/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configure Android SDK and debug signing
+        run: |
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK missing}}"
+          manager="$(find "$sdk/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)"
+          test -x "$manager"
+          "$manager" --sdk_root="$sdk" "platform-tools" "build-tools;35.0.1" "platforms;android-35" "ndk;28.1.13356709" "cmake;3.10.2.4988404"
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\n' "$JAVA_HOME" "$sdk" "$HOME/.android/debug.keystore" > "$HOME/.config/godot/editor_settings-4.6.tres"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+      - name: Export Android debug APK
+        run: |
+          mkdir -p ci-build/android
+          godot --headless --path . --export-debug Android "$PWD/ci-build/android/Grise-V9.0.0-Ch00.apk" 2>&1 | tee ci-logs/android.log
+          test -s ci-build/android/Grise-V9.0.0-Ch00.apk
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          analyzer="$(find "$sdk/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -1)"
+          test -x "$analyzer"
+          "$analyzer" manifest version-code ci-build/android/Grise-V9.0.0-Ch00.apk | tee ci-logs/android-version-code.log
+          "$analyzer" manifest version-name ci-build/android/Grise-V9.0.0-Ch00.apk | tee ci-logs/android-version-name.log
+          grep -x '900' ci-logs/android-version-code.log
+          grep -Fx '9.0.0' ci-logs/android-version-name.log
+          unzip -q ci-build/android/Grise-V9.0.0-Ch00.apk 'assets/*' -d ci-build/check
+          (cd ci-build/check/assets && zip -qr ../pack.zip .)
+          timeout 60s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_adventure.gd" 2>&1 | tee ci-logs/pack-android.log
+          grep '^PASS reload final' ci-logs/pack-android.log
+          timeout 60s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_ch00.gd" 2>&1 | tee ci-logs/ch00-pack-android.log
+          grep '^PASS chapter 00: all 15 panels' ci-logs/ch00-pack-android.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/ch00-pack-android.log; then exit 1; fi
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/pack-android.log; then exit 1; fi
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/android.log; then exit 1; fi
+          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.1/apksigner" verify --verbose ci-build/android/Grise-V9.0.0-Ch00.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TheSaturdayEgoist-V9.0.0-Android-debug
+          path: ci-build/android/Grise-V9.0.0-Ch00.apk
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Godot-test-logs
+          path: ci-logs/
+          retention-days: 7
+; then exit 1; fi
           test "$(find ci-ch00 -name '*.png' | wc -l)" -eq 15
       - uses: actions/upload-artifact@v4
         with:

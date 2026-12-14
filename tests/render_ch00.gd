@@ -7,6 +7,7 @@ func run():
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://ci-ch00"))
 	var a=load("res://story/Adventure.tscn").instantiate()
 	a.prefix="user://ci_ch00_"
+	a.score.enabled=false
 	root.add_child(a)
 	a.slow=true
 	a.fresh()
@@ -25,9 +26,16 @@ func run():
 			a.state.pick=pick
 			a.dialogue()
 			await shot(int(c.reply_panels[pick]))
+	# Release audio and all deferred scene nodes before ending the rendering harness.
+	a.score.silence()
 	a.queue_free()
+	a=null
+	await create_timer(0.35).timeout
 	for i in 8: await process_frame
-	await RenderingServer.frame_post_draw
+	if seen.size()==15: print("PASS captured all 15 chapter 00 screenshots")
+	call_deferred("finish")
+
+func finish():
 	quit(0 if seen.size()==15 else 1)
 func shot(index:int):
 	if seen.has(index): return
