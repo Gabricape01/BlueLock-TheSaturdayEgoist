@@ -1,5 +1,6 @@
 extends CanvasLayer
 ## Private inspection viewport. No writes to match state or imported resources.
+const Probe = preload("sole_probe.gd")
 const Style = preload("character_style.gd")
 const Weights = preload("weights.gd")
 const Face = preload("res://engine/facial_controller.gd")
@@ -9,6 +10,7 @@ const MINT = Color("5af4cb")
 const GOLD = Color("ffc264")
 const WHITE = Color("e4efff")
 const MUTED = Color("96aec7")
+var probe
 var view: SubViewport
 var camera: Camera3D
 var overlay: Control
@@ -247,6 +249,9 @@ func add_actor(path: String, x: float, old: bool) -> void:
 	anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	var face := Face.new()
 	face.bind(body)
+	if not old:
+		probe = Probe.new()
+		probe.bind(body,rig)
 	if not old and joint.item_count == 0:
 		for i in rig.get_bone_count(): joint.add_item(rig.get_bone_name(i))
 		joint.select(rig.find_bone("LowerLeg.R"))
@@ -365,6 +370,10 @@ func draw_overlay() -> void:
 		var name_tag := "Isagi" if a.old and model.selected==7 else model.text
 		overlay.draw_string(font,Vector2(x,30),"%s    /    %s    /    %d ossa" % [title,name_tag,points.size()],HORIZONTAL_ALIGNMENT_LEFT,-1,18,accent)
 		if feet.button_pressed:
+			if not a.old:
+				var clearance: float = probe.gap(rig,a.root.position+Vector3(0,0.11,0.42))
+				if is_finite(clearance):
+					overlay.draw_string(font,Vector2(x,overlay.size.y-44),"Scarpa D  /  palla fissa    %+.1f cm" % (100*clearance),HORIZONTAL_ALIGNMENT_LEFT,-1,17,GOLD)
 			var gap := ankle.distance_to(a.root.position+Vector3(0,0.11,0.42))
 			overlay.draw_string(font,Vector2(x,overlay.size.y-18),"Caviglia D  ·  quota %.0f cm  /  centro palla %.0f cm" % [ankle.y*100,gap*100],HORIZONTAL_ALIGNMENT_LEFT,-1,15,WHITE)
 

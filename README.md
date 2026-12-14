@@ -8,7 +8,7 @@ In pausa scegli **Motion Lab** oppure avvia direttamente `lab/Lab.tscn` con F6 i
 
 - Trascina per orbitare. Usa i pulsanti di inquadratura e zoom o la rotella. Spazio alterna pausa e riproduzione, le frecce avanzano di 1/30 s. La timeline mostra il tempo nella clip.
 - Confronta affianca i modelli alla stessa percentuale del gesto. Scheletro mostra le articolazioni. Pesi evidenzia l'influenza dell'osso selezionato (blu 0%, verde 50%, oro 100%). Le ossa assenti nella versione precedente non colorano vertici.
-- Appoggi proietta le caviglie a terra. La misura indica la distanza tra caviglia destra e centro del pallone fisso, non la collisione con la scarpa. Normale e Prima campionano Pass e Shot ai tempi di rilascio del motore con velocità 1,75×. Non includono transizioni. FPS e draw call riguardano il frame complessivo.
+- Appoggi proietta le caviglie a terra. La seconda misura usa il centro del pallone e la caviglia. La prima misura stima la distanza minima tra i vertici animati della scarpa destra V2 e la superficie di una sfera fissa (raggio 11 cm, centro 42 cm avanti). Un valore negativo indica compenetrazione. La posizione reale di un passaggio in arrivo varia. Normale e Prima campionano Pass e Shot ai tempi di rilascio del motore con velocità 1,75×. Non includono transizioni. FPS e draw call riguardano il frame complessivo.
 - Test con `godot --headless --script tests/test_motion_lab.gd`. Le quattro catture controllate e le build sono previste nel [workflow del ramo](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions?query=branch%3Av5.10.0-motion-lab).
 
 ## Download e verifica

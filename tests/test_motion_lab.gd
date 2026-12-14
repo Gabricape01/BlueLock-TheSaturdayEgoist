@@ -28,7 +28,11 @@ func run() -> void:
 	check(lab.elapsed==0,"frame backward")
 	lab.release_pose(0.1)
 	check(is_equal_approx(lab.elapsed,0.175),"first touch marker")
+	var first: float = lab.probe.gap(lab.actors[0].rig,Vector3(0,0.11,0.42))
 	lab.release_pose(0.29)
+	var normal: float = lab.probe.gap(lab.actors[0].rig,Vector3(0,0.11,0.42))
+	print("Grise: first=",first," standard=",normal)
+	check(is_finite(first) and is_finite(normal) and absf(first-normal)>0.01,"sampled boot changes with pose")
 	check(is_equal_approx(lab.elapsed,0.5075),"standard marker")
 	lab.bones.button_pressed = true
 	for i in lab.ROSTER.size():
@@ -37,6 +41,7 @@ func run() -> void:
 		lab.rebuild(true)
 		check(lab.actors.size()==(1 if i==6 else 2),lab.model.text+" comparison")
 		var rig: Skeleton3D = lab.actors[0].rig
+		check(lab.probe.sole.size()>100,"right boot vertices")
 		check(rig.get_bone_count()==21 and rig.find_bone("Foot.R")>=0,lab.model.text+" bones")
 		for c in lab.CLIPS.size():
 			lab.clip.select(c)
@@ -65,6 +70,8 @@ func run() -> void:
 	lab.close_lab()
 	await process_frame
 	check(game.paused and not game.has_node("CharacterLab") and game.sim.ball==ball,"match preserved")
+	for track in game.sound.music: track.stop()
+	await create_timer(0.12).timeout
 	game.queue_free()
 	await process_frame
 	quit(1 if failures else 0)
