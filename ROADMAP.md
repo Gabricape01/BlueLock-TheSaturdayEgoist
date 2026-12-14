@@ -2,6 +2,10 @@
 Aggiornata il 14/12/2026. Baseline verificata: V5.9.6, [CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48969895954).
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
+## V8.0 • build di prova
+
+APK Android ARM64 firmato per test ed EXE Windows x64 con dati incorporati. Prossimo collaudo su dispositivo fisico. Verificare installazione pulita, lettura dei dialoghi, gesto ai bordi del campo, volume, ripresa dopo sospensione, contratto e salvataggio PNG fino al regalo. Prima di distribuire aggiornamenti predisporre una firma stabile. Modelli e animazioni in pausa.
+
 ## V7.4 • espressioni e ritmo
 
 Dialoghi con richiami alle scelte, nove primi piani, tema originale e difficoltà adattiva. Restano da verificare su dispositivo il ritaglio dei volti, il volume fra storia e campo, i salvataggi su Android e il percorso completo fino al regalo. Per gli altri interlocutori restano le illustrazioni precedenti. Animazioni 3D in pausa.

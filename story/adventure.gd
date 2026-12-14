@@ -197,7 +197,7 @@ func home():
 	btn("Allenamento",70,512,273,launch.bind(true))
 	btn("Extra  /  Capitoli",355,512,273,extras)
 	btn("Impostazioni",70,577,273,settings)
-	txt("V7.4    /    OFFLINE",390,584,222,40,16,BLACK)
+	txt("V8.0    /    OFFLINE",390,584,222,40,16,BLACK)
 
 func settings():
 	screen("settings","IMPOSTAZIONI")

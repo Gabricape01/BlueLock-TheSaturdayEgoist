@@ -14,7 +14,8 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="The Saturday Egoist - Ego Engine 5.9.3"
+config/name="The Saturday Egoist"
+config/version="8.0.0"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="The Saturday Egoist - Ego Engine 5.1"
 run/main_scene="res://story/Adventure.tscn"
@@ -25,6 +26,7 @@ config/icon="res://assets/icon.svg"
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/handheld/orientation=0
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 

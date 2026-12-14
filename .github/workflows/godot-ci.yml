@@ -38,7 +38,7 @@ jobs:
           test "$(find assets/audio -name '*.wav' | wc -l)" -eq 24
       - uses: actions/upload-artifact@v4
         with:
-          name: V7.4.0-Original-Audio-Samples
+          name: V8.0.0-Original-Audio-Samples
           path: assets/audio/*.wav
           retention-days: 7
           if-no-files-found: error
@@ -180,7 +180,7 @@ jobs:
           test "$(find ci-story -name '*.png' | wc -l)" -eq 14
       - uses: actions/upload-artifact@v4
         with:
-          name: Adventure-7.4-Controlled-Demos
+          name: Adventure-8.0-Controlled-Demos
           path: ci-story/*.png
       - name: Render Motion Lab controlled demos
         run: |
@@ -192,25 +192,25 @@ jobs:
           name: MotionLab-5.10.0-Controlled-Demos
           path: ci-lab/*.png
           retention-days: 7
-      - name: Render actual V7.4.0 inherited gameplay views
+      - name: Render actual V8.0.0 inherited gameplay views
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_arena.gd 2>&1 | tee ci-logs/arena-render.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/arena-render.log; then exit 1; fi
           test "$(find ci-arena -name '*.png' | wc -l)" -eq 20
       - uses: actions/upload-artifact@v4
         with:
-          name: V7.4.0-Regression-Gameplay-Screenshots
+          name: V8.0.0-Regression-Gameplay-Screenshots
           path: ci-arena/
           if-no-files-found: error
           retention-days: 7
       - name: Package complete Godot project including regenerated models
         run: |
           mkdir -p ci-build/source
-          { git ls-files; find assets/audio -name '*.wav'; } | sort -u | zip -q ci-build/source/BlueLock-V7.4.0-Adventure-Godot.zip -@
+          { git ls-files; find assets/audio -name '*.wav'; } | sort -u | zip -q ci-build/source/BlueLock-V8.0.0-Adventure-Godot.zip -@
       - uses: actions/upload-artifact@v4
         with:
-          name: BlueLock-V7.4.0-Adventure-Godot-Project
-          path: ci-build/source/BlueLock-V7.4.0-Adventure-Godot.zip
+          name: BlueLock-V8.0.0-Adventure-Godot-Project
+          path: ci-build/source/BlueLock-V8.0.0-Adventure-Godot.zip
           retention-days: 7
           if-no-files-found: error
       - name: Install matching export templates
@@ -226,10 +226,13 @@ jobs:
           mkdir -p ci-build/windows
           godot --headless --path . --export-debug "Windows Desktop" "$PWD/ci-build/windows/TheSaturdayEgoist.exe" 2>&1 | tee ci-logs/windows.log
           test -s ci-build/windows/TheSaturdayEgoist.exe
+          timeout 60s godot --headless --main-pack "$PWD/ci-build/windows/TheSaturdayEgoist.exe" --script "$PWD/tests/test_adventure.gd" 2>&1 | tee ci-logs/pack-windows.log
+          grep '^PASS reload final' ci-logs/pack-windows.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/pack-windows.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/windows.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: TheSaturdayEgoist-V7.4.0-Windows-debug
+          name: TheSaturdayEgoist-V8.0.0-Windows-debug
           path: ci-build/windows/
           if-no-files-found: error
           retention-days: 7
@@ -256,11 +259,16 @@ jobs:
           mkdir -p ci-build/android
           godot --headless --path . --export-debug Android "$PWD/ci-build/android/TheSaturdayEgoist.apk" 2>&1 | tee ci-logs/android.log
           test -s ci-build/android/TheSaturdayEgoist.apk
+          unzip -q ci-build/android/TheSaturdayEgoist.apk 'assets/*' -d ci-build/check
+          (cd ci-build/check/assets && zip -qr ../pack.zip .)
+          timeout 60s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_adventure.gd" 2>&1 | tee ci-logs/pack-android.log
+          grep '^PASS reload final' ci-logs/pack-android.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/pack-android.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/android.log; then exit 1; fi
           "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.1/apksigner" verify --verbose ci-build/android/TheSaturdayEgoist.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: TheSaturdayEgoist-V7.4.0-Android-debug
+          name: TheSaturdayEgoist-V8.0.0-Android-debug
           path: ci-build/android/TheSaturdayEgoist.apk
           if-no-files-found: error
           retention-days: 7

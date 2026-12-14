@@ -1,5 +1,11 @@
 # Changelog
 
+## 8.0.0 • build offline di prova
+
+- Allineati titolo e versioni. Conservati identificativo Android e cartella dei salvataggi. Escluso il laboratorio di movimento dai pacchetti.
+- Godot 4.6 in locale, 24 suite superate, 1952 controlli PASS, copertura scenari 48/48. Alcune suite producono avvisi ObjectDB alla chiusura. Firma Android v2 e v3 verificata.
+- Test di campagna sui dati estratti da APK e incorporati in EXE fino al ricaricamento del finale. Aggiunto alla CI. Rendering e funzionamento nativo su telefono e Windows ancora da verificare.
+
 ## 7.4.0 • Espressioni e ritmo
 
 - 32 battute, 16 richiami alle scelte e migrazione delle seconde scene. Nove ritratti e transizione continua tra battute.

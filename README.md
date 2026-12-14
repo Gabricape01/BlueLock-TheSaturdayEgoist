@@ -1,6 +1,14 @@
 # BLUE LOCK — The Saturday Egoist
-**Versione in sviluppo: V7.4.0 — Adventure, prototipo. Ultima baseline verificata: V5.9.8.3 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905)).**  
+**Versione in sviluppo: V8.0.0 — Adventure, prova offline. Ultima baseline verificata: V5.9.8.3 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
+
+## V8.0 • prova offline
+
+- Android ARM64, da Android 7. Apri Grise-V8.apk e installa la build di prova. Usa lo schermo in orizzontale. Una firma debug diversa può impedire l’aggiornamento. Disinstallare cancella i salvataggi locali.
+- Windows x64. Estrai lo ZIP e apri Grise-V8.exe. I dati sono incorporati. Il file di prova è privo di firma Authenticode.
+- Tocca o fai clic su Nuova partita. Usa Avanti e seleziona le risposte. Nel blocco tocca le porte, in campo trascina dal pallone per passare o tirare. Continua ripristina il salvataggio automatico.
+- Per ricompilare servono Godot 4.6 e i suoi modelli, Java e SDK Android con chiave debug locale. Genera i WAV con `python3 tools/generate_audio.py`, esegui `godot --headless --editor --import`, crea la cartella build e usa `godot --headless --export-debug Android` e `godot --headless --export-debug "Windows Desktop"`.
+- [Ramo V8.0](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/tree/v8.0-offline). Esportazioni verificate localmente. Gli artefatti delle versioni storiche qui sotto appartengono a build precedenti.
 
 ## Espressioni e ritmo • 7.4
 
