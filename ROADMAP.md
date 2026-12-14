@@ -31,7 +31,8 @@ Aggiornata il 12/12/2026. Baseline verificata: V5.9.6, [CI](https://github.com/G
 | 5.9.7 4v4 | Implementazione iniziale, CI da verificare | Roster e posizioni variabili, IA/contatti/telecamera/editor senza assunzione di sette giocatori fissi |
 | 5.9.8 Bilanciamento | Pianificato | Verifica vincibilità, difficoltà progressiva, Flow, traiettorie estreme, ricezioni, difesa, retry, prove umane |
 | 5.9.9 Menu | Pianificato | Nuova/continua, allenamento, sfide, profilo, impostazioni; editor separato da modalità regalo |
-| 5.10 Personaggi | Pianificato, dipende asset | Isagi master, tutti gli altri incluso Grise da riferimento approvato; GLB ottimizzati, rig e blend shapes, licenze gratuite |
+| 5.10.0 Motion Lab | Implementato in debug, prova su telefono aperta | Ispezionare 8 GLB, appoggi e pesi, confrontare Grise su 6 clip e tornare alla pausa senza cambiare la simulazione |
+| 5.10.1+ Personaggi | Pianificato, dipende asset | Isagi master, tutti gli altri incluso Grise da riferimento approvato; GLB ottimizzati, rig e blend shapes, licenze gratuite |
 | 5.11 Animazioni | Pianificato | Piede-palla sincronizzati, corsa, stop, tiro, contrasti, tuffi, celebrazioni, cutscene Flow |
 | 6.0 Vertical slice | Pianificato | Partita completa rifinita, APK offline, touch e performance su Android reale, nessun blocco, feedback umano |
 | 6.1 Campagna | Pianificato | Portare capitoli e checkpoint dalla storia originale al motore Godot senza perdere scelte |

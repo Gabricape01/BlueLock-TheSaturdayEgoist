@@ -38,7 +38,7 @@ jobs:
           test "$(find assets/audio -name '*.wav' | wc -l)" -eq 24
       - uses: actions/upload-artifact@v4
         with:
-          name: V5.9.8.3-Original-Audio-Samples
+          name: V5.10.0-Original-Audio-Samples
           path: assets/audio/*.wav
           retention-days: 7
           if-no-files-found: error
@@ -60,6 +60,11 @@ jobs:
           godot --version | tee ci-logs/version.log
           godot --headless --path . --editor --import 2>&1 | tee ci-logs/import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/import.log; then exit 1; fi
+      - name: Inspect character lab and preserve paused match
+        run: |
+          godot --headless --path . --script tests/test_motion_lab.gd 2>&1 | tee ci-logs/motion-lab.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/motion-lab.log; then exit 1; fi
+          grep '^PASS match preserved' ci-logs/motion-lab.log
       - name: Character rig import tests
         run: |
           godot --headless --path . --script tests/test_character_rigs.gd 2>&1 | tee ci-logs/character-rigs.log
@@ -160,25 +165,35 @@ jobs:
           path: ci-portraits/
           if-no-files-found: error
           retention-days: 7
-      - name: Render actual V5.9.8.3 inherited gameplay views
+      - name: Render Motion Lab controlled demos
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_motion_lab.gd 2>&1 | tee ci-logs/lab-render.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/lab-render.log; then exit 1; fi
+          test "$(find ci-lab -name '*.png' | wc -l)" -eq 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MotionLab-5.10.0-Controlled-Demos
+          path: ci-lab/*.png
+          retention-days: 7
+      - name: Render actual V5.10.0 inherited gameplay views
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_arena.gd 2>&1 | tee ci-logs/arena-render.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/arena-render.log; then exit 1; fi
           test "$(find ci-arena -name '*.png' | wc -l)" -eq 20
       - uses: actions/upload-artifact@v4
         with:
-          name: V5.9.8.3-Regression-Gameplay-Screenshots
+          name: V5.10.0-Regression-Gameplay-Screenshots
           path: ci-arena/
           if-no-files-found: error
           retention-days: 7
       - name: Package complete Godot project including regenerated models
         run: |
           mkdir -p ci-build/source
-          { git ls-files; find assets/audio -name '*.wav'; } | sort -u | zip -q ci-build/source/BlueLock-V5.9.8.3-TacticalMemory-Godot.zip -@
+          { git ls-files; find assets/audio -name '*.wav'; } | sort -u | zip -q ci-build/source/BlueLock-V5.10.0-MotionLab-Godot.zip -@
       - uses: actions/upload-artifact@v4
         with:
-          name: BlueLock-V5.9.8.3-TacticalMemory-Godot-Project
-          path: ci-build/source/BlueLock-V5.9.8.3-TacticalMemory-Godot.zip
+          name: BlueLock-V5.10.0-MotionLab-Godot-Project
+          path: ci-build/source/BlueLock-V5.10.0-MotionLab-Godot.zip
           retention-days: 7
           if-no-files-found: error
       - name: Install matching export templates
@@ -197,7 +212,7 @@ jobs:
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/windows.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: TheSaturdayEgoist-V5.9.8.3-Windows-debug
+          name: TheSaturdayEgoist-V5.10.0-Windows-debug
           path: ci-build/windows/
           if-no-files-found: error
           retention-days: 7
@@ -228,7 +243,7 @@ jobs:
           "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.1/apksigner" verify --verbose ci-build/android/TheSaturdayEgoist.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: TheSaturdayEgoist-V5.9.8.3-Android-debug
+          name: TheSaturdayEgoist-V5.10.0-Android-debug
           path: ci-build/android/TheSaturdayEgoist.apk
           if-no-files-found: error
           retention-days: 7

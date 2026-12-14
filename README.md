@@ -1,15 +1,24 @@
 # BLUE LOCK — The Saturday Egoist
-**Versione in sviluppo: V5.9.8.3 — Tactical Memory. Ultima baseline verificata: V5.9.8.2 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460)).**  
+**Versione in sviluppo: V5.10.0 — Motion Lab. Ultima baseline verificata: V5.9.8.3 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il nuovo motore è un ambiente di allenamento: **non è ancora la campagna completa**. Il prototipo HTML precedente e main restano preservati.
 
+## Motion Lab • versione debug
+
+In pausa scegli **Motion Lab** oppure avvia direttamente `lab/Lab.tscn` con F6 in Godot 4.6. I modelli V2 sono già inclusi. Per il confronto con la partita genera prima gli asset con i comandi della sezione Avvio. Kaiser non ha una controparte. Il laboratorio è isolato dalla simulazione. Chiudi o Esc torna al menu di pausa.
+
+- Trascina per orbitare. Usa i pulsanti di inquadratura e zoom o la rotella. Spazio alterna pausa e riproduzione, le frecce avanzano di 1/30 s. La timeline mostra il tempo nella clip.
+- Confronta affianca i modelli alla stessa percentuale del gesto. Scheletro mostra le articolazioni. Pesi evidenzia l'influenza dell'osso selezionato (blu 0%, verde 50%, oro 100%). Le ossa assenti nella versione precedente non colorano vertici.
+- Appoggi proietta le caviglie a terra. La misura indica la distanza tra caviglia destra e centro del pallone fisso, non la collisione con la scarpa. Normale e Prima campionano Pass e Shot ai tempi di rilascio del motore con velocità 1,75×. Non includono transizioni. FPS e draw call riguardano il frame complessivo.
+- Test con `godot --headless --script tests/test_motion_lab.gd`. Le quattro catture controllate e le build sono previste nel [workflow del ramo](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions?query=branch%3Av5.10.0-motion-lab).
+
 ## Download e verifica
-- [Ultimo collaudo verificato, V5.9.8.2](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460) — success.
+- [Archivio V5.9.8.2](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460) — success.
 - [Progetto Godot](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460/artifacts/16616601096)
 - [APK debug Android](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460/artifacts/16616700666)
 - [Build Windows debug](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460/artifacts/16615573747)
 - [Catture Godot](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460/artifacts/16615909530)
 - [Log dei test](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460/artifacts/16616680756)
-- [CI V5.9.8.3](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905) — verifica in corso.
+- [CI V5.9.8.3](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905) — completata con successo.
 
 Gli artefatti Actions hanno scadenza; usare il run più recente per rigenerarli. Gli APK debug richiedono installazione consentita da Android e non sono una release pubblica. Nessun test su telefono fisico attestato.
 
@@ -79,4 +88,4 @@ godot --headless --path . --script tests/test_scenario_playability.gd
 Le suite complete e gli export sono definiti in .github/workflows/godot-ci.yml.
 
 ## Prossimi passi
-Validazione V5.9.7 4v4, V5.9.8 bilanciamento, V5.9.9 menu, V5.10 asset finali, V5.11 animazioni, V6.0 vertical slice, V6.1–7.0 campagna. Vedere [ROADMAP.md](ROADMAP.md) per criteri e backlog, [CHANGELOG.md](CHANGELOG.md) per cronologia. Lavorare su branch versionati, non sovrascrivere main.
+Bilanciamento, menu, V5.10.1 skinning di Grise e verifica asset, V5.11 animazioni, V6.0 vertical slice, V6.1–7.0 campagna. Vedere [ROADMAP.md](ROADMAP.md) per criteri e backlog, [CHANGELOG.md](CHANGELOG.md) per cronologia. Lavorare su branch versionati, non sovrascrivere main.

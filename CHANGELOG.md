@@ -1,6 +1,11 @@
 # Changelog
 
-## 5.9.8.3 (Tactical Memory — CI pending)
+## 5.10.0 • Motion Lab
+- Scena debug isolata, confronto con i rig di partita, otto GLB forniti, shader toon, espressioni, pesi e proiezioni delle caviglie. Tangenti automatiche disattivate per i GLB senza UV.
+- Timeline a 30 fps e campioni di rilascio a 100/290 ms. Il laboratorio riproduce il disallineamento del tiro di prima. Le clip di partita e la fisica rimangono invariate.
+- Godot 4.7.2 locale, headless. Import e smoke test, 122 verifiche del laboratorio, 1095 verifiche football. Avviso di risorse audio residue alla chiusura. Da verificare rendering, prestazioni Android e contatto effettivo della scarpa. Le catture CI sono dimostrazioni controllate.
+
+## 5.9.8.3 (Tactical Memory — CI success 48973682905)
 - Record actual allied pass/lob lane after 2 m of uncontested travel; commit only confirmed turns, retaining last eight observations.
 - Bounded one-defender lateral adaptation (1.2 m) when sufficient dominant-lane evidence exists. No input prediction, no physical stat boost.
 - Preserve rewind, checkpoint compatibility, training isolation and reset on new match. Add 41 assertions for 3v3/4v4.

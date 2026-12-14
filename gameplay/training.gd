@@ -669,7 +669,12 @@ func build_pause_menu(root: Control) -> void:
 	row.add_child(button("Centra",center_camera))
 	row.add_child(button("Reset",reset_scenario))
 	editor_button=button("Scenario Lab",open_editor)
-	col.add_child(editor_button)
+	var labs := HBoxContainer.new()
+	col.add_child(labs)
+	editor_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	labs.add_child(editor_button)
+	if OS.is_debug_build() and ResourceLoader.exists("res://lab/models/Grise_GAME.glb"):
+		labs.add_child(button("Motion Lab",open_motion_lab))
 	var options := HBoxContainer.new()
 	col.add_child(options)
 	options.add_child(button("Audio e volumi",open_audio_menu))
@@ -1033,6 +1038,7 @@ func focus_nearest(point: Vector2) -> void:
 		camera.focus_player(actors[closest].position)
 		update_hud()
 func _unhandled_input(event: InputEvent) -> void:
+	if get_node_or_null("CharacterLab") != null: return
 	if editor_active: return
 	if tape.playing:
 		if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE: stop_replay()
@@ -1562,3 +1568,7 @@ func update_defense_hud() -> void:
 	rewind_button.disabled=sim.phase=="defense_decision"
 	next_button.disabled=not completed or paused
 	next_button.text="Prossima →"
+
+func open_motion_lab() -> void:
+	if paused and not has_node("CharacterLab"):
+		add_child(load("res://lab/Lab.tscn").instantiate())
