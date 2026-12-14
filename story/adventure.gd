@@ -18,6 +18,12 @@ const CHAT = ["Ho tenuto libero il letto vicino alla porta. Stanotte niente repl
 var prefix := "user://grise_story_"
 var state := {}
 var page := ""
+var probe_label: Label
+var probe_trace: Line2D
+var probe_native:=0
+var probe_mouse:=0
+var probe_down:=false
+var probe_mouse_down:=false
 var layer: Control
 var field
 var slow := false
@@ -58,6 +64,7 @@ var save_error := false
 var score:=preload("res://story/score.gd").new()
 
 func _ready():
+	set_process_input(true)
 	add_child(score)
 	theme=UI.make_theme()
 	var cfg := ConfigFile.new()
@@ -197,7 +204,54 @@ func home():
 	btn("Allenamento",70,512,273,launch.bind(true))
 	btn("Extra  /  Capitoli",355,512,273,extras)
 	btn("Impostazioni",70,577,273,settings)
-	txt("V8.0    /    OFFLINE",390,584,222,40,16,BLACK)
+	btn("Test touch  ·  V"+str(ProjectSettings.get_setting("application/config/version")),355,577,273,touch_probe)
+
+func touch_probe():
+	screen("touch_probe","DIAGNOSTICA TOUCH  /  V"+str(ProjectSettings.get_setting("application/config/version")))
+	probe_native=0
+	probe_mouse=0
+	probe_down=false
+	probe_mouse_down=false
+	txt("Trascina un dito nel riquadro. La linea deve seguire il dito.",70,104,1140,66,30)
+	box(65,185,1150,415,Color("19394c"))
+	probe_trace=Line2D.new()
+	probe_trace.width=7
+	probe_trace.default_color=CYAN
+	layer.add_child(probe_trace)
+	probe_label=txt("T:0   M:0   |   "+OS.get_name(),80,616,850,70,30,CYAN)
+	btn("Allenamento",960,624,255,launch.bind(true),true)
+
+func probe_event(e:InputEvent):
+	var point:=Vector2.ZERO
+	var pressed:=false
+	var movement:=false
+	if e is InputEventScreenTouch:
+		probe_native+=1
+		point=e.position-layer.position
+		probe_down=e.pressed
+		pressed=e.pressed
+	elif e is InputEventScreenDrag:
+		probe_native+=1
+		point=e.position-layer.position
+		movement=true
+	elif e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
+		probe_mouse+=1
+		point=e.position-layer.position
+		probe_mouse_down=e.pressed
+		pressed=e.pressed
+	elif e is InputEventMouseMotion:
+		probe_mouse+=1
+		point=e.position-layer.position
+		movement=true
+	else: return
+	if Rect2(65,185,1150,415).has_point(point):
+		if pressed:
+			probe_trace.clear_points()
+			probe_trace.add_point(point)
+		elif movement and (probe_down or probe_mouse_down):
+			if probe_trace.get_point_count()==0 or probe_trace.get_point_position(probe_trace.get_point_count()-1).distance_to(point)>2.0:
+				probe_trace.add_point(point)
+	probe_label.text="T:%d   M:%d   |   %s   |   %s"%[probe_native,probe_mouse,OS.get_name(),e.get_class()]
 
 func settings():
 	screen("settings","IMPOSTAZIONI")
@@ -468,6 +522,9 @@ func walk(i:int):
 	target=door(i)
 
 func _input(e:InputEvent):
+	if page=="touch_probe":
+		probe_event(e)
+		return
 	if page=="room" and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
 		var local:Vector2=e.position-layer.position
 		if Rect2(85,300,1100,220).has_point(local):
