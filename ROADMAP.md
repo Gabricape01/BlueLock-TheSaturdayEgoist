@@ -2,6 +2,9 @@
 Aggiornata il 12/12/2026. Baseline verificata: V5.9.6, [CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48969895954).
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
+## V7.0 • prima campagna
+Percorso in otto episodi dalla convocazione al regalo. Il menu collega allenamento e storia, le stanze hanno interazioni, il profilo raccoglie progressi, le scelte influenzano la prova. Salvataggi separati, 3v3 e 4v4 integrati, 2v2 offensivo. Restano da sviluppare dialoghi estesi, illustrazioni, stanze percorribili, duelli e smarcamenti sul campo, premio grafico, bilanciamento e collaudo umano. Motion Lab congelato. I criteri storici sotto rimangono il riferimento per la versione completa.
+
 ## Cronologia tecnica
 | Versione | Stato | Risultato |
 |---|---|---|
@@ -41,7 +44,7 @@ Aggiornata il 12/12/2026. Baseline verificata: V5.9.6, [CI](https://github.com/G
 | 7.0 Regalo completo | Pianificato | Otto capitoli, cinque club, Kaiser, rivelazione, due PNG finali, end-to-end offline |
 
 ## Backlog narrativo da preservare (roadmap originale 2.9)
-Tutto da integrare nel nuovo Godot, non indicato come già implementato.
+Requisiti originali. La prima campagna ne copre solo una parte.
 | Capitolo | Requisiti originali |
 |---|---|
 | 00 Invito | Menu, porte, dialogo con Ego, reazioni Isagi/Rin e scelte |

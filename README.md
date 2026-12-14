@@ -1,6 +1,16 @@
 # BLUE LOCK — The Saturday Egoist
-**Versione in sviluppo: V5.10.0 — Motion Lab. Ultima baseline verificata: V5.9.8.3 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905)).**  
-Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il nuovo motore è un ambiente di allenamento: **non è ancora la campagna completa**. Il prototipo HTML precedente e main restano preservati.
+**Versione in sviluppo: V7.0.0 — Adventure, prototipo. Ultima baseline verificata: V5.9.8.3 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905)).**  
+Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
+
+## Avventura • 7.0
+
+Nel pacchetto con gli asset generati, apri project.godot e premi F5. Dal clone GitHub esegui prima i due generatori indicati nella sezione Avvio. [Build e catture del ramo](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions?query=branch%3Av7.0-adventure).
+
+- Nuova partita apre l’invito. Continua legge il checkpoint automatico. Salva nel corridoio crea un secondo slot. Extra permette di rileggere i capitoli sbloccati senza scrivere sui salvataggi.
+- Tocca una porta per camminare fino alla stanza. Incontra due persone per un bonus. Le prove facoltative di memoria aumentano controllo e Flow. Le stanze sono schermate di interazione provvisorie.
+- Nelle prove di corsia evita il rosso nella gabbia, aspetta VAI nel dribbling e segui TAGLIA nello smarcamento. In campo trascina dal pallone. Nel 2v2 servono due passaggi e un gol. Nel 3v3 e 4v4 conferma ogni turno. Puoi tornare al blocco o ritirarti dal menu di pausa. Il ritiro registrato come prova persa consente di riprovare o passare oltre.
+- Storia e scelte in story/chapter.json. Il campo facoltativo background accetta un percorso res:// per capitolo. Per ora ci sono un ritratto e fondali geometrici. Gli eventi sono originali e provvisori. Il finale contiene la sorpresa.
+- Test con godot --headless -s tests/test_adventure.gd e tests/test_story_pair.gd. Il primo usa risultati simulati per il passaggio fra capitoli. Il secondo esegue scambi e gol con il motore reale.
 
 ## Motion Lab • versione debug
 

@@ -126,6 +126,16 @@ var camera_follow := false
 var arena: Arena
 var toon_cache := {}
 
+signal story_concede
+signal story_exit
+signal story_finish(won: bool, detail: String)
+signal story_turn(data: Dictionary)
+var adventure := false
+var standalone := false
+var boost := 0.0
+var starting_flow := 100
+var holder_override := 0
+
 func _ready() -> void:
 	var env := WorldEnvironment.new()
 	env.environment=Environment.new()
@@ -303,17 +313,27 @@ func reset_scenario() -> void:
 	tape.clear()
 	auto_replay_age=-1.0
 	var d := scenario_data()
-	var holder: int = 0 if custom_action.is_empty() else int(custom_action.holder)
+	var holder: int = holder_override if custom_action.is_empty() else int(custom_action.holder)
 	sim.flow_enabled=true
 	flow_clock=0.0
 	var four: bool=match_mode and match_model.team_size==4
 	if defense_mode:
 		defense.setup(sim,defense_index,level,four,match_mode and match_model.integrated)
 	else:
-		sim.reset(Football.expand_layout(d[2]) if four else d[2],holder,level)
+		var positions: Array = Football.expand_layout(d[2]) if four else d[2]
+		if sim.pair_drill and holder==1:
+			positions=positions.duplicate(true)
+			positions[0]=d[2][1]
+			positions[1]=d[2][0]
+		sim.reset(positions,holder,level)
+	if adventure:
+		sim.players[0].control += boost
+		sim.flow_charge = starting_flow
+		if sim.pair_drill:
+			for id in [2,5]: sim.players[id].pos = Vector3(80,0,80)
 	sim.configure_memory(match_mode and match_model.integrated,match_model.memory_lanes() if match_mode else [])
 	for i in range(actors.size()):
-		actors[i].visible=i<sim.players.size()
+		actors[i].visible=i<sim.players.size() and not sim.benched(i)
 		if i>=sim.players.size() and i<hint_labels.size(): hint_labels[i].hide()
 	for face in faces: face.reset()
 	arena.clear_effects()
@@ -471,7 +491,7 @@ func check_objective() -> void:
 	var receiver_ok: bool = d[5]<0 or sim.last_receiver==d[5]
 	if enough and receiver_ok and ((d[4] and sim.phase=="goal") or (not d[4] and sim.phase=="decision")):
 		completed=true
-		if custom_action.is_empty():
+		if custom_action.is_empty() and not adventure:
 			record[str(scenario)+":"+str(level)]=true
 			save_record()
 		update_hud()
@@ -695,6 +715,12 @@ func build_pause_menu(root: Control) -> void:
 	var resume := button("RIPRENDI  →",toggle_pause)
 	EgoTheme.accent(resume)
 	col.add_child(resume)
+	if adventure:
+		for item in [scenario_select,difficulty_select,labs,options,match_row]: item.hide()
+		col.add_child(button("Torna al blocco",func(): story_exit.emit()))
+		col.add_child(button("Ritirati dalla prova",func(): story_concede.emit()))
+	elif standalone:
+		col.add_child(button("Menu principale",func(): story_exit.emit()))
 	pause_menu.visible=false
 
 func build_outcome(root: Control) -> void:
@@ -806,6 +832,19 @@ func rewind() -> void:
 		update_flow_visuals(0.0)
 		update_hud()
 func next_scenario() -> void:
+	if adventure:
+		if paused or tape.playing: return
+		if match_mode:
+			if not match_model.confirm(): return
+			story_turn.emit(match_model.serialize())
+			if not match_model.finished():
+				load_match_turn()
+				return
+			var score := match_model.score()
+			story_finish.emit(score.x>score.y,"%s  %d – %d" % [match_model.verdict(),score.x,score.y])
+		elif completed:
+			story_finish.emit(true,"Prova superata · %d passaggi" % sim.passes)
+		return
 	if defense_mode and not match_mode:
 		if not completed or paused or tape.playing: return
 		defense_index=(defense_index+1)%Defense.DATA.size()
@@ -864,6 +903,11 @@ func update_hud() -> void:
 	if match_resume!=null: match_resume.disabled=not FileAccess.file_exists(match_model.save_path)
 	difficulty_select.disabled=match_mode
 	if match_mode: update_match_hud()
+	if adventure and match_mode and match_model.results.size()==3 and sim.phase=="decision" and not paused:
+		status.text="Sami  /  Chiudono il centro. Prova ad allargare il gioco."
+	if adventure and not match_mode:
+		heading.text=("2v2   /   " if sim.pair_drill else "STORIA   /   ")+str(d[0])
+		if completed: status.text="Prova superata. Continua la storia."
 	if defense_mode and not match_mode: update_defense_hud()
 	elif not defense_mode: info.text="TRACCIA DAL PALLONE  ·  DISTANZA = POTENZA"
 
@@ -872,6 +916,9 @@ func update_offscreen() -> void:
 	var size := get_viewport().get_visible_rect().size
 	for i in range(sim.players.size()):
 		var label := hint_labels[i]
+		if sim.benched(i):
+			label.hide()
+			continue
 		var point: Vector3 = actors[i].position+Vector3.UP*1.1
 		var screen := camera.unproject_position(point)
 		var behind := camera.is_position_behind(point)

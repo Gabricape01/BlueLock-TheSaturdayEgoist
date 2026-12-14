@@ -1,5 +1,11 @@
 # Changelog
 
+## 7.0.0 • Adventure
+- Prima campagna giocabile con menu, dialoghi JSON, archivio, inventario, bonus, blocco e prove brevi. Storia originale per Marco.
+- Aggancio ai turni 3v3 e 4v4, ripresa dagli ultimi turni confermati, prova offensiva 2v2 con portiere. Corretto il caricamento numerico del timer e invertita la disposizione iniziale quando parte il compagno.
+- Test headless Godot 4.7.2 per percorso e salvataggi con esiti controllati, più quattro sequenze fisiche 2v2. Da provare su dispositivo e con rendering. Dialoghi e grafica provvisori, niente nuove animazioni.
+
+
 ## 5.10.0 • Motion Lab
 - Scena debug isolata, confronto con i rig di partita, otto GLB forniti, shader toon, espressioni, pesi e proiezioni delle caviglie. Tangenti automatiche disattivate per i GLB senza UV.
 - Timeline a 30 fps e campioni di rilascio a 100/290 ms. Misura dei vertici di scarpa, suola e tacchetti rispetto a una palla fissa. Con Grise il tiro di prima mostra un distacco di circa 82 cm, il tiro normale una compenetrazione di circa 8 cm nel riferimento statico. Le clip di partita e la fisica rimangono invariate.

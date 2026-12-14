@@ -77,9 +77,15 @@ static func allied(i: int) -> bool:
 static func rival_outfield(i: int) -> bool:
 	return i in [3,4,5,8]
 
+# Retain fixed actor IDs and keeper 6 in the campaign's two-a-side drill.
+var pair_drill := false
+func benched(i: int) -> bool:
+	return pair_drill and i in [2,5]
+
 func team_ids(team: int) -> Array[int]:
 	var ids: Array[int]=[]
 	for i in range(players.size()):
+		if benched(i): continue
 		if (allied(i) if team==0 else rival_outfield(i)): ids.append(i)
 	return ids
 
@@ -691,6 +697,7 @@ func tick(dt: float = STEP) -> void:
 	var ally_chaser := active_ally
 	var rival_chaser := active_rival
 	for i in range(players.size()):
+		if benched(i): continue
 		var p := players[i]
 		var dest := tactical_destination(i,ally_chaser,rival_chaser,future)
 		if i == 6:
@@ -737,6 +744,7 @@ func tick(dt: float = STEP) -> void:
 	# Swept contact against every contender; earliest contact wins.
 	var hits: Array[Dictionary] = []
 	for i in range(players.size()):
+		if benched(i): continue
 		if (i == kicker and (elapsed < 0.48 or (not ball_deflected and velocity.length() > 0.8))) or elapsed < float(contact_cooldown.get(i,0.0)): continue
 		var p := players[i]
 		var radius := 0.65 if i == 6 else 0.48
