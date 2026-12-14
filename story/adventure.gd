@@ -8,7 +8,7 @@ const GOLD = Color("ffd66b")
 const PALE = Color("afc8dc")
 const ROOMS = ["Dormitorio","Palestra","Mensa","Spogliatoi","Sala video","Campo","Tunnel","Arena"]
 const LEVELS = [1,1,1,1,2,2,5,1]
-const PEOPLE = ["Sami","Coach","Nico","Sami","Analista","Nico","Sami","Direzione"]
+const PEOPLE = ["Isagi","Ego","Rin","Isagi","Anri","Rin","Isagi","Ego"]
 const CHAT = ["Ho tenuto libero il letto vicino alla porta. Stanotte niente replay a volume alto, promesso.","Se carichi il destro troppo presto, il portiere sa già dove andrai. Prova a nascondere la rincorsa.","Scommetto il mio dolce che non mi salti due volte di fila.","Tienimi d’occhio sul secondo palo. Se tiro via un uomo, tu entra.","Ferma l’immagine prima che parta il passaggio. Dove guarda il centrale?","Segui la mia spalla. Appena giro il busto, attacca il lato opposto.","Li senti? Fino a ieri giocavamo davanti a sei persone.","Il campo è pronto. Puoi provare ancora o andare alla sfida ufficiale."]
 var prefix := "user://grise_story_"
 var state := {}
@@ -142,10 +142,22 @@ func read_slot(slot:String)->Dictionary:
 	for key in ["ch","line","xp","bond","rival","skill","wins","pick","tries","intro"]:
 		if typeof(data.get(key)) not in [TYPE_INT,TYPE_FLOAT]: return {}
 		data[key]=int(data[key])
-	if data.ch<0 or data.ch>=BOOK.data.size() or data.line<0 or data.line>BOOK.data[data.ch].lines.size(): return {}
+	if data.ch<0 or data.ch>=BOOK.data.size() or data.line<0: return {}
+	# V7.0 stored only the last choice. Keep its effects and resume at the briefing.
+	if not data.has("part"):
+		data.part=2 if data.stage!="talk" else 0
+		data.line=0
+		if data.stage=="talk": data.pick=0
+	if not data.part is float and not data.part is int: return {}
+	data.part=int(data.part)
+	if data.part<0 or data.part>=3: return {}
+	var current:Dictionary=BOOK.data[data.ch].scenes[data.part]
+	if data.line>current.lines.size(): return {}
 	if data.get("stage") not in ["talk","reply","hub","play","result","final"]: return {}
 	if not data.get("log") is Array or not data.get("flags") is Dictionary or not data.get("match") is Dictionary: return {}
-	if data.pick<0 or data.pick>=BOOK.data[data.ch].choices.size(): return {}
+	if data.pick<0 or data.pick>=current.choices.size(): return {}
+	if data.stage in ["hub","play","result"] and data.ch not in [1,2,3,4,5,6]: return {}
+	if data.stage=="final" and data.ch!=7: return {}
 	if not data.has_all(["result","club","bonus","won","intro"]): return {}
 	return data
 
@@ -165,7 +177,7 @@ func home():
 	btn("Allenamento",64,527,272,launch.bind(true))
 	btn("Extra  /  Capitoli",352,527,272,extras)
 	btn("Impostazioni",64,593,272,settings)
-	txt("BUILD   7.0     /     OFFLINE",362,600,300,42,15,PALE)
+	txt("BUILD   7.1     /     OFFLINE",362,600,300,42,15,PALE)
 
 func settings():
 	screen("settings","IMPOSTAZIONI")
@@ -192,7 +204,7 @@ func confirm_new():
 	btn("Ricomincia",332,410,250,fresh,true)
 
 func fresh():
-	state={"version":1,"ch":0,"line":0,"stage":"talk","xp":0,"bond":0,"rival":0,"skill":0,"wins":0,"pick":0,"tries":0,"log":[],"flags":{},"match":{},"result":"","club":"","bonus":false,"won":false,"intro":0}
+	state={"version":1,"part":0,"ch":0,"line":0,"stage":"talk","xp":0,"bond":0,"rival":0,"skill":0,"wins":0,"pick":0,"tries":0,"log":[],"flags":{},"match":{},"result":"","club":"","bonus":false,"won":false,"intro":0}
 	route()
 
 func resume(slot:String):
@@ -228,24 +240,37 @@ func read_chapter(i:int):
 	archive=true
 	state=read_slot("auto")
 	state.ch=i
+	state.part=0
 	state.line=0
 	state.stage="talk"
 	dialogue()
 
+func current_scene()->Dictionary:
+	return chapter().scenes[state.part]
+
 func dialogue():
-	var c:=chapter()
-	screen("talk","%02d    /    %s"%[state.ch,c.place])
-	illustration(c.get("background",""))
-	txt(c.title.to_upper(),56,125,775,148,60)
-	portrait(917,110,247)
-	if state.line<c.lines.size() and c.lines[state.line][0]!="GRISE":
+	var c:=current_scene()
+	screen("talk","%02d    /    %s     •     SCENA %d/3"%[state.ch,chapter().place,state.part+1])
+	illustration(c.insert if state.stage=="reply" and ResourceLoader.exists(c.insert) else c.background)
+	txt(chapter().title.to_upper(),56,125,775,148,60)
+	var path:String=c.portrait[state.line] if state.line<c.lines.size() else ""
+	if path!="" and ResourceLoader.exists(path):
+		portrait(917,110,247)
+		layer.get_child(-1).texture=load(path)
+	else: portrait(917,110,247)
+	if (archive or state.ch<2 or state.part>0 or state.line!=0) and state.line<c.lines.size() and c.lines[state.line][0]!="GRISE":
 		txt("IN ASCOLTO   /   09",65,307,600,48,18,PALE)
 	if state.line==c.lines.size() and state.stage=="talk":
 		txt("Cosa rispondi?",62,275,695,70,28,CYAN)
 		for i in c.choices.size():
 			btn(c.choices[i],63,359+i*63,690,choose.bind(i),i==0)
 		return
-	var entry:Array=c.lines[state.line] if state.stage=="talk" else ["GRISE  /  ESITO",c.reply[state.pick]]
+	var entry:Array=c.lines[state.line] if state.stage=="talk" else ["ESITO",c.reply[state.pick]]
+	if state.stage=="reply" and state.part<2:
+		entry[0]+="    /    "+("Rivalità +1" if state.pick==0 else "Intesa +1")
+	if not archive and state.stage=="talk" and state.part==0 and state.line==0 and state.ch>=2:
+		var previous:String=state.flags.get("echo"+str(state.ch-1),"")
+		if previous!="": txt(previous,64,293,790,78,17,GOLD)
 	box(46,390,1188,286,Color("0d1d32"))
 	box(46,390,1188,4,CYAN)
 	txt(entry[0],76,413,830,44,21,CYAN)
@@ -262,12 +287,20 @@ func back_line():
 	dialogue()
 
 func skip_lines():
-	state.line=chapter().lines.size()
+	state.line=current_scene().lines.size()
 	dialogue()
 
 func next_line():
 	if line_label.visible_ratio<0.999: line_label.visible_ratio=1; slow_finish(); return
 	if state.stage=="reply":
+		if state.part<2:
+			state.part+=1
+			state.line=0
+			state.pick=0
+			state.stage="talk"
+			if archive: dialogue()
+			else: route()
+			return
 		if archive: archive=false; extras(); return
 		state.stage="final" if state.ch==7 else ("play" if state.ch==0 else "hub")
 		if state.ch==0: advance(); return
@@ -285,8 +318,14 @@ func choose(i:int):
 	state.pick=i
 	state.stage="reply"
 	if archive: dialogue(); return
+	state.flags["decision_%d_%d"%[state.ch,state.part]]=i
+	if state.part<2:
+		if i==0: state.rival+=1
+		else: state.bond+=1
+		route()
+		return
 	if state.ch==0: state.intro=i
-	if state.ch==6: state.club=chapter().choices[i].get_slice(" · ",0)
+	if state.ch==6: state.club=current_scene().choices[i].get_slice(" · ",0)
 	if state.ch==3 and i==0: state.skill+=1
 	if i==0: state.rival+=1
 	else: state.bond+=1
@@ -321,7 +360,10 @@ func hub():
 	var visits:=0
 	for i in ROOMS.size():
 		if state.flags.has("%d-%d"%[state.ch,i]): visits+=1
-	txt("EXTRA   /   Incontra due persone   %d/2     ·     %s"%[mini(visits,2),"Bonus ottenuto" if visits>=2 else "+10 XP"],65,665,860,38,16,GOLD)
+	var q:Array=chapter().quest
+	var step:=quest_step()
+	var hint:String="Fatto  +20 XP" if step==2 else ROOMS[int(q[step])]
+	txt("%s   →   %s       /       Incontri %d/2"%[q[2],hint,mini(visits,2)],65,661,1110,48,18,GOLD)
 	btn("Vai alla prova   →",875,601,330,begin,true)
 
 func manual():
@@ -358,12 +400,33 @@ func _process(dt):
 		marker.text="%.1f s    /    %d su %d"%[clock,hits,goal]
 		refresh_guard()
 
+func quest_step()->int:
+	return int(state.flags.get("quest"+str(state.ch),0))
+
+func resolve_quest():
+	var step:=quest_step()
+	if step>=2 or room!=int(chapter().quest[step]): return
+	state.flags["quest"+str(state.ch)]=step+1
+	if step==1:
+		state.xp+=20
+		state.bond+=1
+	write_slot()
+	visit(room)
+
 func visit(i:int):
 	room=i
 	screen("room","BLOCCO 09    /    "+ROOMS[i])
 	txt(ROOMS[i].to_upper(),60,124,1040,100,54)
 	txt(PEOPLE[i],66,262,600,60,24,CYAN)
-	txt(CHAT[i],66,327,920,130,28)
+	var q:Array=chapter().quest
+	var step:=quest_step()
+	var message:String=CHAT[i]
+	if i==int(q[0]) and step==0: message=q[3]
+	if i==int(q[1]) and step==2: message=q[4]
+	txt(message,66,317,1100,110,26)
+	if step<2 and i==int(q[step]):
+		btn("Accetta missione" if step==0 else "Consegna   /   +20 XP",330,593,338,resolve_quest,true)
+	elif step==1: txt("Porta la consegna in "+ROOMS[int(q[1])],337,593,840,54,20,GOLD)
 	var key:="%s-%s"%[state.ch,i]
 	var done:bool=state.flags.has(key)
 	btn("Già completata" if done else "Parla   /   +10 XP",64,492,300,interact.bind(key,i),true).disabled=done
@@ -422,7 +485,7 @@ func trial(title:String,optional:bool):
 	practice=optional
 	hits=0
 	goal=3 if title=="Gabbia" else 4
-	clock=15 if assist else 10
+	clock=(15 if assist else 10)+(1 if not optional and state.flags.get("decision_%d_0"%state.ch,1)==0 else 0)
 	sequence.clear()
 	for k in 4:
 		var lane:=randi_range(0,2)
@@ -431,7 +494,7 @@ func trial(title:String,optional:bool):
 	screen("trial","PROVA   /   "+title)
 	txt(title.to_upper(),60,114,795,90,48)
 	marker=txt("",895,123,340,65,25,GOLD)
-	var instruction: String={"Smarcamento":"Segui il segnale di Sami. Entra nello spazio indicato prima che cambi.", "Dribbling":"Supera il difensore cambiando lato. Tocca solo quando compare il verde.", "Allenamento":"Memorizza la sequenza, poi ripetila da sinistra a destra."}.get(title,"Tocca una corsia libera. Evita il rosso e cambia lato a ogni tocco.")
+	var instruction: String={"Smarcamento":"Segui il segnale di Isagi. Entra nello spazio indicato prima che cambi.", "Dribbling":"Supera il difensore cambiando lato. Tocca solo quando compare il verde.", "Allenamento":"Memorizza la sequenza, poi ripetila da sinistra a destra."}.get(title,"Tocca una corsia libera. Evita il rosso e cambia lato a ogni tocco.")
 	txt(instruction,64,213,1120,66,23)
 	for i in 3:
 		box(lane_x(i)-120,302,240,158,Color("193957"))
@@ -510,7 +573,7 @@ func launch(free:bool):
 	if free: return
 	field.level=0 if assist or state.tries>=2 else 1
 	field.starting_flow=charge()
-	field.boost=minf(0.13,state.skill*0.012+state.bond*0.003)
+	field.boost=minf(0.13,state.skill*0.012+state.bond*0.003+(0.025 if state.flags.get("decision_%d_1"%state.ch,1)==0 else 0))
 	if state.ch in [2,5]:
 		field.match_mode=true
 		if state.match.is_empty() or not field.match_model.restore(state.match):
@@ -542,7 +605,7 @@ func turn(data:Dictionary):
 	state.match=data
 	if data.results.size()<6: write_slot()
 	if data.results.size()==3:
-		field.status.text="Sami  /  Chiudono il centro. Prova ad allargare il gioco."
+		field.status.text="Isagi  /  Chiudono il centro. Prova ad allargare il gioco."
 
 func defer_finish(ok:bool,detail:String):
 	finish.call_deferred(ok,detail)
@@ -573,7 +636,8 @@ func finish(ok:bool,detail:String):
 func result_screen():
 	screen("result",chapter().title)
 	txt(state.result,68,142,1120,128,45,CYAN if state.won else GOLD)
-	txt("Sami  /  Con quel movimento mi hai aperto mezzo campo. Lo rifacciamo?" if state.won else "Sami  /  Stavolta ci hanno letto. Riproviamo o ci prendiamo il risultato?",72,300,1030,133,30)
+	txt(chapter().post[0 if state.won else 1],72,294,1090,131,28)
+	txt("Rin  /  Ci rivediamo alla prossima prova." if state.rival>state.bond else "Isagi  /  Ho capito il tuo movimento. Me lo segno.",72,423,1100,52,21,CYAN)
 	btn("Riprova",72,495,234,begin)
 	btn("Conferma   /   +%d XP"%(50 if state.won else 15),329,495,357,advance,true)
 
@@ -581,9 +645,11 @@ func advance():
 	if state.ch>0:
 		state.xp+=50 if state.won else 15
 		if state.won: state.wins+=1
+		state.flags["echo"+str(state.ch)]=chapter().post[0 if state.won else 1]
 	state.log.append([state.ch,state.pick,state.result])
 	state.result=""
 	state.ch+=1
+	state.part=0
 	state.line=0
 	state.pick=0
 	state.tries=0
@@ -595,5 +661,11 @@ func ending():
 	screen("final","FIRMA    /    "+state.club)
 	txt("MARCO   «GRISE»",64,137,1110,92,64)
 	txt("N° 09    /    %s    /    %d XP    /    %d prove vinte"%( [state.club,state.xp,state.wins] ),68,263,1120,60,26,CYAN)
+	var note: String="Per la squadra del sabato." if state.pick==0 else "Per chi ha contato anche il settimo."
+	if state.flags.get("decision_0_0",0)==1:
+		note+="    /    Ora leggo il terzino prima di ricevere."
+	else:
+		note+="    /    Adesso so perché Gabri urlava «Lasciala!»."
+	txt(note,69,323,1115,45,22,GOLD)
 	txt("Il tuo contratto è pronto. Resta una cosa da fare.\nApri il pacchetto del Secret Santa. La prossima maglia è tua.",69,366,1105,148,31)
 	txt("Per Marco, da Gabri     •     Ci vediamo sabato.",69,580,1050,79,24,GOLD)

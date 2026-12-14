@@ -18,9 +18,10 @@ func journey():
 	for i in 8:
 		check(a.state.ch==i and a.page=="talk","chapter "+str(i))
 		a.next_line()
-		a.skip_lines()
-		a.choose(1)
-		a.next_line()
+		for scene_id in 3:
+			a.skip_lines()
+			a.choose(1)
+			a.next_line()
 		if i in [0,7]: continue
 		check(a.page=="hub","corridor")
 		a.walk(1)

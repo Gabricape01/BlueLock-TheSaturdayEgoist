@@ -1,10 +1,18 @@
 # BLUE LOCK — The Saturday Egoist
-**Versione in sviluppo: V7.0.0 — Adventure, prototipo. Ultima baseline verificata: V5.9.8.3 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905)).**  
+**Versione in sviluppo: V7.1.0 — Adventure, prototipo. Ultima baseline verificata: V5.9.8.3 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
+
+## Storia • 7.1
+
+Il prologo parte dal campo del sabato. Sami e Nico salutano Marco prima della navetta. Dentro il blocco Grise incontra Isagi, Rin, Ego e Anri. I dialoghi sono originali. Le tre scene per capitolo offrono 24 decisioni. Alla scelta salta al prossimo bivio. La prima risposta nelle due scene introduttive aumenta la rivalità e può fornire tempo o controllo, la seconda aumenta l’intesa. La terza scena conserva la scelta della V7.0. Il profilo mostra le statistiche.
+
+Ogni capitolo dal primo al sesto propone una consegna facoltativa. Segui la stanza indicata in basso, accetta e raggiungi la seconda per ottenere 20 XP e un punto intesa. Il salvataggio V7.0 mantiene risultati e progressi. Un dialogo V7.0 non ancora concluso ricomincia dal primo scambio del capitolo.
+
+Per la grafica futura ogni scena in story/chapter.json ha un campo background, un insert per la risposta e una lista portrait allineata alle battute. Se mancano le immagini il gioco usa lo sfondo geometrico e Grise. Test dei dialoghi con godot --headless -s tests/test_story_content.gd.
 
 ## Avventura • 7.0
 
-Nel pacchetto con gli asset generati, apri project.godot e premi F5. Dal clone GitHub esegui prima i due generatori indicati nella sezione Avvio. [Build e catture del ramo](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions?query=branch%3Av7.0-adventure).
+Nel pacchetto con gli asset generati, apri project.godot e premi F5. Dal clone GitHub esegui prima i due generatori indicati nella sezione Avvio. [Build e catture del ramo](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions?query=branch%3Av7.1-story).
 
 - Nuova partita apre l’invito. Continua legge il checkpoint automatico. Salva nel corridoio crea un secondo slot. Extra permette di rileggere i capitoli sbloccati senza scrivere sui salvataggi.
 - Tocca una porta per camminare fino alla stanza. Incontra due persone per un bonus. Le prove facoltative di memoria aumentano controllo e Flow. Le stanze sono schermate di interazione provvisorie.

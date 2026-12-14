@@ -1,5 +1,10 @@
 # Changelog
 
+## 7.1.0 • Story
+- Sami e Nico rimangono nel prologo esterno. Le scene interne e le indicazioni in campo usano i personaggi del progetto.
+- 211 battute di scena, 52 risposte, 6 incarichi, salvataggi per scena e migrazione V7.0. Verifiche headless delle risposte, dell’archivio e delle ricompense uniche. Immagini e verifica su telefono ancora aperte.
+
+
 ## 7.0.0 • Adventure
 - Prima campagna giocabile con menu, dialoghi JSON, archivio, inventario, bonus, blocco e prove brevi. Storia originale per Marco.
 - Aggancio ai turni 3v3 e 4v4, ripresa dagli ultimi turni confermati, prova offensiva 2v2 con portiere. Corretto il caricamento numerico del timer e invertita la disposizione iniziale quando parte il compagno.

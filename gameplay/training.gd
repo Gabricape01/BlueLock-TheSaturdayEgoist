@@ -904,7 +904,7 @@ func update_hud() -> void:
 	difficulty_select.disabled=match_mode
 	if match_mode: update_match_hud()
 	if adventure and match_mode and match_model.results.size()==3 and sim.phase=="decision" and not paused:
-		status.text="Sami  /  Chiudono il centro. Prova ad allargare il gioco."
+		status.text="Isagi  /  Chiudono il centro. Prova ad allargare il gioco."
 	if adventure and not match_mode:
 		heading.text=("2v2   /   " if sim.pair_drill else "STORIA   /   ")+str(d[0])
 		if completed: status.text="Prova superata. Continua la storia."

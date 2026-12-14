@@ -1,10 +1,1639 @@
 [
-{"title":"L’invito","place":"INGRESSO","lines":[["GRISE","Sabato, ore 23:17. Nella chat della squadra stanno ancora discutendo del mio ultimo tiro. Sul telefono compare un altro messaggio."],["DIREZIONE","Marco. Sei gol, forse sette. Se per te il numero conta così poco, perché ricordi ancora l’unico che hai sbagliato?"],["GRISE","Palo interno, sinistro. Me lo sogno ancora. Chi siete?"],["DIREZIONE","Scendi al piano meno uno. Se la porta si apre, decidi tu come entrare."]],"choices":["Voglio la palla sui piedi.","Cerco un compagno.","Aspetto il primo errore."],"reply":["Il pallone ti aspetta sul dischetto. Il timer è già acceso.","Dal fondo una voce chiama il tuo nome. Hai una sponda.","La palla rimbalza contro la rete. Hai un solo corridoio libero."],"task":"Entra nella gabbia","type":"gate","reward":"Pass del blocco"},
-{"title":"La gabbia","place":"SETTORE 01","lines":[["DIREZIONE","Il sensore rosso chiude una corsia alla volta. Attraversa tre varchi prima della sirena."],["GRISE","Lo spazio si chiude mentre guardo il pallone. Devo alzare la testa prima del tocco."]],"choices":["Parto appena si apre un varco.","Seguo il ritmo degli altri."],"reply":["Un passo secco, poi l’accelerazione. Il cronometro parte ora.","Il tuo compagno batte le mani per scandire il tempo."] ,"task":"Supera tre varchi","type":"gate","reward":"Lettura delle corsie"},
-{"title":"Il terzo uomo","place":"PRIMA SELEZIONE","lines":[["SAMI","Mi hai guardato tre volte, poi hai tirato lo stesso. Alla quarta smetto di correre."],["GRISE","Alla quarta ti servirò. Ma rivoglio il pallone prima che il centrale si giri."],["SAMI","D’accordo. Se arriviamo sul fondo, chi si prende il primo palo?"]],"choices":["Ci vado io.","Attaccalo tu. Io arrivo dietro."],"reply":["Sami si allarga per trascinare il marcatore.","Sami indica il punto dove vuole il passaggio."] ,"task":"Gioca il 3 contro 3","type":"three","reward":"Intesa di reparto"},
-{"title":"Sette centimetri","place":"SECONDA SELEZIONE","lines":[["DIREZIONE","Il tuo ultimo tiro ha sfiorato il guanto. Sette centimetri più in là e avresti colpito il palo."],["GRISE","Allora devo farlo partire prima. Anche se la palla arriva sul sinistro."],["DIREZIONE","Prima supera il marcatore. Poi scegli l’angolo contro il portiere."]],"choices":["Alleno il sinistro.","Cerco il tempo del passaggio."],"reply":["La prima conclusione finisce alta. La seconda scende sotto la traversa.","Sami accorcia la rincorsa. Il pallone arriva un battito prima."] ,"task":"Dribbla e batti il portiere","type":"duel","reward":"Piede debole +5"},
-{"title":"Il punto cieco","place":"TERZA SELEZIONE","lines":[["SAMI","In due ci vedono sempre. Come faccio a trovarti se sparisci alle loro spalle?"],["GRISE","Quando abbasso la mano, conta fino a due. Giocala dove sto andando."],["SAMI","E se il difensore legge il segnale?"]],"choices":["Cambio direzione all’ultimo.","Ti lascio il primo passaggio."],"reply":["Il difensore si gira. Adesso hai spazio per tagliare.","Sami sorride. Questa volta la responsabilità è sua."] ,"task":"Smarcati, poi completa il 2 contro 2","type":"pair","reward":"Movimento cieco"},
-{"title":"Oltre il tunnel","place":"SFIDA U-20","lines":[["GRISE","Dalla scala sento il pubblico sopra di noi. In fondo al tunnel Sami si ferma a sistemare una scarpa già allacciata."],["SAMI","A casa mi hanno chiesto di mandare un video del mio primo gol. Mi tremano le mani."],["GRISE","A me hanno chiesto se stavolta riesco a contarli."]],"choices":["Prendo io il primo rischio.","Facciamolo insieme."],"reply":["La pressione diventa silenzio. Resta solo il rumore dei tacchetti.","Due colpi sul petto. È il vostro segnale."] ,"task":"Affronta il 4 contro 4","type":"four","reward":"Pass internazionale"},
-{"title":"La tua firma","place":"LEGA INTERNAZIONALE","lines":[["DIREZIONE","Cinque osservatori, cinque modi di leggere una partita. Scegli quale vuoi convincere."],["SAMI","Quello in fondo non prende mai appunti. Si alza solo quando qualcuno fa qualcosa che non si aspetta."],["GRISE","Allora vediamo se riesco a farlo alzare."]],"choices":["München · potenza","City · fisico","Barça · tecnica","Torino · tattica","Paris · velocità"],"reply":["Una conclusione sotto la traversa.","Resisti alla pressione.","Inventa una curva.","Leggi la linea.","Attacca prima del difensore."] ,"task":"Supera l’ultima prova di scouting","type":"club","reward":"Offerta di ingaggio"},
-{"title":"Sabato prossimo","place":"UFFICIO CONTRATTI","lines":[["DIREZIONE","Ultima domanda, Marco. A chi vuoi dedicare la firma?"],["GRISE","Ripenso al campo del sabato. Alle maglie spaiate, alla rete bucata e a chi giura che il mio sesto gol fosse il settimo."]],"choices":["Alla squadra.","A chi ha tenuto il conto."],"reply":["Sami appoggia una penna sul tavolo. «Allora lascia un posto anche a noi.»","Sul contratto, accanto al numero sette, qualcuno ha disegnato un punto interrogativo."] ,"task":"Firma il contratto","type":"end","reward":"Contratto firmato"}
+ {
+  "title": "L’invito",
+  "place": "INGRESSO",
+  "task": "Entra nella gabbia",
+  "type": "gate",
+  "reward": "Pass del blocco",
+  "scenes": [
+   {
+    "bg": "campetto",
+    "art": "palo_interno",
+    "lines": [
+     [
+      "FUORI CAMPO",
+      "Sabato, ore 22:41. Il custode ha già spento metà dei fari."
+     ],
+     [
+      "SAMI",
+      "Sei o sette? Gabri deve chiudere il tabellino, Marco."
+     ],
+     [
+      "GRISE",
+      "Sei. Sul quarto tiro c’è il tocco di uno di loro."
+     ],
+     [
+      "NICO",
+      "Per la prima volta in vita tua ti togli un gol?"
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Nel video fermo al minuto 38 si vede il mio piede sinistro."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Un metro di porta libera. Ho cercato il destro e il difensore è rientrato."
+     ],
+     [
+      "SAMI",
+      "Gabri: Ti ho chiesto quanti ne hai fatti. Sei ancora lì a guardare quello che hai sbagliato?"
+     ],
+     [
+      "GRISE",
+      "Mandami gli ultimi dieci secondi. Anche l’audio."
+     ],
+     [
+      "FUORI CAMPO",
+      "Dal telefono esce una voce lontana. «Lasciala!»"
+     ]
+    ],
+    "choices": [
+     "Riascolto la voce.",
+     "Guardo i piedi del difensore."
+    ],
+    "reply": [
+     "È Gabri. Aveva visto arrivare il terzino alle mie spalle.",
+     "Il terzino parte quando apro il fianco. Mi aveva già letto."
+    ],
+    "background": "res://art/bg/campetto.webp",
+    "insert": "res://art/cg/palo_interno.webp",
+    "portrait": [
+     "",
+     "res://art/portraits/sami_focus.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/nico_focus.webp",
+     "",
+     "",
+     "res://art/portraits/sami_focus.webp",
+     "res://art/portraits/grise_neutral.webp",
+     ""
+    ]
+   },
+   {
+    "bg": "cancello_campetto",
+    "art": "busta_09",
+    "lines": [
+     [
+      "FUORI CAMPO",
+      "Un messaggio da un numero sconosciuto copre il video."
+     ],
+     [
+      "INVITO",
+      "Marco. Presentati all’ingresso nord. Porta le scarpe e una maglia di ricambio."
+     ],
+     [
+      "GRISE",
+      "Se è uno scherzo, almeno ditemi chi guida."
+     ],
+     [
+      "NICO",
+      "Guarda fuori. C’è un pulmino con il tuo numero sul parabrezza."
+     ],
+     [
+      "SAMI",
+      "Sbrigati, nove. Ti porto io la borsa."
+     ],
+     [
+      "GRISE",
+      "Sami, se mi hanno scelto per quei sei gol, siamo sicuri che fossero miei?"
+     ],
+     [
+      "SAMI",
+      "Tutti tuoi. Anche il settimo, se finalmente ti decidi a reclamarlo."
+     ],
+     [
+      "NICO",
+      "Manda una foto quando arrivi. Voglio vedere le facce di quelli che devono marcarti."
+     ],
+     [
+      "FUORI CAMPO",
+      "Sami mi restituisce la borsa. La navetta aspetta al cancello del campetto."
+     ]
+    ],
+    "choices": [
+     "Tengo per me il filmato.",
+     "Gli mostro il mio errore."
+    ],
+    "reply": [
+     "Nico prende il telefono. «Allora guardalo quando sarai da solo.»",
+     "Sami riavvolge di due secondi. «Eri libero molto prima di quanto pensi.»"
+    ],
+    "background": "res://art/bg/cancello_campetto.webp",
+    "insert": "res://art/cg/busta_09.webp",
+    "portrait": [
+     "",
+     "",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/nico_neutral.webp",
+     "res://art/portraits/sami_neutral.webp",
+     "res://art/portraits/grise_focus.webp",
+     "res://art/portraits/sami_neutral.webp",
+     "res://art/portraits/nico_neutral.webp",
+     ""
+    ]
+   },
+   {
+    "bg": "ascensore",
+    "art": "porta_zero",
+    "lines": [
+     [
+      "FUORI CAMPO",
+      "Sulla navetta trovo una busta con il numero 09. Le porte del Blue Lock si aprono prima che riesca a scartarla."
+     ],
+     [
+      "GRISE",
+      "Sul monitor appare Jinpachi Ego. Dietro di lui, la stessa cifra che ho sulla busta."
+     ],
+     [
+      "EGO",
+      "Lasciate i telefoni negli armadietti. Avrete una chiamata al termine delle selezioni."
+     ],
+     [
+      "GRISE",
+      "Anche se vengo eliminato?"
+     ],
+     [
+      "ISAGI",
+      "Yoichi Isagi. Anche a te hanno dato un numero? A me continuano a ripetere di guardarmi alle spalle."
+     ],
+     [
+      "GRISE",
+      "Marco. Chiamami Grise. Hai visto che qui le porte si aprono soltanto da un lato?"
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Nel metallo delle porte vedo le mie scarpe da calcetto. C’è ancora la gomma nera del campo sotto la suola."
+     ],
+     [
+      "RIN",
+      "Nove, spostati. Se resti davanti al sensore non si chiude."
+     ],
+     [
+      "GRISE",
+      "Come ti chiami?"
+     ],
+     [
+      "RIN",
+      "Rin. Ricordatelo quando dovrai chiedermi la palla."
+     ],
+     [
+      "EGO",
+      "Scegli come entrare nella gabbia. Il primo varco dipende da te."
+     ]
+    ],
+    "choices": [
+     "Voglio la palla sui piedi.",
+     "Cerco un compagno.",
+     "Aspetto il primo errore."
+    ],
+    "reply": [
+     "Il pallone ti aspetta sul dischetto. Il timer è già acceso.",
+     "Dal fondo una voce chiama il tuo nome. Hai una sponda.",
+     "La palla rimbalza contro la rete. Hai un solo corridoio libero."
+    ],
+    "background": "res://art/bg/ascensore.webp",
+    "insert": "res://art/cg/porta_zero.webp",
+    "portrait": [
+     "",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/grise_focus.webp",
+     "res://art/portraits/isagi_focus.webp",
+     "res://art/portraits/grise_focus.webp",
+     "",
+     "res://art/portraits/rin_neutral.webp",
+     "res://art/portraits/grise_focus.webp",
+     "res://art/portraits/rin_neutral.webp",
+     "res://art/portraits/ego_neutral.webp"
+    ]
+   }
+  ],
+  "quest": null,
+  "post": null
+ },
+ {
+  "title": "La gabbia",
+  "place": "SETTORE 01",
+  "task": "Supera tre varchi",
+  "type": "gate",
+  "reward": "Lettura delle corsie",
+  "scenes": [
+   {
+    "bg": "gabbia",
+    "art": "sirena",
+    "lines": [
+     [
+      "FUORI CAMPO",
+      "Un pallone rimbalza contro la grata. Il rumore resta nella stanza più del fischio."
+     ],
+     [
+      "EGO",
+      "Tre varchi. Una luce rossa. Quando suona la sirena dovete essere dall’altra parte."
+     ],
+     [
+      "ISAGI",
+      "La luce sul pavimento arriva in ritardo. Guarda quella sopra la porta."
+     ],
+     [
+      "RIN",
+      "Grazie per averlo detto anche a me."
+     ],
+     [
+      "GRISE",
+      "Quanti secondi abbiamo?"
+     ],
+     [
+      "EGO",
+      "Dieci nella prova standard. Il cronometro parte al primo segnale."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Rin si mette sul mio lato destro. Ha già capito da dove voglio uscire."
+     ],
+     [
+      "ISAGI",
+      "Al mio tre?"
+     ],
+     [
+      "GRISE",
+      "Aspetta. Guarda il riflesso sulla rete."
+     ]
+    ],
+    "choices": [
+     "Provo a battere Rin sul tempo.",
+     "Avviso Isagi del riflesso."
+    ],
+    "reply": [
+     "Rin scatta troppo presto. La sua suola stride sulla linea.",
+     "Isagi sposta il piede di mezzo passo. Ora vede anche lui tutte e tre le luci."
+    ],
+    "background": "res://art/bg/gabbia.webp",
+    "insert": "res://art/cg/sirena.webp",
+    "portrait": [
+     "",
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/isagi_neutral.webp",
+     "res://art/portraits/rin_neutral.webp",
+     "res://art/portraits/grise_focus.webp",
+     "res://art/portraits/ego_neutral.webp",
+     "",
+     "res://art/portraits/isagi_focus.webp",
+     "res://art/portraits/grise_neutral.webp"
+    ]
+   },
+   {
+    "bg": "spogliatoi",
+    "art": "nastro_blu",
+    "lines": [
+     [
+      "FUORI CAMPO",
+      "Durante la prova a vuoto salta la corrente. Si riaccendono soltanto i numeri sulle porte."
+     ],
+     [
+      "ISAGI",
+      "Mi si è aperta la scarpa."
+     ],
+     [
+      "GRISE",
+      "Fammi vedere. Hai il laccio tagliato a metà."
+     ],
+     [
+      "RIN",
+      "Nel mio armadietto c’è del nastro. Se me lo finite vi faccio correre scalzi."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Rin lancia il nastro senza nemmeno voltarsi. Sul bordo ha segnato tre distanze."
+     ],
+     [
+      "ISAGI",
+      "Sono i tempi di apertura delle corsie?"
+     ],
+     [
+      "RIN",
+      "I passi che ti servono per attraversarle. Tu ne fai uno di troppo."
+     ],
+     [
+      "GRISE",
+      "Vediamo quanti ne faccio quando parte la sirena."
+     ],
+     [
+      "RIN",
+      "Prima devo passare davanti a te."
+     ]
+    ],
+    "choices": [
+     "Gli lancio una sfida.",
+     "Gli prometto di restituire il nastro."
+    ],
+    "reply": [
+     "«Chi esce ultimo sistema la gabbia.» Rin accetta con una stretta di mano.",
+     "Rin indica il dormitorio. «Letto basso, vicino alla finestra.»"
+    ],
+    "background": "res://art/bg/spogliatoi.webp",
+    "insert": "res://art/cg/nastro_blu.webp",
+    "portrait": [
+     "",
+     "res://art/portraits/isagi_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/rin_neutral.webp",
+     "",
+     "res://art/portraits/isagi_focus.webp",
+     "res://art/portraits/rin_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/rin_neutral.webp"
+    ]
+   },
+   {
+    "bg": "gabbia",
+    "art": "primo_varco",
+    "lines": [
+     [
+      "EGO",
+      "Prova a vuoto finita. Le corsie cambiano anche dopo il tuo tocco."
+     ],
+     [
+      "GRISE",
+      "Quindi se attraverso al centro…"
+     ],
+     [
+      "EGO",
+      "Al prossimo segnale devi spostarti."
+     ],
+     [
+      "ISAGI",
+      "Se resta libera la corsia dove sono?"
+     ],
+     [
+      "EGO",
+      "Hai due piedi. Usali."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Sinistra, destra, centro. Posso leggere il cambio senza abbassare lo sguardo."
+     ],
+     [
+      "RIN",
+      "Nove, niente partenze false."
+     ],
+     [
+      "ISAGI",
+      "Dimmi quando parti."
+     ]
+    ],
+    "choices": [
+     "Parto appena si apre un varco.",
+     "Seguo il ritmo degli altri."
+    ],
+    "reply": [
+     "Un passo secco, poi l’accelerazione. Il cronometro parte ora.",
+     "Il tuo compagno batte le mani per scandire il tempo."
+    ],
+    "background": "res://art/bg/gabbia.webp",
+    "insert": "res://art/cg/primo_varco.webp",
+    "portrait": [
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/isagi_focus.webp",
+     "res://art/portraits/ego_neutral.webp",
+     "",
+     "res://art/portraits/rin_neutral.webp",
+     "res://art/portraits/isagi_neutral.webp"
+    ]
+   }
+  ],
+  "quest": [
+   3,
+   0,
+   "Il rotolo blu",
+   "Prendi il nastro di Rin dalla panca. Portalo in dormitorio.",
+   "Sul comodino trovi un messaggio di Rin. «Il nove sa mantenere la parola.»"
+  ],
+  "post": [
+   "Isagi  /  Ho sentito la tua suola dopo la sirena. Per un attimo ho creduto di averti perso.",
+   "Rin  /  Ti concedono il recupero. Io al prossimo giro parto prima."
+  ]
+ },
+ {
+  "title": "Il terzo uomo",
+  "place": "PRIMA SELEZIONE",
+  "task": "Gioca il 3 contro 3",
+  "type": "three",
+  "reward": "Intesa di reparto",
+  "scenes": [
+   {
+    "bg": "sala_video",
+    "art": "fermo_immagine",
+    "lines": [
+     [
+      "ANRI",
+      "Tre maglie chiare contro tre scure. Fermiamo il video qui."
+     ],
+     [
+      "GRISE",
+      "Bastava giocarla sul mio destro."
+     ],
+     [
+      "ANRI",
+      "Sul tuo destro c’erano già due difensori."
+     ],
+     [
+      "ISAGI",
+      "E io ero solo sul lato opposto. Guarda il braccio che spunta dalla fascia."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Sembra così semplice visto dall’alto. Dal campo vedevo solo una schiena."
+     ],
+     [
+      "RIN",
+      "Marco guarda sempre la porta prima di ricevere."
+     ],
+     [
+      "GRISE",
+      "Da quando prendi appunti su di me?"
+     ],
+     [
+      "RIN",
+      "Da quando mi hai fatto perdere dieci minuti a rimettere a posto una rete."
+     ],
+     [
+      "ANRI",
+      "Dove vuoi costringere il centrale a guardare?"
+     ]
+    ],
+    "choices": [
+     "Lo porto verso il primo palo.",
+     "Gli faccio seguire Isagi."
+    ],
+    "reply": [
+     "Rin traccia una croce vicino al palo. «So dove aspettarti.»",
+     "Anri cancella il centrale dalla lavagna. Si apre un corridoio."
+    ],
+    "background": "res://art/bg/sala_video.webp",
+    "insert": "res://art/cg/fermo_immagine.webp",
+    "portrait": [
+     "res://art/portraits/anri_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/anri_neutral.webp",
+     "res://art/portraits/isagi_neutral.webp",
+     "",
+     "res://art/portraits/rin_neutral.webp",
+     "res://art/portraits/grise_focus.webp",
+     "res://art/portraits/rin_neutral.webp",
+     "res://art/portraits/anri_focus.webp"
+    ]
+   },
+   {
+    "bg": "campo",
+    "art": "triangolo",
+    "lines": [
+     [
+      "ISAGI",
+      "Ti chiedo una cosa. Quando la passo, continua a correre."
+     ],
+     [
+      "GRISE",
+      "Anche se ti chiudono?"
+     ],
+     [
+      "ISAGI",
+      "Soprattutto allora. Se ti fermi devo girarmi e ricominciare."
+     ],
+     [
+      "FUORI CAMPO",
+      "Isagi posa tre borracce sul campo. Due vicine, una a cinque metri."
+     ],
+     [
+      "ISAGI",
+      "Queste due sono i difensori. La terza sei tu."
+     ],
+     [
+      "GRISE",
+      "Complimenti per la somiglianza."
+     ],
+     [
+      "ISAGI",
+      "Hai la stessa mobilità quando aspetti la palla."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Gli restituirei la battuta. Poi mi ricordo quante volte sabato ho aspettato da fermo."
+     ],
+     [
+      "GRISE",
+      "Rifacciamolo."
+     ]
+    ],
+    "choices": [
+     "Chiedo una palla forte.",
+     "Provo la sponda corta."
+    ],
+    "reply": [
+     "La palla mi scappa di mezzo metro. Al secondo tentativo la tengo sotto la suola.",
+     "Un tocco a testa. La terza borraccia cade senza che nessuno dei due la sfiori."
+    ],
+    "background": "res://art/bg/campo.webp",
+    "insert": "res://art/cg/triangolo.webp",
+    "portrait": [
+     "res://art/portraits/isagi_neutral.webp",
+     "res://art/portraits/grise_focus.webp",
+     "res://art/portraits/isagi_neutral.webp",
+     "",
+     "res://art/portraits/isagi_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/isagi_neutral.webp",
+     "",
+     "res://art/portraits/grise_neutral.webp"
+    ]
+   },
+   {
+    "bg": "arena",
+    "art": "tre_contro_tre",
+    "lines": [
+     [
+      "EGO",
+      "Sei azioni, attacco e difesa. Dopo ogni turno puoi confermare il risultato."
+     ],
+     [
+      "EGO",
+      "Se perdi palla, resta in partita. Possono ripartire subito."
+     ],
+     [
+      "RIN",
+      "Il centrale sono io. Vediamo se funzionano le borracce."
+     ],
+     [
+      "GRISE",
+      "Hai ascoltato tutto?"
+     ],
+     [
+      "RIN",
+      "Dal primo «continua a correre»."
+     ],
+     [
+      "ISAGI",
+      "Bene. Così sa anche cosa deve inseguire."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Rin è mezzo passo più vicino a me che a Isagi. Posso scegliere chi liberare."
+     ],
+     [
+      "ISAGI",
+      "Chi si prende il primo palo?"
+     ]
+    ],
+    "choices": [
+     "Ci vado io.",
+     "Attaccalo tu. Io arrivo dietro."
+    ],
+    "reply": [
+     "Isagi si allarga per trascinare il marcatore.",
+     "Isagi indica il punto dove vuole il passaggio."
+    ],
+    "background": "res://art/bg/arena.webp",
+    "insert": "res://art/cg/tre_contro_tre.webp",
+    "portrait": [
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/rin_neutral.webp",
+     "res://art/portraits/grise_focus.webp",
+     "res://art/portraits/rin_neutral.webp",
+     "res://art/portraits/isagi_neutral.webp",
+     "",
+     "res://art/portraits/isagi_focus.webp"
+    ]
+   }
+  ],
+  "quest": [
+   4,
+   5,
+   "Il terzo uomo",
+   "Recupera lo schema delle tre borracce. Ripetilo sul campo.",
+   "Isagi aggiunge una freccia verso il secondo palo. Avete una variante."
+  ],
+  "post": [
+   "Isagi  /  Stavolta hai continuato la corsa. Ho visto il difensore voltarsi due volte.",
+   "Rin  /  Ho contato i tuoi passi. Al terzo rallenti sempre."
+  ]
+ },
+ {
+  "title": "Sette centimetri",
+  "place": "SECONDA SELEZIONE",
+  "task": "Dribbla e batti il portiere",
+  "type": "duel",
+  "reward": "Piede debole +5",
+  "scenes": [
+   {
+    "bg": "palestra",
+    "art": "scarpa_sinistra",
+    "lines": [
+     [
+      "EGO",
+      "Togliti la scarpa destra."
+     ],
+     [
+      "GRISE",
+      "Non ho ancora fatto riscaldamento."
+     ],
+     [
+      "EGO",
+      "Appunto. Sei entrato qui e hai già spostato tre palloni col destro."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Sfilo la scarpa. Il pavimento è gelato."
+     ],
+     [
+      "EGO",
+      "Manda il pallone contro il muro col sinistro. Voglio che torni sulla riga."
+     ],
+     [
+      "FUORI CAMPO",
+      "Un colpo secco. La palla rimbalza e finisce sotto la panca."
+     ],
+     [
+      "RIN",
+      "Se volevi passarmela bastava dirlo."
+     ],
+     [
+      "GRISE",
+      "Tienila lì. Riparto da quel punto."
+     ],
+     [
+      "EGO",
+      "Che cosa cambi?"
+     ]
+    ],
+    "choices": [
+     "Accorcio la rincorsa.",
+     "Chiedo a Rin di servirmela."
+    ],
+    "reply": [
+     "Due passi. La palla sfiora la riga bianca.",
+     "Rin me la mette sul piede scomodo. Al terzo tentativo gli torna rasoterra."
+    ],
+    "background": "res://art/bg/palestra.webp",
+    "insert": "res://art/cg/scarpa_sinistra.webp",
+    "portrait": [
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/ego_neutral.webp",
+     "",
+     "res://art/portraits/ego_neutral.webp",
+     "",
+     "res://art/portraits/rin_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/ego_focus.webp"
+    ]
+   },
+   {
+    "bg": "sala_video",
+    "art": "sette_cm",
+    "lines": [
+     [
+      "ANRI",
+      "Sette centimetri. È lo spazio tra il guanto e il palo quando hai finalmente tirato."
+     ],
+     [
+      "GRISE",
+      "Fammi vedere un secondo prima."
+     ],
+     [
+      "ANRI",
+      "Qui ce ne sono quarantadue."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Il portiere ha coperto quasi tutta la porta nel tempo che ho impiegato a cambiare piede."
+     ],
+     [
+      "ISAGI",
+      "Nel video del sabato è successo anche a te?"
+     ],
+     [
+      "GRISE",
+      "È lo stesso errore che hai descritto prima della prova?"
+     ],
+     [
+      "ISAGI",
+      "Posso dirti una cosa poco gentile?"
+     ],
+     [
+      "GRISE",
+      "Vai."
+     ],
+     [
+      "ISAGI",
+      "Di quel gol mancato ti ricordi perfino l’erba. Degli altri sei non mi hai raccontato niente."
+     ]
+    ],
+    "choices": [
+     "Scelgo il gol più difficile e lo racconto.",
+     "Gli racconto il passaggio di Gabri."
+    ],
+    "reply": [
+     "Tiro da fuori. Il pallone sparisce sotto la traversa. Raccontandolo mi torna voglia di provarci.",
+     "«Me l’ha messa appena davanti al sinistro. Per una volta ho tirato senza pensarci.»"
+    ],
+    "background": "res://art/bg/sala_video.webp",
+    "insert": "res://art/cg/sette_cm.webp",
+    "portrait": [
+     "res://art/portraits/anri_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/anri_neutral.webp",
+     "",
+     "res://art/portraits/isagi_focus.webp",
+     "res://art/portraits/grise_focus.webp",
+     "res://art/portraits/isagi_focus.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/isagi_neutral.webp"
+    ]
+   },
+   {
+    "bg": "campo",
+    "art": "guanto",
+    "lines": [
+     [
+      "EGO",
+      "Adesso fai saltare il marcatore. Aspetta il verde e scegli il lato libero."
+     ],
+     [
+      "RIN",
+      "Ti chiudo il destro. È l’unica anticipazione che ti concedo."
+     ],
+     [
+      "GRISE",
+      "Grande generosità."
+     ],
+     [
+      "EGO",
+      "Dopo quattro cambi di lato vai contro il portiere."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "La porta sembra più piccola da qui."
+     ],
+     [
+      "ISAGI",
+      "Quando vedi il guanto muoversi è già tardi."
+     ],
+     [
+      "EGO",
+      "Ti resta una serie di allenamento. Scegli bene."
+     ],
+     [
+      "GRISE",
+      "Questa volta so cosa voglio provare."
+     ]
+    ],
+    "choices": [
+     "Alleno il sinistro.",
+     "Cerco il tempo del passaggio."
+    ],
+    "reply": [
+     "La prima conclusione finisce alta. La seconda scende sotto la traversa.",
+     "Isagi accorcia la rincorsa. Il pallone arriva un battito prima."
+    ],
+    "background": "res://art/bg/campo.webp",
+    "insert": "res://art/cg/guanto.webp",
+    "portrait": [
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/rin_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/ego_neutral.webp",
+     "",
+     "res://art/portraits/isagi_neutral.webp",
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/grise_neutral.webp"
+    ]
+   }
+  ],
+  "quest": [
+   1,
+   4,
+   "Sette centimetri",
+   "Porta la ripresa del sinistro ad Anri in sala video.",
+   "Sul fermo immagine il piede d’appoggio ora punta in porta."
+  ],
+  "post": [
+   "Ego  /  Il guanto è arrivato dopo. Tieniti quel fotogramma.",
+   "Ego  /  Guarda la caviglia del portiere. Ti aveva già regalato un lato."
+  ]
+ },
+ {
+  "title": "Il punto cieco",
+  "place": "TERZA SELEZIONE",
+  "task": "Smarcati, poi completa il 2 contro 2",
+  "type": "pair",
+  "reward": "Movimento cieco",
+  "scenes": [
+   {
+    "bg": "dormitorio",
+    "art": "schema_mano",
+    "lines": [
+     [
+      "FUORI CAMPO",
+      "Sul vetro appannato del dormitorio ci sono quattro cerchi e una freccia."
+     ],
+     [
+      "ISAGI",
+      "Il due contro due ha un problema. Appena ti muovi, hai già detto tutto a chi ti marca."
+     ],
+     [
+      "GRISE",
+      "Dipende da dove sta guardando."
+     ],
+     [
+      "ISAGI",
+      "Ieri ti ho visto indicare lo spazio con la mano sinistra."
+     ],
+     [
+      "GRISE",
+      "Quella è un’abitudine del sabato. Lo faccio per farmi dare il pallone."
+     ],
+     [
+      "ISAGI",
+      "E se una volta la alzassi per farmi aspettare?"
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Provo davanti al vetro. Il riflesso parte insieme a me."
+     ],
+     [
+      "GRISE",
+      "Il difensore è un altro specchio. Basta fargli copiare la cosa sbagliata."
+     ],
+     [
+      "ISAGI",
+      "Cosa gli mostriamo?"
+     ]
+    ],
+    "choices": [
+     "Fingo di venire incontro.",
+     "Chiamo palla e mi fermo."
+    ],
+    "reply": [
+     "Faccio due passi verso il centro, poi scappo sulla spalla esterna.",
+     "Il braccio resta alto. Quando lo abbasso, il passaggio è già partito."
+    ],
+    "background": "res://art/bg/dormitorio.webp",
+    "insert": "res://art/cg/schema_mano.webp",
+    "portrait": [
+     "",
+     "res://art/portraits/isagi_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/isagi_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/isagi_focus.webp",
+     "",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/isagi_focus.webp"
+    ]
+   },
+   {
+    "bg": "campo",
+    "art": "cambio_passo",
+    "lines": [
+     [
+      "RIN",
+      "Hai provato il movimento in camera?"
+     ],
+     [
+      "GRISE",
+      "Il vetro era un avversario più silenzioso."
+     ],
+     [
+      "RIN",
+      "Ti tradisce il piede d’appoggio. Prima di partire lo giri sempre."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Provo a tenerlo dritto. Mi sbilancio e inciampo nella linea."
+     ],
+     [
+      "ISAGI",
+      "Se guardi i piedi perdi il segnale."
+     ],
+     [
+      "GRISE",
+      "Riparti. Voglio provare a cambiare passo quando si gira."
+     ],
+     [
+      "FUORI CAMPO",
+      "Un fischio. Il centrale sposta la testa verso il pallone."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "In questo istante posso sparire dal suo campo visivo."
+     ],
+     [
+      "ISAGI",
+      "Quando vuoi il passaggio?"
+     ]
+    ],
+    "choices": [
+     "Appena giro le spalle.",
+     "Quando ti guardo di nuovo."
+    ],
+    "reply": [
+     "Parto prima che il difensore possa spostare il peso.",
+     "Aspetto mezzo passo. La corsia centrale si svuota."
+    ],
+    "background": "res://art/bg/campo.webp",
+    "insert": "res://art/cg/cambio_passo.webp",
+    "portrait": [
+     "res://art/portraits/rin_focus.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/rin_neutral.webp",
+     "",
+     "res://art/portraits/isagi_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "",
+     "",
+     "res://art/portraits/isagi_focus.webp"
+    ]
+   },
+   {
+    "bg": "arena",
+    "art": "punto_cieco",
+    "lines": [
+     [
+      "EGO",
+      "Due contro due. Il portiere resta in porta. Servono due passaggi e un gol."
+     ],
+     [
+      "GRISE",
+      "Quindi niente tiro diretto dal primo possesso."
+     ],
+     [
+      "ISAGI",
+      "Esatto. Prima io e te dobbiamo uscire dalla marcatura."
+     ],
+     [
+      "EGO",
+      "Cerca il segnale TAGLIA e tocca la corsia indicata."
+     ],
+     [
+      "ISAGI",
+      "Se perdi un segnale ripartiamo insieme."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Ho passato anni a chiedere la palla con la mano. Oggi la uso per nascondermi."
+     ],
+     [
+      "ISAGI",
+      "Chi dà il via?"
+     ],
+     [
+      "GRISE",
+      "Decidiamolo adesso."
+     ]
+    ],
+    "choices": [
+     "Cambio direzione all’ultimo.",
+     "Ti lascio il primo passaggio."
+    ],
+    "reply": [
+     "Il difensore si gira. Adesso hai spazio per tagliare.",
+     "Isagi sorride. Questa volta la responsabilità è sua."
+    ],
+    "background": "res://art/bg/arena.webp",
+    "insert": "res://art/cg/punto_cieco.webp",
+    "portrait": [
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/isagi_neutral.webp",
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/isagi_neutral.webp",
+     "",
+     "res://art/portraits/isagi_focus.webp",
+     "res://art/portraits/grise_neutral.webp"
+    ]
+   }
+  ],
+  "quest": [
+   0,
+   5,
+   "Il segnale",
+   "Copia la freccia sul vetro e portala al campo.",
+   "La freccia ora parte dal lato opposto. È pronta la seconda combinazione."
+  ],
+  "post": [
+   "Siamo usciti dalla marcatura con due tocchi. Il terzo è finito in rete.",
+   "Il difensore ha seguito il piede d’appoggio. Cambiamo il segnale."
+  ]
+ },
+ {
+  "title": "Oltre il tunnel",
+  "place": "SFIDA U-20",
+  "task": "Affronta il 4 contro 4",
+  "type": "four",
+  "reward": "Pass internazionale",
+  "scenes": [
+   {
+    "bg": "spogliatoi",
+    "art": "numero_nove",
+    "lines": [
+     [
+      "FUORI CAMPO",
+      "Lo spogliatoio dello stadio ha una presa di corrente per ogni posto e nessun orologio."
+     ],
+     [
+      "GRISE",
+      "Quanto manca?"
+     ],
+     [
+      "ISAGI",
+      "Un minuto in meno dell’ultima volta che me l’hai chiesto."
+     ],
+     [
+      "FUORI CAMPO",
+      "Un boato attraversa il soffitto. Una borraccia rotola sotto la panca."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Ho sempre detto che avrei voluto giocare davanti a trentamila persone."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Adesso vorrei cinque minuti sul campetto vuoto."
+     ],
+     [
+      "RIN",
+      "Ti tremano i lacci."
+     ],
+     [
+      "GRISE",
+      "È la panca che si muove."
+     ],
+     [
+      "RIN",
+      "Allora alzati."
+     ]
+    ],
+    "choices": [
+     "Mi alzo e vado per primo.",
+     "Aspetto che si alzi anche il resto della squadra."
+    ],
+    "reply": [
+     "Il corridoio sembra più corto una volta in piedi.",
+     "Quando usciamo, il rumore dei tacchetti copre quello della tribuna."
+    ],
+    "background": "res://art/bg/spogliatoi.webp",
+    "insert": "res://art/cg/numero_nove.webp",
+    "portrait": [
+     "",
+     "res://art/portraits/grise_focus.webp",
+     "res://art/portraits/isagi_neutral.webp",
+     "",
+     "",
+     "",
+     "res://art/portraits/rin_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/rin_neutral.webp"
+    ]
+   },
+   {
+    "bg": "tunnel",
+    "art": "tunnel_luce",
+    "lines": [
+     [
+      "ISAGI",
+      "Guarda dove finisce la striscia di luce."
+     ],
+     [
+      "GRISE",
+      "Sulla linea laterale."
+     ],
+     [
+      "ISAGI",
+      "È la stessa larghezza del campo di allenamento. Cambia tutto quello che c’è intorno."
+     ],
+     [
+      "EGO",
+      "Quattro contro quattro. Tre situazioni offensive, tre difensive."
+     ],
+     [
+      "GRISE",
+      "Nelle difensive parto io?"
+     ],
+     [
+      "EGO",
+      "Traccia la corsa da Grise. Puoi intercettare e ripartire."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Quando il pallone cambia squadra ho l’abitudine di restare a guardare."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Se parto subito, il primo passaggio avversario può diventare il mio tiro."
+     ],
+     [
+      "ISAGI",
+      "Che cosa chiudi per primo?"
+     ]
+    ],
+    "choices": [
+     "La corsia centrale.",
+     "La linea verso il passatore."
+    ],
+    "reply": [
+     "Mi metto fra la palla e la porta. Da qui vedo entrambi gli attaccanti.",
+     "Accorcio in diagonale. Se torna indietro posso rubargliela."
+    ],
+    "background": "res://art/bg/tunnel.webp",
+    "insert": "res://art/cg/tunnel_luce.webp",
+    "portrait": [
+     "res://art/portraits/isagi_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/isagi_neutral.webp",
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/grise_focus.webp",
+     "res://art/portraits/ego_neutral.webp",
+     "",
+     "",
+     "res://art/portraits/isagi_focus.webp"
+    ]
+   },
+   {
+    "bg": "stadio",
+    "art": "tribuna",
+    "lines": [
+     [
+      "FUORI CAMPO",
+      "Il tabellone si accende. Per un istante compare soltanto il numero nove."
+     ],
+     [
+      "ISAGI",
+      "Avevo promesso di mandare a casa il video del primo gol."
+     ],
+     [
+      "GRISE",
+      "Hai già scelto la telecamera?"
+     ],
+     [
+      "ISAGI",
+      "Quella dietro la porta. Almeno si vede come si muove la rete."
+     ],
+     [
+      "GRISE",
+      "A me basta che qualcuno lo conti."
+     ],
+     [
+      "FUORI CAMPO",
+      "Il quarto uomo indica il terreno di gioco."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Ho smesso di sentire il pubblico. Sento il piede di chi sta per battere."
+     ],
+     [
+      "ISAGI",
+      "Chi si prende il primo rischio?"
+     ]
+    ],
+    "choices": [
+     "Prendo io il primo rischio.",
+     "Facciamolo insieme."
+    ],
+    "reply": [
+     "La pressione diventa silenzio. Resta solo il rumore dei tacchetti.",
+     "Due colpi sul petto. È il vostro segnale."
+    ],
+    "background": "res://art/bg/stadio.webp",
+    "insert": "res://art/cg/tribuna.webp",
+    "portrait": [
+     "",
+     "res://art/portraits/isagi_neutral.webp",
+     "res://art/portraits/grise_focus.webp",
+     "res://art/portraits/isagi_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "",
+     "",
+     "res://art/portraits/isagi_focus.webp"
+    ]
+   }
+  ],
+  "quest": [
+   3,
+   6,
+   "Una voce sola",
+   "Recupera il numero di maglia e portalo nel tunnel.",
+   "La voce dello stadio pronuncia il tuo nome. Per la prima volta non guardi il tabellone."
+  ],
+  "post": [
+   "Il quarto uomo ci richiama. Restiamo ancora un istante ad ascoltare la curva.",
+   "Lo stadio si svuota. Sul monitor resta il fermo immagine dell’ultima ripartenza."
+  ]
+ },
+ {
+  "title": "La tua firma",
+  "place": "LEGA INTERNAZIONALE",
+  "task": "Supera l’ultima prova di scouting",
+  "type": "club",
+  "reward": "Offerta di ingaggio",
+  "scenes": [
+   {
+    "bg": "sala_video",
+    "art": "cinque_schermi",
+    "lines": [
+     [
+      "EGO",
+      "Cinque schermi. Ogni osservatore ha selezionato un’azione diversa."
+     ],
+     [
+      "ANRI",
+      "München vuole una conclusione. City ti lascia solo davanti al portiere."
+     ],
+     [
+      "ANRI",
+      "Barça ha piazzato un difensore sulla traiettoria. Torino vuole un passaggio tra le linee."
+     ],
+     [
+      "GRISE",
+      "E Paris?"
+     ],
+     [
+      "ANRI",
+      "Devi servire un uomo mentre corre. Se aspetti che sia libero, hai già perso il tempo."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Non avrei mai immaginato di potermi giocare un contratto con un passaggio."
+     ],
+     [
+      "RIN",
+      "Il tuo destro lo conoscono tutti ormai."
+     ],
+     [
+      "GRISE",
+      "E tu cosa mostreresti?"
+     ],
+     [
+      "RIN",
+      "L’azione che avrei il coraggio di ripetere sullo zero a zero."
+     ]
+    ],
+    "choices": [
+     "Mi fido della mia potenza.",
+     "Scelgo la lettura del campo."
+    ],
+    "reply": [
+     "Guardo il filmato del primo tiro. Il portiere arretra ancora prima che io colpisca.",
+     "Rivedo la freccia sul vetro. La scelta della corsia è già parte del tiro."
+    ],
+    "background": "res://art/bg/sala_video.webp",
+    "insert": "res://art/cg/cinque_schermi.webp",
+    "portrait": [
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/anri_neutral.webp",
+     "res://art/portraits/anri_neutral.webp",
+     "res://art/portraits/grise_focus.webp",
+     "res://art/portraits/anri_neutral.webp",
+     "",
+     "res://art/portraits/rin_neutral.webp",
+     "res://art/portraits/grise_focus.webp",
+     "res://art/portraits/rin_neutral.webp"
+    ]
+   },
+   {
+    "bg": "campo",
+    "art": "provino",
+    "lines": [
+     [
+      "FUORI CAMPO",
+      "Sulla panchina ci sono cinque cartelline. Nessuna contiene una cifra."
+     ],
+     [
+      "GRISE",
+      "Quando sapremo quanto vale l’offerta?"
+     ],
+     [
+      "EGO",
+      "Quando avrai qualcosa da mostrare."
+     ],
+     [
+      "ISAGI",
+      "Puoi riprovare, ma dopo il primo tentativo saprai già cosa hai rischiato."
+     ],
+     [
+      "GRISE",
+      "Ho passato tutta la settimana a cercare di correggere un tiro sbagliato."
+     ],
+     [
+      "ISAGI",
+      "E se potessi rigiocare quel sabato?"
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Il terzino entra in scivolata. La palla mi arriva mezzo metro a sinistra."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Adesso vedo due possibilità prima ancora che rimbalzi."
+     ],
+     [
+      "ISAGI",
+      "Quale rivedi per prima?"
+     ]
+    ],
+    "choices": [
+     "Tiro col sinistro.",
+     "Lascio correre e cerco la sponda."
+    ],
+    "reply": [
+     "Per la prima volta il video nella mia testa finisce con una conclusione immediata.",
+     "Nel riflesso del vetro vedo il compagno libero dietro di me."
+    ],
+    "background": "res://art/bg/campo.webp",
+    "insert": "res://art/cg/provino.webp",
+    "portrait": [
+     "",
+     "res://art/portraits/grise_focus.webp",
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/isagi_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/isagi_focus.webp",
+     "",
+     "",
+     "res://art/portraits/isagi_focus.webp"
+    ]
+   },
+   {
+    "bg": "arena",
+    "art": "osservatori",
+    "lines": [
+     [
+      "EGO",
+      "Ultima prova. La richiesta dell’osservatore apparirà sopra il campo."
+     ],
+     [
+      "GRISE",
+      "Una sola azione per farmi ricordare?"
+     ],
+     [
+      "EGO",
+      "Una per scegliere che giocatore vuoi essere."
+     ],
+     [
+      "ISAGI",
+      "Rin ha rivisto il tuo tiro tre volte. Al quarto replay ha bloccato il video prima del contatto."
+     ],
+     [
+      "GRISE",
+      "Voglio che stavolta lo guardi fino in fondo."
+     ],
+     [
+      "FUORI CAMPO",
+      "Il primo riflettore si accende sulla porta. Gli altri quattro illuminano le corsie."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Può bastare una curva, un passaggio, mezzo secondo guadagnato."
+     ],
+     [
+      "EGO",
+      "Quale cartellina apri?"
+     ]
+    ],
+    "choices": [
+     "München · potenza",
+     "City · fisico",
+     "Barça · tecnica",
+     "Torino · tattica",
+     "Paris · velocità"
+    ],
+    "reply": [
+     "Una conclusione sotto la traversa.",
+     "Resisti alla pressione.",
+     "Inventa una curva.",
+     "Leggi la linea.",
+     "Attacca prima del difensore."
+    ],
+    "background": "res://art/bg/arena.webp",
+    "insert": "res://art/cg/osservatori.webp",
+    "portrait": [
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/grise_focus.webp",
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/isagi_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "",
+     "",
+     "res://art/portraits/ego_focus.webp"
+    ]
+   }
+  ],
+  "quest": [
+   4,
+   7,
+   "Ultima ripresa",
+   "Prendi la registrazione e consegnala in arena prima del provino.",
+   "Gli osservatori hanno visto anche il movimento prima del tocco."
+  ],
+  "post": [
+   "Rin  /  L’ho guardato tutto. Adesso saprei come fermarti.",
+   "Ego  /  Ho scritto una cosa sul foglio. «Rivedere Grise sabato.»"
+  ]
+ },
+ {
+  "title": "Sabato prossimo",
+  "place": "UFFICIO CONTRATTI",
+  "task": "Firma il contratto",
+  "type": "end",
+  "reward": "Contratto firmato",
+  "scenes": [
+   {
+    "bg": "ufficio",
+    "art": "foglio",
+    "lines": [
+     [
+      "FUORI CAMPO",
+      "Resta accesa una sola lampada. La punta della penna ha lasciato una piccola macchia sul foglio."
+     ],
+     [
+      "EGO",
+      "Marco. Prima di leggere l’offerta guarda l’ultima pagina."
+     ],
+     [
+      "GRISE",
+      "È il tabellino del sabato."
+     ],
+     [
+      "EGO",
+      "Hai contato i gol?"
+     ],
+     [
+      "GRISE",
+      "Sei. Sul quarto tiro c’era una deviazione."
+     ],
+     [
+      "EGO",
+      "Ascolta l’audio fino alla fine."
+     ],
+     [
+      "FUORI CAMPO",
+      "Oltre il rumore della rete si sente una risata. Poi qualcuno urla «Sette!»."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Avevo sempre chiuso il video prima di quel punto."
+     ],
+     [
+      "EGO",
+      "Vuoi vedere il replay?"
+     ]
+    ],
+    "choices": [
+     "Sì, un’ultima volta.",
+     "No, mi tengo l’audio."
+    ],
+    "reply": [
+     "Il pallone tocca il difensore. Stava già entrando.",
+     "La risata mi riporta al freddo della panchina e alle maglie bagnate."
+    ],
+    "background": "res://art/bg/ufficio.webp",
+    "insert": "res://art/cg/foglio.webp",
+    "portrait": [
+     "",
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/ego_focus.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/ego_neutral.webp",
+     "",
+     "",
+     "res://art/portraits/ego_focus.webp"
+    ]
+   },
+   {
+    "bg": "spogliatoi",
+    "art": "armadietto",
+    "lines": [
+     [
+      "FUORI CAMPO",
+      "Apro l’armadietto per riprendere il telefono. La batteria è all’uno per cento."
+     ],
+     [
+      "GRISE",
+      "Tutto questo tempo e nessuno mi ha dato un caricatore."
+     ],
+     [
+      "ISAGI",
+      "Hai ancora una chiamata, giusto?"
+     ],
+     [
+      "GRISE",
+      "Sì. Se tiene la batteria."
+     ],
+     [
+      "ISAGI",
+      "Che cosa dirai?"
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Nella chat ci sono quarantasei messaggi e un sondaggio per il campo."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Cinque conferme. Manca una punta."
+     ],
+     [
+      "GRISE",
+      "Prima voglio sapere chi porta il pallone."
+     ],
+     [
+      "ISAGI",
+      "Allora hai già deciso dove giochi sabato."
+     ]
+    ],
+    "choices": [
+     "Prenoto il campo.",
+     "Confermo subito la presenza."
+    ],
+    "reply": [
+     "Prenotazione confermata. Stesso campo, stessa ora.",
+     "Scrivo «Ci sono». La batteria si spegne prima della seconda spunta."
+    ],
+    "background": "res://art/bg/spogliatoi.webp",
+    "insert": "res://art/cg/armadietto.webp",
+    "portrait": [
+     "",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/isagi_focus.webp",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/isagi_focus.webp",
+     "",
+     "",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/isagi_neutral.webp"
+    ]
+   },
+   {
+    "bg": "ufficio",
+    "art": "firma",
+    "lines": [
+     [
+      "EGO",
+      "Il club ha lasciato uno spazio libero sotto il tuo nome."
+     ],
+     [
+      "GRISE",
+      "Manca il numero?"
+     ],
+     [
+      "EGO",
+      "Quello era già sulla busta quando sei salito sulla navetta."
+     ],
+     [
+      "FUORI CAMPO",
+      "Sul bordo del foglio qualcuno ha disegnato un sette a matita."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Penso a tutte le volte che mi hanno aspettato mentre cercavo un pallone oltre la recinzione."
+     ],
+     [
+      "GRISE  /  PENSIERO",
+      "Penso alla prossima volta che lo riceverò sul sinistro."
+     ],
+     [
+      "GRISE",
+      "Ora posso firmare."
+     ],
+     [
+      "EGO",
+      "A chi dedichi la firma?"
+     ]
+    ],
+    "choices": [
+     "Alla squadra.",
+     "A chi ha tenuto il conto."
+    ],
+    "reply": [
+     "Isagi appoggia una penna sul tavolo. «Allora lascia un posto anche a noi.»",
+     "Sul contratto, accanto al numero sette, qualcuno ha disegnato un punto interrogativo."
+    ],
+    "background": "res://art/bg/ufficio.webp",
+    "insert": "res://art/cg/firma.webp",
+    "portrait": [
+     "res://art/portraits/ego_neutral.webp",
+     "res://art/portraits/grise_focus.webp",
+     "res://art/portraits/ego_neutral.webp",
+     "",
+     "",
+     "",
+     "res://art/portraits/grise_neutral.webp",
+     "res://art/portraits/ego_focus.webp"
+    ]
+   }
+  ],
+  "quest": null,
+  "post": null
+ }
 ]

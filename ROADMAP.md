@@ -2,6 +2,9 @@
 Aggiornata il 12/12/2026. Baseline verificata: V5.9.6, [CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48969895954).
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
+## V7.1 • ampliamento narrativo
+24 scene, tre decisioni per capitolo, sei consegne opzionali e reazioni agli esiti. Riferimenti a sfondi, inserti e ritratti predisposti. Restano da produrre e verificare la grafica e le build di destinazione.
+
 ## V7.0 • prima campagna
 Percorso in otto episodi dalla convocazione al regalo. Il menu collega allenamento e storia, le stanze hanno interazioni, il profilo raccoglie progressi, le scelte influenzano la prova. Salvataggi separati, 3v3 e 4v4 integrati, 2v2 offensivo. Restano da sviluppare dialoghi estesi, illustrazioni, stanze percorribili, duelli e smarcamenti sul campo, premio grafico, bilanciamento e collaudo umano. Motion Lab congelato. I criteri storici sotto rimangono il riferimento per la versione completa.
 
