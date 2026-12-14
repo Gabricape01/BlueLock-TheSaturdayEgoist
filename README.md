@@ -1,6 +1,12 @@
 # BLUE LOCK — The Saturday Egoist
-**Versione in sviluppo: V7.3.0 — Adventure, prototipo. Ultima baseline verificata: V5.9.8.3 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905)).**  
+**Versione in sviluppo: V7.4.0 — Adventure, prototipo. Ultima baseline verificata: V5.9.8.3 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
+
+## Espressioni e ritmo • 7.4
+
+- In ciascun capitolo la prima scelta torna come pensiero di Grise dopo la seconda risposta. Continua converte gli indici delle battute della V7.3. I ritratti nuovi riguardano Grise, Sami, Nico ed Ego.
+- Impostazioni permette di disattivare il tema della storia. Il livello generale, la musica e gli effetti dei menu seguono il mixer dell’allenamento. In partita rimane solo l’audio del campo.
+- Con almeno tre vittorie, nei capitoli 5 e 6 il primo tentativo parte a livello avanzato. Un nuovo tentativo ripristina il livello normale, dal terzo si passa a quello assistito. La preferenza assistita ha sempre priorità. Prova a uscire dalla parte opposta al difensore.
 
 ## Immersione • 7.3
 

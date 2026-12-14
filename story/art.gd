@@ -1,4 +1,5 @@
 extends RefCounted
+const VOICES=preload("res://art/voices.webp")
 const INK=preload("res://art/ink.webp")
 const BLOCK=preload("res://art/places.webp")
 const GATE=preload("res://art/gate.webp")
@@ -10,7 +11,7 @@ const BLACK=Color("081629")
 const BLUE=Color("1546e9")
 
 static func tile(sheet:Texture2D,index:int)->AtlasTexture:
-	var count:=3 if sheet==INK else 4
+	var count:=3 if sheet==INK or sheet==VOICES else 4
 	var cell:=sheet.get_size()/count
 	var origin:=Vector2(index%count,floori(float(index)/count))*cell
 	var image:=AtlasTexture.new()

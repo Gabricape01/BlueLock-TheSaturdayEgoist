@@ -890,6 +890,9 @@ func tick_move(dt:float) -> void:
 	for i in opponents:
 		var rival:Dictionary=players[i]
 		var mark:Vector3=runner.pos if i==move_marker else ball
+		if carrying and i==move_marker and difficulty>=2 and elapsed>=0.3:
+			# Skilled markers read the exit after the feint.
+			mark+=runner.vel*(0.12 if difficulty==2 else 0.17)
 		if i!=6 and elapsed>=reaction(i):
 			var pursuit:Vector3=(mark-rival.pos).normalized()*speed_limit(i)
 			rival.vel=rival.vel.move_toward(pursuit,rival.accel*dt)

@@ -1,6 +1,10 @@
 # Roadmap — The Saturday Egoist
-Aggiornata il 12/12/2026. Baseline verificata: V5.9.6, [CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48969895954).
+Aggiornata il 14/12/2026. Baseline verificata: V5.9.6, [CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48969895954).
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
+
+## V7.4 • espressioni e ritmo
+
+Dialoghi con richiami alle scelte, nove primi piani, tema originale e difficoltà adattiva. Restano da verificare su dispositivo il ritaglio dei volti, il volume fra storia e campo, i salvataggi su Android e il percorso completo fino al regalo. Per gli altri interlocutori restano le illustrazioni precedenti. Animazioni 3D in pausa.
 
 ## V7.3 • esplorazione e gioco sul campo
 Otto interni illustrati con movimento 2D, incontri e postazioni. Scatti laterali con e senza palla in campagna, contrasti, replay e inserti brevi. Prove differenziate, firma e due ricordi esportabili. Restano aperti il collaudo grafico, l’accesso ai PNG su Android, la prova completa del regalo e il bilanciamento su dispositivo. La personalizzazione anatomica resta in pausa.

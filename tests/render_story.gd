@@ -13,6 +13,8 @@ func run():
 	await shot("01_menu")
 	a.fresh()
 	await shot("02_invitation")
+	a.next_line()
+	await shot("14_portrait")
 	for scene_id in 3:
 		a.skip_lines()
 		if scene_id==2: await shot("05_ego")

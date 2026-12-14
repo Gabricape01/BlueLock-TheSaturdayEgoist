@@ -55,10 +55,14 @@ var practice := false
 var archive := false
 var save_error := false
 
+var score:=preload("res://story/score.gd").new()
+
 func _ready():
+	add_child(score)
 	theme=UI.make_theme()
 	var cfg := ConfigFile.new()
 	if cfg.load(prefix+"prefs.cfg")==OK:
+		score.enabled=cfg.get_value("play","theme",true)
 		slow=cfg.get_value("play","instant",false)
 		assist=cfg.get_value("play","assist",false)
 	resized.connect(center)
@@ -95,11 +99,14 @@ func btn(words,x,y,w,action:Callable,lit:=false)->Button:
 	b.position=Vector2(x,y)
 	b.size=Vector2(w,54)
 	Art.button(b,lit)
+	b.pressed.connect(score.cue)
 	b.pressed.connect(action)
 	layer.add_child(b)
 	return b
 
 func screen(id:String,heading:String):
+	var turn_page:=page=="talk" and id=="talk"
+	score.arrange(id)
 	page=id
 	line_label=null
 	if is_instance_valid(layer):
@@ -118,7 +125,7 @@ func screen(id:String,heading:String):
 	txt("SATURDAY   /   09      +      "+heading,68,24,950,52,18,CYAN)
 	box(44,86,1192,1,Color("304961"))
 	if id!="home": btn("Menu",1106,17,130,home)
-	if id!="pitch" and not slow:
+	if id!="pitch" and not slow and not turn_page:
 		layer.modulate.a=0.25
 		layer.create_tween().tween_property(layer,"modulate:a",1.0,0.16)
 	if save_error: txt("Salvataggio non riuscito",740,22,295,44,16,GOLD)
@@ -139,6 +146,7 @@ func write_slot(slot:="auto"):
 	var f:=FileAccess.open(path+".tmp",FileAccess.WRITE)
 	save_error=f==null
 	if save_error: return
+	state.script_revision=74
 	f.store_string(JSON.stringify(state))
 	f.flush()
 	save_error=f.get_error()!=OK
@@ -163,6 +171,8 @@ func read_slot(slot:String)->Dictionary:
 	data.part=int(data.part)
 	if data.part<0 or data.part>=3: return {}
 	var current:Dictionary=BOOK.data[data.ch].scenes[data.part]
+	if data.get("script_revision",0)<74 and current.has("added_at") and data.line>=current.added_at:
+		data.line+=4
 	if data.line>current.lines.size(): return {}
 	if data.get("stage") not in ["talk","reply","hub","play","result","final"]: return {}
 	if not data.get("log") is Array or not data.get("flags") is Dictionary or not data.get("match") is Dictionary: return {}
@@ -187,19 +197,28 @@ func home():
 	btn("Allenamento",70,512,273,launch.bind(true))
 	btn("Extra  /  Capitoli",355,512,273,extras)
 	btn("Impostazioni",70,577,273,settings)
-	txt("V7.3    /    OFFLINE",390,584,222,40,16,BLACK)
+	txt("V7.4    /    OFFLINE",390,584,222,40,16,BLACK)
 
 func settings():
 	screen("settings","IMPOSTAZIONI")
 	txt("Preferenze",72,139,710,80,54)
 	btn("Testo istantaneo   ·   "+("ON" if slow else "OFF"),76,275,480,option.bind(true))
 	btn("Difficoltà assistita   ·   "+("ON" if assist else "OFF"),76,345,480,option.bind(false))
+	btn("Musica della storia   ·   "+("ON" if score.enabled else "OFF"),586,275,480,toggle_theme)
 	txt("La modalità assistita concede più tempo nelle prove e riduce la difficoltà delle nuove partite. Per l’audio apri il menu di pausa in allenamento.",76,437,870,125,22,PALE)
+
+func toggle_theme():
+	score.enabled=not score.enabled
+	save_options()
 
 func option(text_mode:bool):
 	if text_mode: slow=not slow
 	else: assist=not assist
+	save_options()
+
+func save_options():
 	var cfg:=ConfigFile.new()
+	cfg.set_value("play","theme",score.enabled)
 	cfg.set_value("play","instant",slow)
 	cfg.set_value("play","assist",assist)
 	save_error=cfg.save(prefix+"prefs.cfg")!=OK
@@ -278,10 +297,14 @@ func dialogue():
 		Art.art(layer,insert,47,113,655,564)
 	else:
 		Art.art(layer,photo,47,113,655,368)
-		Art.art(layer,insert,47,486,655,191)
+		var face:int=-1 if deciding else int(c.faces[state.line])
+		var width:=459 if face>=0 else 655
+		Art.art(layer,insert,47,486,width,191)
 		if speaker=="GRISE  /  PENSIERO":
 			box(47,113,655,368,Color("06133246"))
-			page_art(4,47,486,655,191)
+			page_art(4,47,486,width,191)
+		if face>=0:
+			Art.art(layer,Art.tile(Art.VOICES,face),511,486,191,191).name="SpeakerFace"
 	Art.headline(txt(chapter().title.to_upper(),732,124,489,76,32,BLACK))
 	box(735,210,465,3,BLUE)
 	if deciding:
@@ -295,6 +318,10 @@ func dialogue():
 	txt(entry[0],735,224,471,54,20,BLUE)
 	line_label=txt(entry[1],735,286,469,183,24,BLACK)
 	line_label.vertical_alignment=VERTICAL_ALIGNMENT_TOP
+	if answer and not archive and c.has("recall"):
+		var choice:int=state.flags.get("decision_%d_0"%state.ch,-1)
+		if choice in [0,1]:
+			txt("GRISE    /    "+c.recall[choice],735,478,466,96,17,Color("395578")).name="Recall"
 	if not archive and not answer and state.part==0 and state.line==0 and state.ch>=2:
 		var previous:String=state.flags.get("echo"+str(state.ch-1),"")
 		if previous!="": txt(previous,735,478,466,96,17,Color("395578"))
@@ -337,6 +364,7 @@ func slow_finish():
 	line_label.visible_ratio=1.0
 
 func choose(i:int):
+	score.cue("receive")
 	state.pick=i
 	state.stage="reply"
 	if archive: dialogue(); return
@@ -378,7 +406,7 @@ func hub():
 	sprite.position=Vector2(2,0)
 	avatar.add_child(sprite)
 	avatar.position=hero-Vector2(21,21)
-	txt("Tocca il corridoio per muoverti o una porta per entrare.",66,545,730,40,18,PALE)
+	txt("Sfida avanzata   /   Al primo tentativo i difensori anticipano la finta." if campaign_level()==2 else "Tocca il corridoio per muoverti o una porta per entrare.",66,545,730,40,18,PALE)
 	txt("MISSIONE   /   "+chapter().task,65,591,740,82,24)
 	var visits:=0
 	for i in ROOMS.size():
@@ -742,7 +770,13 @@ func trial_end(ok:bool):
 	btn("Corridoio",324,443,220,abort_task)
 	if state.tries>=2 and not practice: btn("Prosegui con penalità",568,443,323,finish.bind(false,"Prova assistita"))
 
+func campaign_level()->int:
+	if assist or state.tries>=2: return 0
+	if state.ch in [5,6] and state.wins>=3 and state.tries==0: return 2
+	return 1
+
 func launch(free:bool):
+	score.silence()
 	page="pitch"
 	layer.hide()
 	field=FIELD.instantiate()
@@ -754,7 +788,7 @@ func launch(free:bool):
 	field.story_turn.connect(turn)
 	add_child(field)
 	if free: return
-	field.level=0 if assist or state.tries>=2 else 1
+	field.level=campaign_level()
 	field.starting_flow=charge()
 	field.boost=minf(0.13,state.skill*0.012+state.bond*0.003+(0.025 if state.flags.get("decision_%d_1"%state.ch,1)==0 else 0))
 	if state.ch in [2,5]:
@@ -793,8 +827,8 @@ func turn(data:Dictionary):
 func midpoint(current):
 	if not is_instance_valid(current) or field!=current or page!="pitch": return
 	if field.camera.cinematic_enabled:
-		var score:Vector2i=field.match_model.score()
-		field.show_manga(4,"DIFENDI IL VANTAGGIO" if score.x>score.y else "CERCA SPAZIO")
+		var points:Vector2i=field.match_model.score()
+		field.show_manga(4,"DIFENDI IL VANTAGGIO" if points.x>points.y else "CERCA SPAZIO")
 
 func defer_finish(ok:bool,detail:String):
 	finish.call_deferred(ok,detail)
@@ -805,6 +839,7 @@ func remove_field():
 		remove_child(field)
 		field.queue_free()
 		field=null
+		score.mix.load_settings()
 
 func abort_task():
 	var free:bool=is_instance_valid(field) and field.standalone
@@ -816,6 +851,7 @@ func abort_task():
 func finish(ok:bool,detail:String):
 	remove_field()
 	state.match={}
+	score.cue("success" if ok else "out")
 	state.won=ok
 	state.result=detail
 	state.tries+=1

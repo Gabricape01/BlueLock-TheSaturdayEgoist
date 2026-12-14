@@ -1,5 +1,11 @@
 # Changelog
 
+## 7.4.0 • Espressioni e ritmo
+
+- 32 battute, 16 richiami alle scelte e migrazione delle seconde scene. Nove ritratti e transizione continua tra battute.
+- Tema originale di 40 secondi in loop, volume variabile, preferenza persistente ed effetti sulle scelte e sui risultati.
+- Lettura della finta ai livelli superiori. Su 40 ingressi per livello verso il marcatore, il possesso resta a Grise 14, 8, 6 e 2 volte contro 14, 8, 8 e 8 nella V7.3. In direzione opposta resta a Grise 40 volte su 40 in ciascun livello. Campione sintetico definito in tests/test_balance.gd.
+
 ## 7.3.0 • Immersion
 - Scatto con finta e taglio senza palla nella simulazione. Rilevamento dei contrasti durante l’azione, limiti del campo, snapshot, replay, pannelli manga.
 - Camminata nelle stanze, postazioni, prove di potenza e precisione, ricordi. Separata la schermata di conversazione per evitare di aggiornare un avatar già rimosso.
