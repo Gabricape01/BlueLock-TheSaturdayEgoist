@@ -120,7 +120,7 @@ var drag_kind := ""
 var drag_points := PackedVector2Array()
 var touch := {}
 var pinch_active := false
-var mobile_input := OS.has_feature("mobile")
+var mobile_input := OS.get_name()=="Android" or OS.get_name()=="iOS" or OS.has_feature("mobile")
 var mouse_gesture := false
 var mouse_blocked := false
 var mouse_point := Vector2.ZERO
@@ -151,6 +151,7 @@ var starting_flow := 100
 var holder_override := 0
 
 func _ready() -> void:
+	set_process_input(true)
 	var env := WorldEnvironment.new()
 	env.environment=Environment.new()
 	env.environment.background_mode=Environment.BG_COLOR
@@ -682,12 +683,13 @@ func build_ui() -> void:
 	info=ui_text(root,"TRACCIA DAL PALLONE  ·  DISTANZA = POTENZA",14,EgoTheme.MUTED)
 	info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	info.offset_left=20; info.offset_top=-140; info.offset_bottom=-118
-	if mobile_input:
-		touch_debug=ui_text(root,"INPUT  T:0  M:0  |  V8.1.1",14,Color("79ddff"))
-		touch_debug.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-		touch_debug.offset_left=20
-		touch_debug.offset_top=-166
-		touch_debug.offset_bottom=-142
+	# Visible on every platform, above the pitch; never depends on feature tags.
+	touch_debug=ui_text(root,"V"+str(ProjectSettings.get_setting("application/config/version"))+"  |  "+OS.get_name()+"  |  INPUT T:0 M:0",20,Color("79ddff"))
+	touch_debug.position=Vector2(24,92)
+	touch_debug.size=Vector2(840,32)
+	touch_debug.add_theme_color_override("font_shadow_color",Color.BLACK)
+	touch_debug.add_theme_constant_override("shadow_offset_x",2)
+	touch_debug.add_theme_constant_override("shadow_offset_y",2)
 	build_pause_menu(root)
 	build_outcome(root)
 	build_audio_menu(root)
@@ -1158,7 +1160,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_R: rewind()
 			KEY_ESCAPE: toggle_pause()
 	if paused: return
-	if mobile_input and (event is InputEventMouseButton or event is InputEventMouseMotion): return
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT: return
 	if event is InputEventMouseButton:
 		if event.button_index==MOUSE_BUTTON_WHEEL_UP and event.pressed: camera.zoom(0.88)
 		elif event.button_index==MOUSE_BUTTON_WHEEL_DOWN and event.pressed: camera.zoom(1.14)
@@ -1167,7 +1169,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if event.double_click and event.button_index==MOUSE_BUTTON_LEFT: focus_nearest(event.position); return
 				start_drag(event.position,"orbit" if event.button_index==MOUSE_BUTTON_RIGHT else ("pan" if event.button_index==MOUSE_BUTTON_MIDDLE else ""))
 			else: end_drag(event.position)
-	elif event is InputEventMouseMotion and drag_kind!="": drag(event.position,event.relative)
+	elif event is InputEventMouseMotion and drag_kind!="" and not mouse_gesture and touch.is_empty(): drag(event.position,event.relative)
 
 # Capture native and emulated Android pointers before GUI dispatch. A pointer
 # beginning on an actual button belongs to that button, not to the field.
@@ -1196,7 +1198,7 @@ func reset_pointer_state() -> void:
 
 func touch_status(source: String) -> void:
 	if is_instance_valid(touch_debug):
-		touch_debug.text="INPUT  T:%d  M:%d  |  %s  %s"%[native_events,mouse_events,source,drag_kind.to_upper()]
+		touch_debug.text="V%s  %s  |  INPUT T:%d M:%d  |  %s %s"%[str(ProjectSettings.get_setting("application/config/version")),OS.get_name(),native_events,mouse_events,source,drag_kind.to_upper()]
 
 func update_single_pointer(point: Vector2, old: Vector2) -> void:
 	if point.distance_squared_to(old)>0.01:
@@ -1264,7 +1266,7 @@ func _input(event: InputEvent) -> void:
 		touch[event.index]=event.position
 		touch_status("TOUCH DRAG")
 		get_viewport().set_input_as_handled()
-	elif mobile_input and event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
 		mouse_events+=1
 		touch_status("MOUSE")
 		if event.pressed:
@@ -1275,7 +1277,10 @@ func _input(event: InputEvent) -> void:
 			if mouse_blocked: return
 			mouse_gesture=true
 			mouse_point=event.position
-			start_drag(mouse_point)
+			if event.double_click and not mobile_input:
+				focus_nearest(mouse_point)
+			else:
+				start_drag(mouse_point)
 		else:
 			if mouse_blocked:
 				mouse_blocked=false
@@ -1288,7 +1293,7 @@ func _input(event: InputEvent) -> void:
 			end_drag(event.position)
 		touch_status("MOUSE")
 		get_viewport().set_input_as_handled()
-	elif mobile_input and event is InputEventMouseMotion:
+	elif event is InputEventMouseMotion:
 		mouse_events+=1
 		touch_status("MOUSE DRAG")
 		if mouse_blocked or not blocked_touch.is_empty(): return
