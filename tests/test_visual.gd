@@ -37,6 +37,58 @@ func touch_move(index:int,from:Vector2,to:Vector2):
 	e.relative=to-from
 	root.push_input(e,true)
 
+func mouse_press(point:Vector2,pressed:bool):
+	var e:=InputEventMouseButton.new()
+	e.device=InputEvent.DEVICE_ID_EMULATION
+	e.button_index=MOUSE_BUTTON_LEFT
+	e.pressed=pressed
+	e.position=point
+	e.button_mask=MOUSE_BUTTON_MASK_LEFT if pressed else 0
+	root.push_input(e,true)
+
+func mouse_move(origin:Vector2,point:Vector2):
+	var e:=InputEventMouseMotion.new()
+	e.device=InputEvent.DEVICE_ID_EMULATION
+	e.position=point
+	e.relative=point-origin
+	e.button_mask=MOUSE_BUTTON_MASK_LEFT
+	root.push_input(e,true)
+
+func verify_mobile_mouse(g):
+	g.mobile_input=true
+	var point:=Vector2(180,240)
+	var yaw:float=g.camera.yaw
+	mouse_press(point,true)
+	check(g.mouse_gesture and g.drag_kind=="orbit","emulated mouse starts orbit")
+	mouse_move(point,point+Vector2(100,20))
+	check(absf(g.camera.yaw-yaw)>0.001,"emulated mouse rotates camera")
+	mouse_press(point+Vector2(100,20),false)
+	check(not g.mouse_gesture and g.drag_kind=="","emulated mouse release")
+	g.center_camera()
+	g.camera.update_view(true)
+	var ball:Vector2=g.camera.unproject_position(g.ball_model.position)
+	mouse_press(ball,true)
+	check(g.drag_kind=="aim","emulated mouse starts trajectory")
+	mouse_move(ball,ball+Vector2(45,-25))
+	check(g.drag_points.size()>=2,"emulated mouse draws")
+	g.reset_pointer_state()
+	mouse_press(point,true)
+	touch_press(8,point,true)
+	check(not g.mouse_gesture and g.touch.has(8),"native touch takes over emulation")
+	touch_move(8,point,point+Vector2(50,0))
+	var after:float=g.camera.yaw
+	mouse_move(point,point+Vector2(50,0))
+	check(absf(g.camera.yaw-after)<0.0001,"duplicate mouse motion does not rotate twice")
+	touch_press(8,point+Vector2(50,0),false)
+	mouse_press(point+Vector2(50,0),false)
+	check(g.touch.is_empty() and not g.mouse_gesture and g.drag_kind=="","mixed pointer release")
+	touch_move(9,point,point+Vector2(25,0))
+	check(g.drag_kind=="orbit","native drag recovers missing initial press")
+	touch_press(9,point+Vector2(25,0),false)
+	g.mobile_input=false
+	g.center_camera()
+	g.camera.update_view(true)
+
 func verify_touch(g):
 	var point:=Vector2(180,240)
 	var yaw:float=g.camera.yaw
@@ -63,7 +115,7 @@ func verify_touch(g):
 	touch_press(3,point+Vector2(180,0),false)
 	touch_press(2,point,false)
 	check(g.touch.is_empty() and not g.pinch_active,"pinch release")
-	var hud:Vector2=g.live_top.get_global_rect().position+Vector2(10,10)
+	var hud:Vector2=g.pause_button.get_global_transform_with_canvas()*(g.pause_button.size*0.5)
 	touch_press(4,hud,true)
 	check(g.touch.is_empty(),"HUD press not captured by pitch")
 	touch_press(4,hud,false)
@@ -116,7 +168,9 @@ func run():
 		print("BALL ",i," ",point)
 		check(Rect2(28,110,1224,447).has_point(point),"ball behind HUD")
 		check(g.story_score!=null and g.story_score.text.contains("GRISE"),"score")
-		if i==3: verify_touch(g)
+		if i==3:
+			verify_touch(g)
+			verify_mobile_mouse(g)
 		a.remove_field()
 	a.state.ch=2
 	for win in [true,false]:
