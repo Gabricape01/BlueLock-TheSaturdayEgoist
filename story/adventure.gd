@@ -277,6 +277,54 @@ func read_chapter(i:int):
 func current_scene()->Dictionary:
 	return chapter().scenes[state.part]
 
+
+# Every beat resolves to a real, local texture. Do not display another
+# character's face when a bespoke portrait is absent.
+func dialogue_picture(c:Dictionary,speaker:String,deciding:bool,answer:bool,photo:Texture2D)->Texture2D:
+	var scene_file:String=c.get("insert","")
+	if answer:
+		if not scene_file.is_empty() and ResourceLoader.exists(scene_file,"Texture2D"): return load(scene_file)
+		return Art.tile(Art.INK,Art.PANELS[state.ch][state.part])
+	if state.ch==0 and state.part==2 and (speaker=="EGO" or deciding): return Art.GATE
+	if deciding: return photo
+	var portraits:Array=c.get("portrait",[])
+	if state.line<portraits.size():
+		var file:String=portraits[state.line]
+		if not file.is_empty() and ResourceLoader.exists(file,"Texture2D"): return load(file)
+	var faces:Array=c.get("faces",[])
+	var face:int=int(faces[state.line]) if state.line<faces.size() else -1
+	if speaker.begins_with("GRISE"):
+		return Art.tile(Art.VOICES,face if face in [0,1,2,3] else 0)
+	if speaker=="SAMI": return Art.tile(Art.VOICES,face if face in [4,5] else 5)
+	if speaker=="NICO": return Art.tile(Art.VOICES,face if face in [6,7] else 7)
+	if speaker=="EGO": return Art.tile(Art.VOICES,8)
+	if speaker=="ISAGI": return preload("res://assets/ui/isagi.svg")
+	if speaker=="RIN" or speaker=="ANRI": return photo
+	if not scene_file.is_empty() and ResourceLoader.exists(scene_file,"Texture2D"): return load(scene_file)
+	return photo
+
+func show_vignette(texture:Texture2D):
+	if layer.has_node("VignetteZoom"): return
+	var overlay:=Control.new()
+	overlay.name="VignetteZoom"
+	overlay.size=Vector2(1280,720)
+	overlay.mouse_filter=Control.MOUSE_FILTER_STOP
+	layer.add_child(overlay)
+	var shade:=ColorRect.new()
+	shade.size=overlay.size
+	shade.color=Color("050a12")
+	shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(shade)
+	var full:=Art.art(overlay,texture,16,12,1248,624)
+	full.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var close:=Button.new()
+	close.position=Vector2(455,648)
+	close.size=Vector2(370,56)
+	close.text="CHIUDI  ×"
+	Art.button(close,true)
+	close.pressed.connect(overlay.queue_free)
+	overlay.add_child(close)
+
 func dialogue():
 	var c:=current_scene()
 	screen("talk","%02d    /    %s     •     SCENA %d/3"%[state.ch,chapter().place,state.part+1])
@@ -284,27 +332,17 @@ func dialogue():
 	var answer:bool=state.stage=="reply"
 	var speaker:String=c.lines[state.line][0] if not deciding and not answer else ""
 	var photo:Texture2D=Art.place(c.bg)
-	if ResourceLoader.exists(c.background): photo=load(c.background)
-	if speaker=="EGO" or (state.ch==0 and state.part==2 and deciding): photo=Art.GATE
-	var insert:Texture2D=Art.tile(Art.INK,Art.PANELS[state.ch][state.part])
-	if answer and ResourceLoader.exists(c.insert): insert=load(c.insert)
-	elif not answer and not deciding:
-		var file:String=c.portrait[state.line]
-		if not file.is_empty() and ResourceLoader.exists(file): insert=load(file)
+	var background:String=c.get("background","")
+	if not background.is_empty() and ResourceLoader.exists(background,"Texture2D"):
+		photo=load(background)
+	var primary:Texture2D=dialogue_picture(c,speaker,deciding,answer,photo)
 	box(36,102,1208,586,PAPER)
 	box(43,109,663,572,BLACK)
-	if answer:
-		Art.art(layer,insert,47,113,655,564)
-	else:
-		Art.art(layer,photo,47,113,655,368)
-		var face:int=-1 if deciding else int(c.faces[state.line])
-		var width:=459 if face>=0 else 655
-		Art.art(layer,insert,47,486,width,191)
-		if speaker=="GRISE  /  PENSIERO":
-			box(47,113,655,368,Color("06133246"))
-			page_art(4,47,486,width,191)
-		if face>=0:
-			Art.art(layer,Art.tile(Art.VOICES,face),511,486,191,191).name="SpeakerFace"
+	var picture:=Art.art(layer,primary,47,113,655,506)
+	picture.name="DialoguePicture"
+	picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	btn("VIGNETTA  +",47,625,655,show_vignette.bind(primary))
+
 	Art.headline(txt(chapter().title.to_upper(),732,124,489,76,32,BLACK))
 	box(735,210,465,3,BLUE)
 	if deciding:
