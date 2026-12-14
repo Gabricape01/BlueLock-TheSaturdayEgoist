@@ -258,18 +258,25 @@ jobs:
         run: |
           mkdir -p ci-build/android
           godot --headless --path . --export-debug Android "$PWD/ci-build/android/Grise-V8.1.2.apk" 2>&1 | tee ci-logs/android.log
-          test -s ci-build/android/TheSaturdayEgoist.apk
-          unzip -q ci-build/android/TheSaturdayEgoist.apk 'assets/*' -d ci-build/check
+          test -s ci-build/android/Grise-V8.1.2.apk
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          analyzer="$(find "$sdk/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -1)"
+          test -x "$analyzer"
+          "$analyzer" manifest version-code ci-build/android/Grise-V8.1.2.apk | tee ci-logs/android-version-code.log
+          "$analyzer" manifest version-name ci-build/android/Grise-V8.1.2.apk | tee ci-logs/android-version-name.log
+          grep -x '812' ci-logs/android-version-code.log
+          grep -Fx '8.1.2' ci-logs/android-version-name.log
+          unzip -q ci-build/android/Grise-V8.1.2.apk 'assets/*' -d ci-build/check
           (cd ci-build/check/assets && zip -qr ../pack.zip .)
           timeout 60s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_adventure.gd" 2>&1 | tee ci-logs/pack-android.log
           grep '^PASS reload final' ci-logs/pack-android.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/pack-android.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/android.log; then exit 1; fi
-          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.1/apksigner" verify --verbose ci-build/android/TheSaturdayEgoist.apk
+          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.1/apksigner" verify --verbose ci-build/android/Grise-V8.1.2.apk
       - uses: actions/upload-artifact@v4
         with:
           name: TheSaturdayEgoist-V8.1.2-Android-debug
-          path: ci-build/android/TheSaturdayEgoist.apk
+          path: ci-build/android/Grise-V8.1.2.apk
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v4
