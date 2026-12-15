@@ -33,6 +33,9 @@ func run():
 		check(c.vn.size()==c.lines.size(),"each line has visual data")
 		for n in c.lines.size():
 			check(a.line_label.text==c.lines[n][1],"dialogue text")
+			if c.lines[n][0]=="NAGI":
+				var nagi:TextureRect=a.layer.get_node("SpriteStage/Sprite_nagi")
+				check(nagi.texture.region==a.Sprites.texture("nagi","bored").region,"Nagi speaking pose")
 			if c.vn[n]!=null:
 				inspect_beat(c.vn[n])
 				count+=1
@@ -47,7 +50,7 @@ func run():
 			a.resume("auto")
 			check(a.line_label.text==c.reply[pick],"saved choice")
 		a.next_line()
-	check(count==21 and a.page=="hub","21 spoken beats and match hub")
+	check(count==22 and a.page=="hub","22 spoken beats and match hub")
 	check(a.chapter().task=="Gioca il 3 contro 3","unchanged match objective")
 	for outcome in ["win","draw","loss"]:
 		a.finish(outcome=="win",{"win":"VITTORIA 3 – 2","draw":"PAREGGIO 2 – 2","loss":"SCONFITTA 1 – 3"}[outcome])
@@ -68,5 +71,5 @@ func run():
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(a.prefix+"auto.json"))
 	a.queue_free()
 	await create_timer(0.25).timeout
-	if errors==0: print("PASS chapter 02: 21 layered beats, three outcome branches, archive and match handoff")
+	if errors==0: print("PASS chapter 02: 22 layered beats, three outcome branches, archive and match handoff")
 	quit(1 if errors else 0)

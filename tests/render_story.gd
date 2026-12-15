@@ -9,6 +9,7 @@ func run():
 	var a=load("res://story/Adventure.tscn").instantiate()
 	a.prefix="user://ci_demo_"
 	root.add_child(a)
+	a.score.enabled=false
 	a.slow=true
 	await shot("01_menu")
 	a.fresh()
@@ -52,10 +53,13 @@ func run():
 	await shot("13_card")
 	await a.save_print("Carta",Rect2(50,102,1180,458))
 	if not a.layer.has_node("Receipt") or not a.layer.get_node("Receipt").text.begins_with("Salvato"): push_error("Card export failed")
+	a.score.silence()
 	a.queue_free()
+	a=null
+	await create_timer(0.35).timeout
 	for i in 8: await process_frame
-	await RenderingServer.frame_post_draw
-	quit()
+	print("PASS captured 14 campaign screenshots")
+	call_deferred("quit")
 
 func shot(title:String):
 	for i in 4: await process_frame

@@ -27,7 +27,7 @@ func run():
 			if i>0 or j>=2:
 				var raw:=JSON.stringify(sc).to_lower()
 				verify(not raw.contains("sami") and not raw.contains("nico"),"outside cast")
-				for l in sc.lines: verify(l[0] in ["GRISE","GRISE  /  PENSIERO","FUORI CAMPO","ISAGI","RIN","EGO","ANRI"] or (i==2 and l[0] in ["BACHIRA","BAROU"]),"speaker")
+				for l in sc.lines: verify(l[0] in ["GRISE","GRISE  /  PENSIERO","FUORI CAMPO","ISAGI","RIN","EGO","ANRI"] or (i==2 and l[0] in ["BACHIRA","BAROU","NAGI"]),"speaker")
 			a.state.part=j
 			a.state.stage="talk"
 			a.state.pick=0

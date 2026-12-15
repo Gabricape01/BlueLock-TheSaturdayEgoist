@@ -344,7 +344,7 @@ func sprite_gallery(character_index:int=0,pose_index:int=0,group:bool=false,back
 	var pose:String=poses[pose_index]
 	var record:Dictionary=Sprites.BOOK.data.characters[character]
 	var expression:String=record.poses[pose].label
-	screen("sprites","LIBRERIA SPRITE  /  80 POSE")
+	screen("sprites","LIBRERIA SPRITE  /  90 POSE")
 	var actors:Array=[{"character":character,"pose":pose,"x":0.50,"scale":1.0,"active":true}]
 	if group:
 		actors=[

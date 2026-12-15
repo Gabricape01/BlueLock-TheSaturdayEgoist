@@ -781,6 +781,103 @@
           "label": "Determinato"
         }
       }
+    },
+    "nagi": {
+      "display_name": "Seishiro Nagi",
+      "number": 7,
+      "atlas": "res://art/sprites/atlases/nagi.webp",
+      "poses": {
+        "neutral": {
+          "region": [
+            0,
+            0,
+            400,
+            480
+          ],
+          "label": "Neutro"
+        },
+        "speaking": {
+          "region": [
+            400,
+            0,
+            400,
+            480
+          ],
+          "label": "Parla"
+        },
+        "bored": {
+          "region": [
+            800,
+            0,
+            400,
+            480
+          ],
+          "label": "Annoiato"
+        },
+        "smirk": {
+          "region": [
+            1200,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorrisetto"
+        },
+        "surprised": {
+          "region": [
+            1600,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorpreso"
+        },
+        "serious": {
+          "region": [
+            0,
+            480,
+            400,
+            480
+          ],
+          "label": "Serio"
+        },
+        "thinking": {
+          "region": [
+            400,
+            480,
+            400,
+            480
+          ],
+          "label": "Pensieroso"
+        },
+        "relaxed": {
+          "region": [
+            800,
+            480,
+            400,
+            480
+          ],
+          "label": "Rilassato"
+        },
+        "focused": {
+          "region": [
+            1200,
+            480,
+            400,
+            480
+          ],
+          "label": "Concentrato"
+        },
+        "determined": {
+          "region": [
+            1600,
+            480,
+            400,
+            480
+          ],
+          "label": "Determinato"
+        }
+      }
     }
   },
   "pending": [

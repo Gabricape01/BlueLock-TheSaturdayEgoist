@@ -2599,8 +2599,8 @@
             "Non aspettatevi che vi passi la palla."
           ],
           [
-            "FUORI CAMPO",
-            "Nagi sbadiglia e lancia uno sguardo al campo. Sembra voler finire in fretta."
+            "NAGI",
+            "Che fatica. Possiamo finire in fretta?"
           ],
           [
             "RIN",
@@ -2672,50 +2672,75 @@
               {
                 "character": "rin",
                 "pose": "cold",
-                "x": 0.23,
+                "x": 0.19,
                 "active": false,
                 "scale": 0.94
+              },
+              {
+                "character": "nagi",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.98
               },
               {
                 "character": "barou",
                 "pose": "commanding",
-                "x": 0.77,
+                "x": 0.81,
                 "active": true,
                 "scale": 0.94
-              },
-              {
-                "character": "grise",
-                "pose": "neutral",
-                "x": 0.5,
-                "active": false,
-                "scale": 1
               }
             ]
           },
-          null,
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "rin",
+                "pose": "irritated",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "nagi",
+                "pose": "bored",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.98
+              },
+              {
+                "character": "barou",
+                "pose": "irritated",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              }
+            ]
+          },
           {
             "background": "res://art/backgrounds/ch02/campo.webp",
             "actors": [
               {
                 "character": "rin",
                 "pose": "speaking",
-                "x": 0.23,
+                "x": 0.19,
                 "active": true,
                 "scale": 0.94
               },
               {
-                "character": "barou",
-                "pose": "arrogant",
-                "x": 0.77,
-                "active": false,
-                "scale": 0.94
-              },
-              {
-                "character": "grise",
-                "pose": "focused",
+                "character": "nagi",
+                "pose": "relaxed",
                 "x": 0.5,
                 "active": false,
-                "scale": 1
+                "scale": 0.98
+              },
+              {
+                "character": "barou",
+                "pose": "arrogant",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
               }
             ]
           },
@@ -2885,23 +2910,23 @@
             {
               "character": "rin",
               "pose": "provocative",
-              "x": 0.23,
+              "x": 0.19,
               "active": true,
               "scale": 0.94
             },
             {
-              "character": "barou",
+              "character": "nagi",
               "pose": "neutral",
-              "x": 0.77,
+              "x": 0.5,
               "active": false,
-              "scale": 0.94
+              "scale": 0.92
             },
             {
               "character": "grise",
               "pose": "thinking",
-              "x": 0.5,
+              "x": 0.81,
               "active": false,
-              "scale": 1
+              "scale": 0.96
             }
           ]
         },
