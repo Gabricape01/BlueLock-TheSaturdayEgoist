@@ -47,7 +47,27 @@ static func compose(parent:Control,background:Texture2D,area:Rect2,actors:Array)
 		var width:float=height*CELL.x/CELL.y
 		var x:float=area.size.x*float(actor.get("x",0.5))-width*0.5
 		var y:float=area.size.y-height
-		var node:=Art.art(stage,art,x,y,width,height)
+		var target:Control=stage
+		# Ego is transmitted on a screen, never standing physically in the hall.
+		if actor.get("monitor",false):
+			var monitor:=Control.new()
+			monitor.name="MonitorFrame"
+			monitor.position=Vector2(area.size.x*0.252,area.size.y*0.085)
+			monitor.size=Vector2(area.size.x*0.496,area.size.y*0.48)
+			monitor.clip_contents=true
+			monitor.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			stage.add_child(monitor)
+			var plate:=ColorRect.new()
+			plate.color=Color(0.025,0.07,0.12,0.94)
+			plate.size=monitor.size
+			plate.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			monitor.add_child(plate)
+			target=monitor
+			height=monitor.size.y*1.52
+			width=height*CELL.x/CELL.y
+			x=(monitor.size.x-width)*0.5
+			y=2.0
+		var node:=Art.art(target,art,x,y,width,height)
 		node.name="Sprite_"+character
 		node.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		if not actor.get("active",true): node.modulate=Color(0.65,0.70,0.78,1)

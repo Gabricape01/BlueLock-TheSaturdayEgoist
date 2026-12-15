@@ -61,7 +61,7 @@
           ],
           [
             "INVITO",
-            "SETTORE DI SELEZIONE BLUE LOCK — Candidato n. 009 — Marco. Convocazione straordinaria."
+            "SETTORE DI SELEZIONE BLUE LOCK — Candidato n. 9 — Marco. Convocazione straordinaria."
           ]
         ],
         "choices": [
@@ -117,12 +117,227 @@
           3,
           2,
           4,
-          4
+          5
         ],
         "choice_panel": 4,
         "reply_panels": [
           4,
           4
+        ],
+        "vn": [
+          null,
+          {
+            "background": "res://art/backgrounds/ch00/campetto.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "speaking",
+                "x": 0.81,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "smile",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/campetto.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "smile",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "confident",
+                "x": 0.5,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/campetto.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "provocative",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "happy",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/campetto.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "smile",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "happy",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "speaking",
+                "x": 0.5,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/campetto.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "smile",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "playful",
+                "x": 0.81,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "smile",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          null,
+          null,
+          {
+            "background": "res://art/backgrounds/ch00/campetto.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "serious",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/campetto.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "worried",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "serious",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "focused",
+                "x": 0.5,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/campetto.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "speaking",
+                "x": 0.81,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          null,
+          null
         ]
       },
       {
@@ -232,6 +447,244 @@
         "recall": [
           "Quel tiro mancato mi è rimasto in testa.",
           "La notifica è arrivata proprio quando stavo per chiudere il video."
+        ],
+        "vn": [
+          {
+            "background": "res://art/backgrounds/ch00/cancello.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "speaking",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "surprised",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/cancello.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "thinking",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "speaking",
+                "x": 0.5,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/cancello.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "speaking",
+                "x": 0.81,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/cancello.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "thinking",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "serious",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "surprised",
+                "x": 0.5,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/cancello.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "encouraging",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          null,
+          {
+            "background": "res://art/backgrounds/ch00/cancello.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "thinking",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "playful",
+                "x": 0.81,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/cancello.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "thinking",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "speaking",
+                "x": 0.5,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/cancello.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "encouraging",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "happy",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "confident",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/cancello.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "smile",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "happy",
+                "x": 0.81,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "smile",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          null
         ]
       },
       {
@@ -396,6 +849,292 @@
           15,
           15,
           15
+        ],
+        "vn": [
+          null,
+          null,
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "speaking",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.22,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "grise",
+                "pose": "speaking",
+                "x": 0.22,
+                "active": true,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "analytical",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.22,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "commanding",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.22,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          },
+          null,
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "speaking",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "grise",
+                "pose": "focused",
+                "x": 0.22,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "grise",
+                "pose": "speaking",
+                "x": 0.22,
+                "active": true,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "provocative",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "grise",
+                "pose": "surprised",
+                "x": 0.22,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          },
+          null,
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "analytical",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.22,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "commanding",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "grise",
+                "pose": "determined",
+                "x": 0.22,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          },
+          null,
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "smile",
+                "x": 0.3,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.7,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.3,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "speaking",
+                "x": 0.7,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          null,
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "surprised",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              },
+              {
+                "character": "rin",
+                "pose": "speaking",
+                "x": 0.81,
+                "active": true,
+                "scale": 0.95
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "commanding",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "grise",
+                "pose": "determined",
+                "x": 0.48,
+                "active": false,
+                "scale": 0.98
+              },
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.18,
+                "active": false,
+                "scale": 0.92
+              },
+              {
+                "character": "rin",
+                "pose": "cold",
+                "x": 0.82,
+                "active": false,
+                "scale": 0.94
+              }
+            ]
+          }
         ]
       }
     ],

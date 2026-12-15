@@ -333,11 +333,11 @@ func sprite_gallery(character_index:int=0,pose_index:int=0,group:bool=false,back
 	var character:String=roster[character_index]
 	var poses:=Sprites.poses(character)
 	pose_index=posmod(pose_index,poses.size())
-	background_index=posmod(background_index,2)
+	background_index=posmod(background_index,4)
 	var pose:String=poses[pose_index]
 	var record:Dictionary=Sprites.BOOK.data.characters[character]
 	var expression:String=record.poses[pose].label
-	screen("sprites","LIBRERIA SPRITE  /  60 POSE")
+	screen("sprites","LIBRERIA SPRITE  /  80 POSE")
 	var actors:Array=[{"character":character,"pose":pose,"x":0.50,"scale":1.0,"active":true}]
 	if group:
 		actors=[
@@ -345,13 +345,14 @@ func sprite_gallery(character_index:int=0,pose_index:int=0,group:bool=false,back
 			{"character":character,"pose":pose,"x":0.50,"scale":1.0,"active":true},
 			{"character":"grise" if character!="grise" and character!="isagi" else "bachira","pose":"neutral","x":0.80,"scale":0.96,"active":false}
 		]
-	var bg:=Art.place("corridoio" if background_index==0 else "campetto")
+	var backgrounds:Array[String]=["res://art/backgrounds/ch00/sala.webp","res://art/backgrounds/ch00/campetto.webp","res://art/backgrounds/ch00/cancello.webp","res://art/backgrounds/ch00/esterno.webp"]
+	var bg:Texture2D=load(backgrounds[background_index])
 	Sprites.compose(layer,bg,Rect2(40,98,1200,520),actors)
 	box(40,499,1200,119,Color(0.025,0.06,0.12,0.83))
 	box(40,499,1200,2,CYAN)
 	box(60,473,315,38,Color("15509a"))
 	txt(record.display_name.to_upper(),72,473,290,38,20,Color.WHITE)
-	txt("Espressione: "+expression+"   •   %d / %d"%(pose_index+1,poses.size()),65,516,1148,44,26,Color.WHITE)
+	txt("Espressione: "+expression+"   •   %d / %d"%[pose_index+1,poses.size()],65,516,1148,44,26,Color.WHITE)
 	txt("Anteprima tecnica: lo sfondo non cambia quando cambia la posa.",65,560,1148,44,18,PALE)
 	btn("Personaggio  < ",40,640,185,sprite_gallery.bind(character_index-1,0,group,background_index))
 	btn("Personaggio  >",233,640,185,sprite_gallery.bind(character_index+1,0,group,background_index))
@@ -427,52 +428,68 @@ func chapter0_panel(c:Dictionary,deciding:bool,answer:bool)->int:
 	if deciding: return int(c.choice_panel)
 	return int(c.panels[state.line])
 
+# A VN beat has a fixed background and independently staged transparent sprites.
+# A null beat is a cinematic narrative illustration.
+func chapter0_vn(c:Dictionary,deciding:bool,answer:bool):
+	if deciding or answer or not c.has("vn"): return null
+	return c.vn[state.line]
+
 func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 	var index:=chapter0_panel(c,deciding,answer)
 	var primary:Texture2D=load(Art.CH00_PANELS[index-1])
-	# A dark surrounding matte keeps wide and portrait crops uncropped.
-	box(36,94,1208,442,Color("03070c"))
-	var backdrop:=Art.art(layer,primary,44,98,1192,434)
-	backdrop.modulate=Color(0.20,0.24,0.30)
-	var picture:=Art.art(layer,primary,44,98,1192,434)
-	picture.name="DialoguePicture"
-	picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	btn("VIGNETTA  +",908,17,180,show_vignette.bind(primary))
-	box(36,542,1208,164,Color("0b1628"))
-	box(36,542,1208,3,CYAN)
+	var beat_data=chapter0_vn(c,deciding,answer)
+	var spoken:bool=beat_data!=null
+	var area:=Rect2(36,94,1208,612)
+	box(36,94,1208,612,Color("03070c"))
+	if spoken:
+		var background:Texture2D=load(beat_data.background)
+		Sprites.compose(layer,background,area,beat_data.actors)
+	else:
+		var picture:=Art.art(layer,primary,36,94,1208,612)
+		picture.name="DialoguePicture"
+		picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		btn("VIGNETTA  +",908,17,180,show_vignette.bind(primary))
+	# Transparent caption overlays the image itself, leaving faces unobstructed.
+	var caption:=box(48,533,1184,163,Color(0.025,0.055,0.10,0.86))
+	caption.name="DialogueOverlay"
+	box(48,533,1184,2,CYAN)
 	if deciding:
-		txt("LA TUA SCELTA   /   "+c.name.to_upper(),56,550,1160,36,19,CYAN)
+		txt("LA TUA SCELTA   /   "+c.name.to_upper(),66,543,1148,36,19,CYAN)
 		var count:int=c.choices.size()
-		var width:float=(1160.0-12.0*(count-1))/count
+		var width:float=(1148.0-12.0*(count-1))/count
 		for i in count:
-			btn(c.choices[i],58+i*(width+12),600,width,choose.bind(i),i==0)
-		txt("PANEL %02d / 15   •   SCENA %d / 3"%[index,state.part+1],58,663,1120,32,14,PALE)
+			btn(c.choices[i],66+i*(width+12),595,width,choose.bind(i),i==0)
+		txt("SCENA %d / 3"%(state.part+1),66,655,1100,30,15,PALE)
 		return
 	var entry:Array=c.lines[state.line] if not answer else ["ESITO",c.reply[state.pick]]
 	var speaker:String=entry[0]
-	if answer: speaker+="  /  "+("RIVALITÀ +1" if state.pick==0 else "INTESA +1")
-	txt(speaker,58,549,1160,30,20,CYAN)
-	line_label=txt(entry[1],58,580,1150,66,25,Color("f1f5fb"))
+	if answer and state.part<2: speaker+="  /  "+("RIVALITÀ +1" if state.pick==0 else "INTESA +1")
+	if spoken:
+		box(65,506,325,39,Color("143f74"))
+		box(65,506,5,39,CYAN)
+		Art.headline(txt(speaker,82,506,300,39,22,Color.WHITE))
+	else:
+		txt(speaker,66,539,1148,32,20,CYAN)
+	line_label=txt(entry[1],66,553 if spoken else 574,1148,68,25,Color("f1f5fb"))
 	line_label.vertical_alignment=VERTICAL_ALIGNMENT_TOP
-	# Wrap at the true caption width, then fit only unusually long lines.
 	var caption_font:=25
-	while line_label.get_minimum_size().y>66.0 and caption_font>20:
+	while line_label.get_minimum_size().y>68.0 and caption_font>20:
 		caption_font-=1
 		line_label.add_theme_font_size_override("font_size",caption_font)
-	line_label.size=Vector2(1150,66)
+	line_label.size=Vector2(1148,68)
 	if answer and not archive and c.has("recall"):
 		var choice:int=state.flags.get("decision_0_0",-1)
 		if choice in [0,1]:
-			txt("GRISE  /  "+c.recall[choice],58,646,715,48,17,PALE).name="Recall"
+			txt("GRISE  /  "+c.recall[choice],66,645,710,48,17,PALE).name="Recall"
 	else:
-		txt("PANEL %02d / 15   •   SCENA %d / 3"%[index,state.part+1],58,646,700,48,15,PALE)
+		txt(("DIALOGO" if spoken else "INTERMEZZO")+"  •  SCENA %d / 3"%(state.part+1),66,650,700,34,14,PALE)
 	if not slow:
 		line_label.visible_ratio=0
 		printing=line_label.create_tween()
 		printing.tween_property(line_label,"visible_ratio",1.0,entry[1].length()*0.017)
-	btn("Indietro",789,648,132,back_line).disabled=state.line==0 or answer
-	btn("Alla scelta",930,648,144,skip_lines).disabled=answer
-	btn("Avanti   →",1083,648,150,next_line,true)
+	btn("Indietro",789,641,132,back_line).disabled=state.line==0 or answer
+	btn("Alla scelta",930,641,144,skip_lines).disabled=answer
+	btn("Avanti   →",1083,641,149,next_line,true)
 
 func dialogue():
 	var c:=current_scene()

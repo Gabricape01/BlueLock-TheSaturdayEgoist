@@ -587,6 +587,200 @@
           "label": "Malizioso"
         }
       }
+    },
+    "sami": {
+      "display_name": "Sami",
+      "number": null,
+      "atlas": "res://art/sprites/atlases/sami.webp",
+      "poses": {
+        "neutral": {
+          "region": [
+            0,
+            0,
+            400,
+            480
+          ],
+          "label": "Neutro"
+        },
+        "speaking": {
+          "region": [
+            400,
+            0,
+            400,
+            480
+          ],
+          "label": "Parla"
+        },
+        "smile": {
+          "region": [
+            800,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorriso"
+        },
+        "provocative": {
+          "region": [
+            1200,
+            0,
+            400,
+            480
+          ],
+          "label": "Provocatorio"
+        },
+        "serious": {
+          "region": [
+            1600,
+            0,
+            400,
+            480
+          ],
+          "label": "Serio"
+        },
+        "surprised": {
+          "region": [
+            0,
+            480,
+            400,
+            480
+          ],
+          "label": "Sorpreso"
+        },
+        "thinking": {
+          "region": [
+            400,
+            480,
+            400,
+            480
+          ],
+          "label": "Pensieroso"
+        },
+        "encouraging": {
+          "region": [
+            800,
+            480,
+            400,
+            480
+          ],
+          "label": "Incoraggia"
+        },
+        "worried": {
+          "region": [
+            1200,
+            480,
+            400,
+            480
+          ],
+          "label": "Preoccupato"
+        },
+        "determined": {
+          "region": [
+            1600,
+            480,
+            400,
+            480
+          ],
+          "label": "Determinato"
+        }
+      }
+    },
+    "nico": {
+      "display_name": "Nico",
+      "number": null,
+      "atlas": "res://art/sprites/atlases/nico.webp",
+      "poses": {
+        "neutral": {
+          "region": [
+            0,
+            0,
+            400,
+            480
+          ],
+          "label": "Neutro"
+        },
+        "speaking": {
+          "region": [
+            400,
+            0,
+            400,
+            480
+          ],
+          "label": "Parla"
+        },
+        "happy": {
+          "region": [
+            800,
+            0,
+            400,
+            480
+          ],
+          "label": "Ride"
+        },
+        "playful": {
+          "region": [
+            1200,
+            0,
+            400,
+            480
+          ],
+          "label": "Scherza"
+        },
+        "confident": {
+          "region": [
+            1600,
+            0,
+            400,
+            480
+          ],
+          "label": "Sicuro"
+        },
+        "surprised": {
+          "region": [
+            0,
+            480,
+            400,
+            480
+          ],
+          "label": "Sorpreso"
+        },
+        "serious": {
+          "region": [
+            400,
+            480,
+            400,
+            480
+          ],
+          "label": "Serio"
+        },
+        "thinking": {
+          "region": [
+            800,
+            480,
+            400,
+            480
+          ],
+          "label": "Pensieroso"
+        },
+        "excited": {
+          "region": [
+            1200,
+            480,
+            400,
+            480
+          ],
+          "label": "Entusiasta"
+        },
+        "determined": {
+          "region": [
+            1600,
+            480,
+            400,
+            480
+          ],
+          "label": "Determinato"
+        }
+      }
     }
   },
   "pending": [

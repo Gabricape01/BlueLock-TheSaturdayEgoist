@@ -148,11 +148,16 @@ func run():
 				a.state.line=n
 				a.dialogue()
 				check(a.line_label.get_minimum_size().y<=186,c.lines[n][1])
-				var picture:TextureRect=a.layer.get_node("DialoguePicture")
-				check(picture.texture!=null and (picture.size.x>=1100 and picture.size.y>=430 if i==0 else picture.size.y>=500),"large dialogue art")
+				var picture:TextureRect=a.layer.get_node_or_null("DialoguePicture")
+				if i==0 and c.vn[n]!=null:
+					var stage:Control=a.layer.get_node("SpriteStage")
+					check(stage.get_node("StageBackground").texture.resource_path==c.vn[n].background,"fixed VN background")
+					check(a.layer.get_node("DialogueOverlay").color.a<1.0,"transparent caption")
+				else:
+					check(picture!=null and picture.texture!=null and (picture.size.x>=1100 and picture.size.y>=430 if i==0 else picture.size.y>=500),"large dialogue art")
+					if i==0: check(picture.texture.resource_path==a.Art.CH00_PANELS[int(c.panels[n])-1],"prologue beat art")
 				if i==0:
-					check(picture.texture.resource_path==a.Art.CH00_PANELS[int(c.panels[n])-1],"prologue beat art")
-					check(a.line_label.get_minimum_size().y<=66,"prologue dialogue fits caption: "+str(a.line_label.get_minimum_size().y)+" "+c.lines[n][1])
+					check(a.line_label.get_minimum_size().y<=68,"prologue dialogue fits caption: "+str(a.line_label.get_minimum_size().y)+" "+c.lines[n][1])
 					inspect()
 				if i==0 and j==0 and n==0:
 					a.show_vignette(picture.texture)

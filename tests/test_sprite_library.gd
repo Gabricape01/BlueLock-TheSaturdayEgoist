@@ -31,7 +31,7 @@ func run():
 					transparent=transparent or alpha<0.05
 			check(opaque and transparent,character+" "+pose+" alpha")
 			total+=1
-	check(total==60,"60 valid sprites")
+	check(total==80,"80 valid sprites")
 	check(Sprites.texture("kaiser","neutral")==null and Sprites.texture("noa","neutral")==null,"pending characters are not placeholders")
 	root.size=Vector2i(1280,720)
 	var a=load("res://story/Adventure.tscn").instantiate()
@@ -39,16 +39,17 @@ func run():
 	root.add_child(a)
 	a.slow=true
 	var before:Dictionary=a.state.duplicate(true)
-	a.sprite_gallery(0,0,true,0)
+	var grise_index:int=Sprites.roster().find("grise")
+	a.sprite_gallery(grise_index,0,true,0)
 	var stage:Control=a.layer.get_node("SpriteStage")
 	check(stage.get_child_count()==4,"three sprites and a background")
 	var bg:Texture2D=stage.get_node("StageBackground").texture
-	a.sprite_gallery(0,1,true,0)
+	a.sprite_gallery(grise_index,Sprites.poses("grise").find("speaking"),true,0)
 	stage=a.layer.get_node("SpriteStage")
 	check(stage.get_node("Sprite_grise").texture.region==Sprites.texture("grise","speaking").region,"pose switches")
-	check(stage.get_node("StageBackground").texture.region==bg.region,"same background region")
+	check(stage.get_node("StageBackground").texture.resource_path==bg.resource_path,"same background resource")
 	check(a.state==before,"no campaign changes")
 	a.queue_free()
 	await create_timer(0.25).timeout
-	if errors==0: print("PASS 60 transparent sprite poses and layered stage")
+	if errors==0: print("PASS 80 transparent sprite poses and layered stage")
 	quit(1 if errors else 0)

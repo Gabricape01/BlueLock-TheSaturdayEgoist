@@ -16,7 +16,7 @@ func run():
 	check(a.score.music.stream.loop and abs(a.score.music.stream.get_length()-40)<0.1,"theme loop")
 	a.fresh()
 	a.next_line()
-	check(a.layer.has_node("DialoguePicture") and a.layer.get_node("DialoguePicture").texture!=null,"speaker portrait")
+	check(a.layer.has_node("SpriteStage") and a.layer.get_node("SpriteStage").has_node("Sprite_grise"),"speaker sprite")
 	var faces:={}
 	for i in 8:
 		a.state.ch=i
