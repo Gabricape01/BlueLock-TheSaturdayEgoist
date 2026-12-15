@@ -158,6 +158,7 @@ func write_slot(slot:="auto"):
 	state.chapter0_revision=1
 	state.chapter1_revision=1
 	state.chapter2_revision=1
+	state.chapter3_revision=1
 	f.store_string(JSON.stringify(state))
 	f.flush()
 	save_error=f.get_error()!=OK
@@ -190,6 +191,8 @@ func read_slot(slot:String)->Dictionary:
 		# Retain confirmed choices, progression and results; restart only a rewritten scene.
 		data.line=0 if data.stage=="talk" else current.lines.size()
 	elif data.ch==2 and data.get("chapter2_revision",0)<1:
+		data.line=0 if data.stage=="talk" else current.lines.size()
+	elif data.ch==3 and data.get("chapter3_revision",0)<1:
 		data.line=0 if data.stage=="talk" else current.lines.size()
 	elif data.get("script_revision",0)<74 and current.has("added_at") and data.line>=current.added_at:
 		data.line+=4
@@ -344,7 +347,7 @@ func sprite_gallery(character_index:int=0,pose_index:int=0,group:bool=false,back
 	var pose:String=poses[pose_index]
 	var record:Dictionary=Sprites.BOOK.data.characters[character]
 	var expression:String=record.poses[pose].label
-	screen("sprites","LIBRERIA SPRITE  /  90 POSE")
+	screen("sprites","LIBRERIA SPRITE  /  100 POSE")
 	var actors:Array=[{"character":character,"pose":pose,"x":0.50,"scale":1.0,"active":true}]
 	if group:
 		actors=[
@@ -433,7 +436,8 @@ func show_vignette(texture:Texture2D):
 func hybrid_panel_paths()->Array:
 	if state.ch==0: return Art.CH00_PANELS
 	if state.ch==1: return Art.CH01_PANELS
-	return Art.CH02_PANELS
+	if state.ch==2: return Art.CH02_PANELS
+	return Art.CH03_PANELS
 
 func chapter0_panel(c:Dictionary,deciding:bool,answer:bool)->int:
 	if answer: return int(c.reply_panels[state.pick])
@@ -506,12 +510,12 @@ func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 func dialogue():
 	var c:=current_scene()
 	var heading:String="%02d    /    %s     •     SCENA %d/3"%[state.ch,chapter().place,state.part+1]
-	if state.ch<=2 and c.has("name"): heading="%02d   /   %s    •    SCENA %d/3"%[state.ch,c.name.to_upper(),state.part+1]
+	if state.ch<=3 and c.has("name"): heading="%02d   /   %s    •    SCENA %d/3"%[state.ch,c.name.to_upper(),state.part+1]
 	screen("talk",heading)
 	var deciding:bool=state.line==c.lines.size() and state.stage=="talk"
 	var answer:bool=state.stage=="reply"
 	var speaker:String=c.lines[state.line][0] if not deciding and not answer else ""
-	if state.ch<=2 and c.has("panels"):
+	if state.ch<=3 and c.has("panels"):
 		chapter0_dialogue(c,deciding,answer)
 		return
 	var photo:Texture2D=Art.place(c.bg)
@@ -1113,7 +1117,7 @@ func chapter1_result(step:int=0):
 		btn("Conferma   /   +%d XP"%reward,885,641,347,advance,true)
 
 func result_screen():
-	if state.ch in [1,2] and chapter().has("post_vn"):
+	if state.ch in [1,2,3] and chapter().has("post_vn"):
 		chapter1_result()
 		return
 	screen("result",chapter().title)

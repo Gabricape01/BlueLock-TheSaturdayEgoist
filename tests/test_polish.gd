@@ -31,12 +31,13 @@ func run():
 		if i==0: a.state.erase("chapter0_revision")
 		if i==1: a.state.erase("chapter1_revision")
 		if i==2: a.state.erase("chapter2_revision")
+		if i==3: a.state.erase("chapter3_revision")
 		var file=FileAccess.open(prefix+"auto.json",FileAccess.WRITE)
 		file.store_string(JSON.stringify(a.state))
 		file.close()
 		a.resume("auto")
-		check(a.state.line==(0 if i<=2 else sc.lines.size()),"legacy save migration %d"%i)
-		if i<=2: a.skip_lines()
+		check(a.state.line==(0 if i<=3 else sc.lines.size()),"legacy save migration %d"%i)
+		if i<=3: a.skip_lines()
 		for pick in 2:
 			a.state.flags["decision_%d_0"%i]=pick
 			a.choose(0)

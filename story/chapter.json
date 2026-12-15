@@ -3020,7 +3020,7 @@
     }
   },
   {
-    "title": "Sette centimetri",
+    "title": "Il prezzo di un gol",
     "place": "SECONDA SELEZIONE",
     "task": "Dribbla e batti il portiere",
     "type": "duel",
@@ -3031,73 +3031,219 @@
         "art": "scarpa_sinistra",
         "lines": [
           [
-            "EGO",
-            "Togliti la scarpa destra."
-          ],
-          [
-            "GRISE",
-            "Non ho ancora fatto riscaldamento."
-          ],
-          [
-            "EGO",
-            "Appunto. Sei entrato qui e hai già spostato tre palloni col destro."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Sfilo la scarpa. Il pavimento è gelato."
-          ],
-          [
-            "EGO",
-            "Manda il pallone contro il muro col sinistro. Voglio che torni sulla riga."
-          ],
-          [
             "FUORI CAMPO",
-            "Un colpo secco. La palla rimbalza e finisce sotto la panca."
+            "Grise ricorda l'occasione persa al campetto: aveva spazio sul sinistro e aveva rinunciato a tirare."
           ],
           [
             "RIN",
-            "Se volevi passarmela bastava dirlo."
+            "Ancora."
           ],
           [
             "GRISE",
-            "Tienila lì. Riparto da quel punto."
+            "Non avevi niente di meglio da fare oggi?"
           ],
           [
-            "EGO",
-            "Che cosa cambi?"
+            "RIN",
+            "Mi interessa capire quanto tempo ti serve per imparare una cosa elementare."
+          ],
+          [
+            "GRISE",
+            "Con il destro quella palla entra."
+          ],
+          [
+            "RIN",
+            "E allora perché pensi che un difensore dovrebbe concederti il destro?"
+          ],
+          [
+            "GRISE",
+            "Fammi un altro passaggio."
+          ],
+          [
+            "RIN",
+            "Il tuo avversario non è obbligato a rispettare le tue preferenze."
           ]
         ],
         "choices": [
-          "Accorcio la rincorsa.",
-          "Chiedo a Rin di servirmela."
+          "Insisto con il sinistro.",
+          "Accorcio il tempo di preparazione."
         ],
         "reply": [
-          "Due passi. La palla sfiora la riga bianca.",
-          "Rin me la mette sul piede scomodo. Al terzo tentativo gli torna rasoterra."
+          "Grise si prepara a calciare sul piede debole senza cambiare appoggio.",
+          "Grise riduce la rincorsa per preparare prima la conclusione."
         ],
         "background": "res://art/bg/palestra.webp",
         "insert": "res://art/cg/scarpa_sinistra.webp",
         "portrait": [
-          "res://art/portraits/ego_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/ego_neutral.webp",
           "",
-          "res://art/portraits/ego_neutral.webp",
           "",
-          "res://art/portraits/rin_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/ego_focus.webp"
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
         ],
         "faces": [
-          8,
-          0,
-          8,
+          -1,
+          -1,
           1,
-          8,
           -1,
+          1,
           -1,
-          0,
-          8
+          1,
+          -1
+        ],
+        "name": "Il piede debole",
+        "panels": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "vn": [
+          null,
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "rin",
+                "pose": "cold",
+                "x": 0.27,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "focused",
+                "x": 0.72,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "rin",
+                "pose": "neutral",
+                "x": 0.27,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "provocative",
+                "x": 0.72,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "rin",
+                "pose": "speaking",
+                "x": 0.27,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.72,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "rin",
+                "pose": "cold",
+                "x": 0.27,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "confident",
+                "x": 0.72,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "rin",
+                "pose": "provocative",
+                "x": 0.27,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "surprised",
+                "x": 0.72,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "rin",
+                "pose": "neutral",
+                "x": 0.27,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "determined",
+                "x": 0.72,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "rin",
+                "pose": "cold",
+                "x": 0.27,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "focused",
+                "x": 0.72,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          }
+        ],
+        "choice_panel": 1,
+        "reply_panels": [
+          1,
+          1
         ]
       },
       {
@@ -3105,101 +3251,345 @@
         "art": "sette_cm",
         "lines": [
           [
-            "ANRI",
-            "Sette centimetri. È lo spazio tra il guanto e il palo quando hai finalmente tirato."
-          ],
-          [
-            "GRISE",
-            "Fammi vedere un secondo prima."
+            "FUORI CAMPO",
+            "Anri confronta due situazioni: tiro immediato e controllo prima della conclusione."
           ],
           [
             "ANRI",
-            "Qui ce ne sono quarantadue."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Il portiere ha coperto quasi tutta la porta nel tempo che ho impiegato a cambiare piede."
-          ],
-          [
-            "ISAGI",
-            "Nel video del sabato è successo anche a te?"
+            "Il tuo tiro è sufficientemente potente. Il problema è il tempo che impieghi per prepararlo."
           ],
           [
             "GRISE",
-            "È lo stesso errore che hai descritto prima della prova?"
+            "Quanto?"
+          ],
+          [
+            "ANRI",
+            "Abbastanza perché un difensore recuperi la posizione."
           ],
           [
             "ISAGI",
-            "Posso dirti una cosa poco gentile?"
+            "Per questo utilizzo il tiro diretto. Se controllo il pallone, regalo all'avversario un'altra possibilità di fermarmi."
           ],
           [
             "GRISE",
-            "Vai."
+            "Quindi devo rinunciare alla potenza?"
           ],
           [
             "ISAGI",
-            "Di quel gol mancato ti ricordi perfino l’erba. Degli altri sei non mi hai raccontato niente."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Sto per rispondere che non è vero. Apro la bocca e non mi viene in mente un solo gol."
+            "No. Devi utilizzarla senza annunciare a tutti quello che stai per fare."
           ],
           [
             "FUORI CAMPO",
-            "Sul monitor torna l’immagine del campo vuoto."
+            "Sul monitor, il portiere ha più spazio per intervenire quando il tiro viene ritardato."
           ],
           [
             "GRISE",
-            "Aspetta. Il secondo."
+            "Un movimento in meno."
           ],
           [
-            "GRISE  /  PENSIERO",
-            "Avevo ancora il laccio sciolto. Me ne sono accorto mentre correvo ad abbracciare chi mi aveva dato la palla."
+            "ISAGI",
+            "Esatto. E un'opportunità in più."
+          ],
+          [
+            "ANRI",
+            "Se vuoi rivedere la tua prova, recupera il filmato in palestra e portamelo in sala video."
           ]
         ],
         "choices": [
-          "Scelgo il gol più difficile e lo racconto.",
-          "Gli racconto il passaggio di Gabri."
+          "Preparo il tiro prima di ricevere.",
+          "Studio il movimento del portiere."
         ],
         "reply": [
-          "Tiro da fuori. Il pallone sparisce sotto la traversa. Raccontandolo mi torna voglia di provarci.",
-          "«Me l’ha messa appena davanti al sinistro. Per una volta ho tirato senza pensarci.»"
+          "Grise osserva la posizione del piede d'appoggio e anticipa la preparazione.",
+          "Grise cerca il momento in cui il portiere lascia libero un lato."
         ],
         "background": "res://art/bg/sala_video.webp",
         "insert": "res://art/cg/sette_cm.webp",
         "portrait": [
-          "res://art/portraits/anri_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/anri_neutral.webp",
           "",
-          "res://art/portraits/isagi_focus.webp",
-          "res://art/portraits/grise_focus.webp",
-          "res://art/portraits/isagi_focus.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/isagi_neutral.webp",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
           "",
           "",
           "",
           ""
         ],
         "recall": [
-          "Con la rincorsa corta riesco a tenere gli occhi alti.",
-          "Sul servizio di Rin ho dovuto decidere prima del rimbalzo."
+          "Devo dare al difensore un motivo per temere anche il mio sinistro.",
+          "Ridurre la preparazione mi regala un istante in più."
         ],
-        "added_at": 9,
         "faces": [
           -1,
-          0,
           -1,
           1,
           -1,
-          1,
-          -1,
-          0,
           -1,
           1,
           -1,
-          0,
+          -1,
+          1,
+          -1,
+          -1
+        ],
+        "name": "La formula del gol",
+        "panels": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "vn": [
+          null,
+          {
+            "background": "res://art/backgrounds/ch02/sala_video.webp",
+            "actors": [
+              {
+                "character": "anri",
+                "pose": "analytical",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.92
+              },
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/sala_video.webp",
+            "actors": [
+              {
+                "character": "anri",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.92
+              },
+              {
+                "character": "isagi",
+                "pose": "thinking",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "speaking",
+                "x": 0.5,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/sala_video.webp",
+            "actors": [
+              {
+                "character": "anri",
+                "pose": "presenting",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.92
+              },
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/sala_video.webp",
+            "actors": [
+              {
+                "character": "anri",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.92
+              },
+              {
+                "character": "isagi",
+                "pose": "speaking",
+                "x": 0.81,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "focused",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/sala_video.webp",
+            "actors": [
+              {
+                "character": "anri",
+                "pose": "thinking",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.92
+              },
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "surprised",
+                "x": 0.5,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/sala_video.webp",
+            "actors": [
+              {
+                "character": "anri",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.92
+              },
+              {
+                "character": "isagi",
+                "pose": "determined",
+                "x": 0.81,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          null,
+          {
+            "background": "res://art/backgrounds/ch02/sala_video.webp",
+            "actors": [
+              {
+                "character": "anri",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.92
+              },
+              {
+                "character": "isagi",
+                "pose": "smile",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.5,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/sala_video.webp",
+            "actors": [
+              {
+                "character": "anri",
+                "pose": "smile",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.92
+              },
+              {
+                "character": "isagi",
+                "pose": "confident",
+                "x": 0.81,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "smile",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/sala_video.webp",
+            "actors": [
+              {
+                "character": "anri",
+                "pose": "speaking",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.92
+              },
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          }
+        ],
+        "choice_panel": 2,
+        "reply_panels": [
+          2,
           2
         ]
       },
@@ -3209,66 +3599,232 @@
         "lines": [
           [
             "EGO",
-            "Adesso fai saltare il marcatore. Aspetta il verde e scegli il lato libero."
-          ],
-          [
-            "RIN",
-            "Ti chiudo il destro. È l’unica anticipazione che ti concedo."
+            "Il portiere conosce le tue abitudini. Non puoi sorprenderlo ripetendo ciò che hai sempre fatto."
           ],
           [
             "GRISE",
-            "Grande generosità."
+            "Allora gli darò qualcosa di nuovo da studiare."
           ],
           [
             "EGO",
-            "Dopo quattro cambi di lato vai contro il portiere."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "La porta sembra più piccola da qui."
+            "Prima supera il difensore con quattro cambi di lato. Poi affronta Blue Lock Man."
           ],
           [
             "ISAGI",
-            "Quando vedi il guanto muoversi è già tardi."
-          ],
-          [
-            "EGO",
-            "Ti resta una serie di allenamento. Scegli bene."
+            "Quando vedi il guanto muoversi può essere già tardi. Scegli prima il tuo spazio."
           ],
           [
             "GRISE",
             "Questa volta so cosa voglio provare."
+          ],
+          [
+            "EGO",
+            "Dimostralo sul campo."
           ]
         ],
         "choices": [
           "Alleno il sinistro.",
-          "Cerco il tempo del passaggio."
+          "Cerco il tempo del tiro."
         ],
         "reply": [
-          "La prima conclusione finisce alta. La seconda scende sotto la traversa.",
-          "Isagi accorcia la rincorsa. Il pallone arriva un battito prima."
+          "Grise sceglie di lavorare sul piede debole prima della prova.",
+          "Grise si concentra sulla velocità con cui prepara il tiro."
         ],
         "background": "res://art/bg/campo.webp",
         "insert": "res://art/cg/guanto.webp",
         "portrait": [
-          "res://art/portraits/ego_neutral.webp",
-          "res://art/portraits/rin_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/ego_neutral.webp",
           "",
-          "res://art/portraits/isagi_neutral.webp",
-          "res://art/portraits/ego_neutral.webp",
-          "res://art/portraits/grise_neutral.webp"
+          "",
+          "",
+          "",
+          "",
+          ""
         ],
         "faces": [
           8,
-          -1,
-          0,
-          8,
           1,
-          -1,
           8,
-          0
+          -1,
+          1,
+          8
+        ],
+        "name": "Blue Lock Man",
+        "panels": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "vn": [
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "speaking",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.79,
+                "active": false,
+                "scale": 0.93
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.21,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "smile",
+                "x": 0.79,
+                "active": false,
+                "scale": 0.93
+              },
+              {
+                "character": "grise",
+                "pose": "confident",
+                "x": 0.21,
+                "active": true,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "commanding",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.79,
+                "active": false,
+                "scale": 0.93
+              },
+              {
+                "character": "grise",
+                "pose": "focused",
+                "x": 0.21,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "speaking",
+                "x": 0.79,
+                "active": true,
+                "scale": 0.93
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.21,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "focused",
+                "x": 0.79,
+                "active": false,
+                "scale": 0.93
+              },
+              {
+                "character": "grise",
+                "pose": "determined",
+                "x": 0.21,
+                "active": true,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "provocative",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.79,
+                "active": false,
+                "scale": 0.93
+              },
+              {
+                "character": "grise",
+                "pose": "determined",
+                "x": 0.21,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          }
+        ],
+        "choice_panel": 2,
+        "reply_panels": [
+          2,
+          2
         ]
       }
     ],
@@ -3280,9 +3836,160 @@
       "Sul fermo immagine il piede d’appoggio ora punta in porta."
     ],
     "post": [
-      "Ego  /  Il guanto è arrivato dopo. Tieniti quel fotogramma.",
-      "Ego  /  Guarda la caviglia del portiere. Ti aveva già regalato un lato."
-    ]
+      "Ego  /  Il tuo avversario ha un motivo in più per dubitare.",
+      "Ego  /  Rivedi la preparazione e cerca un'altra apertura."
+    ],
+    "post_vn": {
+      "win": [
+        {
+          "speaker": "EGO",
+          "text": "Non mi interessa che tu diventi ambidestro in una notte.",
+          "background": "res://art/backgrounds/ch00/sala.webp",
+          "actors": [
+            {
+              "character": "ego",
+              "pose": "speaking",
+              "x": 0.5,
+              "active": true,
+              "scale": 0.94,
+              "monitor": true
+            },
+            {
+              "character": "isagi",
+              "pose": "neutral",
+              "x": 0.79,
+              "active": false,
+              "scale": 0.93
+            },
+            {
+              "character": "grise",
+              "pose": "focused",
+              "x": 0.21,
+              "active": false,
+              "scale": 0.98
+            }
+          ]
+        },
+        {
+          "speaker": "EGO",
+          "text": "Mi interessa che la prossima volta il difensore abbia un motivo per dubitare.",
+          "background": "res://art/backgrounds/ch00/sala.webp",
+          "actors": [
+            {
+              "character": "ego",
+              "pose": "analytical",
+              "x": 0.5,
+              "active": true,
+              "scale": 0.94,
+              "monitor": true
+            },
+            {
+              "character": "isagi",
+              "pose": "smile",
+              "x": 0.79,
+              "active": false,
+              "scale": 0.93
+            },
+            {
+              "character": "grise",
+              "pose": "determined",
+              "x": 0.21,
+              "active": false,
+              "scale": 0.98
+            }
+          ]
+        },
+        {
+          "speaker": "GRISE",
+          "text": "Non dovrà più dare per scontato che tirerò col destro.",
+          "background": "res://art/backgrounds/ch00/sala.webp",
+          "actors": [
+            {
+              "character": "ego",
+              "pose": "neutral",
+              "x": 0.5,
+              "active": false,
+              "scale": 0.94,
+              "monitor": true
+            },
+            {
+              "character": "isagi",
+              "pose": "smile",
+              "x": 0.79,
+              "active": false,
+              "scale": 0.93
+            },
+            {
+              "character": "grise",
+              "pose": "confident",
+              "x": 0.21,
+              "active": true,
+              "scale": 0.98
+            }
+          ]
+        }
+      ],
+      "loss": [
+        {
+          "speaker": "EGO",
+          "text": "Non sei obbligato a tirare più forte. Devi scegliere meglio quando e dove tirare.",
+          "background": "res://art/backgrounds/ch00/sala.webp",
+          "actors": [
+            {
+              "character": "ego",
+              "pose": "analytical",
+              "x": 0.5,
+              "active": true,
+              "scale": 0.94,
+              "monitor": true
+            },
+            {
+              "character": "isagi",
+              "pose": "neutral",
+              "x": 0.79,
+              "active": false,
+              "scale": 0.93
+            },
+            {
+              "character": "grise",
+              "pose": "thinking",
+              "x": 0.21,
+              "active": false,
+              "scale": 0.98
+            }
+          ]
+        },
+        {
+          "speaker": "ISAGI",
+          "text": "Riproviamo. Cerca un'altra apertura prima di preparare il tiro.",
+          "background": "res://art/backgrounds/ch00/sala.webp",
+          "actors": [
+            {
+              "character": "ego",
+              "pose": "neutral",
+              "x": 0.5,
+              "active": false,
+              "scale": 0.94,
+              "monitor": true
+            },
+            {
+              "character": "isagi",
+              "pose": "speaking",
+              "x": 0.79,
+              "active": true,
+              "scale": 0.93
+            },
+            {
+              "character": "grise",
+              "pose": "determined",
+              "x": 0.21,
+              "active": false,
+              "scale": 0.98
+            }
+          ]
+        }
+      ]
+    }
   },
   {
     "title": "Il punto cieco",

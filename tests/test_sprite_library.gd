@@ -31,7 +31,7 @@ func run():
 					transparent=transparent or alpha<0.05
 			check(opaque and transparent,character+" "+pose+" alpha")
 			total+=1
-	check(total==90,"90 valid sprites")
+	check(total==100,"100 valid sprites")
 	check(Sprites.texture("kaiser","neutral")==null and Sprites.texture("noa","neutral")==null,"pending characters are not placeholders")
 	root.size=Vector2i(1280,720)
 	var a=load("res://story/Adventure.tscn").instantiate()
@@ -51,5 +51,5 @@ func run():
 	check(a.state==before,"no campaign changes")
 	a.queue_free()
 	await create_timer(0.25).timeout
-	if errors==0: print("PASS 90 transparent sprite poses and layered stage")
+	if errors==0: print("PASS 100 transparent sprite poses and layered stage")
 	quit(1 if errors else 0)
