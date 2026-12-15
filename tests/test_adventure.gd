@@ -40,6 +40,16 @@ func journey():
 			check(a.state.bonus and a.state.xp==25,"memory drill")
 			a.resume("manual")
 		a.begin()
+		if i==5:
+			check(a.page=="u20_intro" and not is_instance_valid(a.field),"U-20 intro precedes match")
+			check(a.layer.has_node("SkipU20"),"U-20 intro skippable")
+			a.u20_shot(2)
+			check(a.page=="u20_intro" and not a.state.flags.has("u20_intro_seen"),"U-20 intermediate shot does not mark complete")
+			a.home()
+			a.resume("auto")
+			check(a.page=="u20_intro","U-20 resume unfinished intro")
+			a.u20_skip()
+			check(a.page=="pitch" and a.state.flags.get("u20_intro_seen",false),"U-20 skip persists and launches 4v4")
 		if a.page=="trial":
 			for j in 4:
 				if a.page!="trial": break
@@ -70,6 +80,7 @@ func journey():
 						a.abort_task()
 						a.resume("auto")
 						a.begin()
+						if i==5: check(a.page=="pitch","U-20 resume bypasses cinematic")
 						g=a.field
 						check(g.match_model.results.size()==2,"resume two confirmed turns")
 			else:
