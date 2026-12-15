@@ -1142,7 +1142,7 @@
     "post": null
   },
   {
-    "title": "La gabbia",
+    "title": "La legge del più forte",
     "place": "SETTORE 01",
     "task": "Supera tre varchi",
     "type": "gate",
@@ -1154,72 +1154,249 @@
         "lines": [
           [
             "FUORI CAMPO",
-            "Un pallone rimbalza contro la grata. Il rumore resta nella stanza più del fischio."
+            "La gabbia. Le porte si chiudono alle spalle di Grise, Isagi e Rin. La sirena sopra i tre varchi annuncia la prova."
           ],
           [
             "EGO",
-            "Tre varchi. Una luce rossa. Quando suona la sirena dovete essere dall’altra parte."
+            "Qui non mi interessa quanti gol avete segnato nella vostra vita. Voglio vedere cosa fate quando avete pochi secondi per decidere."
+          ],
+          [
+            "GRISE",
+            "Quindi basta essere più veloci?"
           ],
           [
             "ISAGI",
-            "La luce sul pavimento arriva in ritardo. Guarda quella sopra la porta."
+            "Non necessariamente. Guarda Rin."
+          ],
+          [
+            "FUORI CAMPO",
+            "Rin osserva le posizioni degli avversari."
+          ],
+          [
+            "ISAGI",
+            "Non aspetta che si apra uno spazio. Si muove prima, perché sa dove si aprirà."
           ],
           [
             "RIN",
-            "Grazie per averlo detto anche a me."
-          ],
-          [
-            "GRISE",
-            "Quanti secondi abbiamo?"
-          ],
-          [
-            "EGO",
-            "Dieci nella prova standard. Il cronometro parte al primo segnale."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Rin si mette sul mio lato destro. Ha già capito da dove voglio uscire."
-          ],
-          [
-            "ISAGI",
-            "Al mio tre?"
-          ],
-          [
-            "GRISE",
-            "Aspetta. Guarda il riflesso sulla rete."
+            "Se hai tempo di spiegarglielo, Isagi, sei già in ritardo."
           ]
         ],
         "choices": [
-          "Provo a battere Rin sul tempo.",
-          "Avviso Isagi del riflesso."
+          "Sfido Rin direttamente.",
+          "Studio i suoi movimenti."
         ],
         "reply": [
-          "Rin scatta troppo presto. La sua suola stride sulla linea.",
-          "Isagi sposta il piede di mezzo passo. Ora vede anche lui tutte e tre le luci."
+          "Grise si mette sulla stessa linea di Rin. Vuole capire se riesce a sorprenderlo.",
+          "Grise resta un passo indietro e osserva lo sguardo di Rin, prima ancora che si muova."
         ],
         "background": "res://art/bg/gabbia.webp",
         "insert": "res://art/cg/sirena.webp",
         "portrait": [
           "",
-          "res://art/portraits/ego_neutral.webp",
-          "res://art/portraits/isagi_neutral.webp",
-          "res://art/portraits/rin_neutral.webp",
-          "res://art/portraits/grise_focus.webp",
-          "res://art/portraits/ego_neutral.webp",
           "",
-          "res://art/portraits/isagi_focus.webp",
-          "res://art/portraits/grise_neutral.webp"
+          "",
+          "",
+          "",
+          "",
+          ""
         ],
         "faces": [
           -1,
           8,
-          -1,
-          -1,
-          1,
-          8,
           1,
           -1,
-          0
+          -1,
+          -1,
+          -1
+        ],
+        "name": "Entrance Exam",
+        "panels": [
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2
+        ],
+        "vn": [
+          null,
+          {
+            "background": "res://art/backgrounds/ch01/gabbia.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "speaking",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.9,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.75
+              },
+              {
+                "character": "rin",
+                "pose": "cold",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.78
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.76
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch01/gabbia.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.9,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "thinking",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.75
+              },
+              {
+                "character": "rin",
+                "pose": "cold",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.78
+              },
+              {
+                "character": "grise",
+                "pose": "speaking",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.76
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch01/gabbia.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.9,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "speaking",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.75
+              },
+              {
+                "character": "rin",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.78
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.76
+              }
+            ]
+          },
+          null,
+          {
+            "background": "res://art/backgrounds/ch01/gabbia.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.9,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "thinking",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.75
+              },
+              {
+                "character": "rin",
+                "pose": "focused",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.78
+              },
+              {
+                "character": "grise",
+                "pose": "focused",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.76
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch01/gabbia.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.9,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "surprised",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.75
+              },
+              {
+                "character": "rin",
+                "pose": "speaking",
+                "x": 0.81,
+                "active": true,
+                "scale": 0.78
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.76
+              }
+            ]
+          }
+        ],
+        "choice_panel": 2,
+        "reply_panels": [
+          2,
+          2
         ]
       },
       {
@@ -1228,55 +1405,35 @@
         "lines": [
           [
             "FUORI CAMPO",
-            "Durante la prova a vuoto salta la corrente. Si riaccendono soltanto i numeri sulle porte."
-          ],
-          [
-            "ISAGI",
-            "Mi si è aperta la scarpa."
+            "Dopo la prova a vuoto, Grise riprende fiato. Rin è immobile."
           ],
           [
             "GRISE",
-            "Fammi vedere. Hai il laccio tagliato a metà."
+            "Sei sempre così simpatico?"
           ],
           [
             "RIN",
-            "Nel mio armadietto c’è del nastro. Se me lo finite vi faccio correre scalzi."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Rin lancia il nastro senza nemmeno voltarsi. Sul bordo ha segnato tre distanze."
-          ],
-          [
-            "ISAGI",
-            "Sono i tempi di apertura delle corsie?"
-          ],
-          [
-            "RIN",
-            "I passi che ti servono per attraversarle. Tu ne fai uno di troppo."
+            "Solo quando qualcuno mi fa perdere tempo."
           ],
           [
             "GRISE",
-            "Vediamo quanti ne faccio quando parte la sirena."
+            "Vedremo quando avrò il pallone."
+          ],
+          [
+            "RIN",
+            "È proprio questo il tuo problema. Continui a pensare a cosa farai quando avrai la palla. Io ho già deciso come togliertela."
           ],
           [
             "FUORI CAMPO",
-            "Stacco un pezzo di nastro e lo metto a terra, a un passo dalla scarpa."
+            "Isagi osserva Grise."
           ],
           [
-            "GRISE",
-            "Da qui alla porta. Conto ad alta voce."
-          ],
-          [
-            "FUORI CAMPO",
-            "Uno. Due. Al terzo il piede è già oltre la striscia."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "È il passo che faccio per mettermi la palla sul destro. Anche quando la palla non c’è."
+            "ISAGI",
+            "Non provare a batterlo nella cosa in cui è più forte. Costringilo a reagire a te."
           ],
           [
             "RIN",
-            "Prima devo passare davanti a te."
+            "Ho lasciato del nastro nello spogliatoio. Se lo usi, riportalo in dormitorio."
           ]
         ],
         "choices": [
@@ -1284,45 +1441,182 @@
           "Gli prometto di restituire il nastro."
         ],
         "reply": [
-          "«Chi esce ultimo sistema la gabbia.» Rin accetta con una stretta di mano.",
-          "Rin indica il dormitorio. «Letto basso, vicino alla finestra.»"
+          "Grise: «Vediamo chi anticipa l'altro alla prossima sirena.» Rin accenna un sorriso.",
+          "Grise annuisce. Il rotolo blu lo aspetta nello spogliatoio."
         ],
         "background": "res://art/bg/spogliatoi.webp",
         "insert": "res://art/cg/nastro_blu.webp",
         "portrait": [
           "",
-          "res://art/portraits/isagi_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/rin_neutral.webp",
-          "",
-          "res://art/portraits/isagi_focus.webp",
-          "res://art/portraits/rin_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
           "",
           "",
           "",
           "",
-          "res://art/portraits/rin_neutral.webp"
+          "",
+          "",
+          ""
         ],
         "recall": [
-          "Ho preso il tempo a Rin. La prossima volta voglio costringerlo a inseguirmi.",
-          "Il riflesso sul vetro è ancora lì. Adesso lo vediamo in due."
+          "Voglio costringere Rin a inseguirmi, non il contrario.",
+          "Rin guarda il varco prima che si apra. Devo ricordarmelo."
         ],
-        "added_at": 8,
         "faces": [
           -1,
-          -1,
-          0,
+          1,
           -1,
           1,
           -1,
           -1,
-          3,
           -1,
-          0,
-          -1,
-          1,
           -1
+        ],
+        "name": "Una differenza evidente",
+        "panels": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "vn": [
+          null,
+          {
+            "background": "res://art/backgrounds/ch01/attesa.webp",
+            "actors": [
+              {
+                "character": "rin",
+                "pose": "cold",
+                "x": 0.72,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "provocative",
+                "x": 0.3,
+                "active": true,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch01/attesa.webp",
+            "actors": [
+              {
+                "character": "rin",
+                "pose": "speaking",
+                "x": 0.72,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.3,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch01/attesa.webp",
+            "actors": [
+              {
+                "character": "rin",
+                "pose": "cold",
+                "x": 0.72,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "confident",
+                "x": 0.3,
+                "active": true,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch01/attesa.webp",
+            "actors": [
+              {
+                "character": "rin",
+                "pose": "provocative",
+                "x": 0.72,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.3,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          },
+          null,
+          {
+            "background": "res://art/backgrounds/ch01/attesa.webp",
+            "actors": [
+              {
+                "character": "rin",
+                "pose": "cold",
+                "x": 0.8,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "isagi",
+                "pose": "speaking",
+                "x": 0.2,
+                "active": true,
+                "scale": 0.91
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch01/attesa.webp",
+            "actors": [
+              {
+                "character": "rin",
+                "pose": "speaking",
+                "x": 0.8,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.2,
+                "active": false,
+                "scale": 0.91
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          }
+        ],
+        "choice_panel": 2,
+        "reply_panels": [
+          2,
+          2
         ]
       },
       {
@@ -1331,35 +1625,19 @@
         "lines": [
           [
             "EGO",
-            "Prova a vuoto finita. Le corsie cambiano anche dopo il tuo tocco."
+            "Avete tre varchi da superare. Il tempo è limitato. Decidete come utilizzarlo."
           ],
           [
             "GRISE",
-            "Quindi se attraverso al centro…"
+            "Mi basta un'apertura."
           ],
           [
             "EGO",
-            "Al prossimo segnale devi spostarti."
+            "Allora dimostramelo."
           ],
           [
-            "ISAGI",
-            "Se resta libera la corsia dove sono?"
-          ],
-          [
-            "EGO",
-            "Hai due piedi. Usali."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Sinistra, destra, centro. Posso leggere il cambio senza abbassare lo sguardo."
-          ],
-          [
-            "RIN",
-            "Nove, niente partenze false."
-          ],
-          [
-            "ISAGI",
-            "Dimmi quando parti."
+            "FUORI CAMPO",
+            "Il segnale di partenza si accende. Grise studia i tre varchi."
           ]
         ],
         "choices": [
@@ -1367,30 +1645,139 @@
           "Seguo il ritmo degli altri."
         ],
         "reply": [
-          "Un passo secco, poi l’accelerazione. Il cronometro parte ora.",
-          "Il tuo compagno batte le mani per scandire il tempo."
+          "Grise si prepara a scattare al primo varco libero.",
+          "Grise osserva Isagi e Rin. Questa volta cercherà di anticipare il ritmo."
         ],
         "background": "res://art/bg/gabbia.webp",
         "insert": "res://art/cg/primo_varco.webp",
         "portrait": [
-          "res://art/portraits/ego_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/ego_neutral.webp",
-          "res://art/portraits/isagi_focus.webp",
-          "res://art/portraits/ego_neutral.webp",
           "",
-          "res://art/portraits/rin_neutral.webp",
-          "res://art/portraits/isagi_neutral.webp"
+          "",
+          "",
+          ""
         ],
         "faces": [
           8,
-          0,
-          8,
-          -1,
-          8,
           1,
-          -1,
+          8,
           -1
+        ],
+        "name": "La prima selezione",
+        "panels": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "vn": [
+          {
+            "background": "res://art/backgrounds/ch01/gabbia.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "commanding",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.9,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.75
+              },
+              {
+                "character": "rin",
+                "pose": "focused",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.78
+              },
+              {
+                "character": "grise",
+                "pose": "focused",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.76
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch01/gabbia.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.9,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.75
+              },
+              {
+                "character": "rin",
+                "pose": "cold",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.78
+              },
+              {
+                "character": "grise",
+                "pose": "determined",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.76
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch01/gabbia.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "provocative",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.9,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "focused",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.75
+              },
+              {
+                "character": "rin",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.78
+              },
+              {
+                "character": "grise",
+                "pose": "determined",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.76
+              }
+            ]
+          },
+          null
+        ],
+        "choice_panel": 1,
+        "reply_panels": [
+          1,
+          1
         ]
       }
     ],
@@ -1402,9 +1789,171 @@
       "Sul comodino trovi un messaggio di Rin. «Il nove sa mantenere la parola.»"
     ],
     "post": [
-      "Isagi  /  Ho sentito la tua suola dopo la sirena. Per un attimo ho creduto di averti perso.",
-      "Rin  /  Ti concedono il recupero. Io al prossimo giro parto prima."
-    ]
+      "Rin  /  Almeno non sei completamente inutile.",
+      "Isagi  /  Hai aspettato di vedere lo spazio libero. Quando l'hai visto, era già troppo tardi."
+    ],
+    "post_vn": {
+      "win": [
+        {
+          "speaker": "RIN",
+          "text": "Almeno non sei completamente inutile.",
+          "background": "res://art/backgrounds/ch01/attesa.webp",
+          "actors": [
+            {
+              "character": "rin",
+              "pose": "speaking",
+              "x": 0.8,
+              "active": true,
+              "scale": 0.94
+            },
+            {
+              "character": "isagi",
+              "pose": "neutral",
+              "x": 0.2,
+              "active": false,
+              "scale": 0.91
+            },
+            {
+              "character": "grise",
+              "pose": "smile",
+              "x": 0.5,
+              "active": false,
+              "scale": 0.98
+            }
+          ]
+        },
+        {
+          "speaker": "GRISE",
+          "text": "È un complimento?",
+          "background": "res://art/backgrounds/ch01/attesa.webp",
+          "actors": [
+            {
+              "character": "rin",
+              "pose": "cold",
+              "x": 0.8,
+              "active": false,
+              "scale": 0.94
+            },
+            {
+              "character": "isagi",
+              "pose": "smile",
+              "x": 0.2,
+              "active": false,
+              "scale": 0.91
+            },
+            {
+              "character": "grise",
+              "pose": "provocative",
+              "x": 0.5,
+              "active": true,
+              "scale": 0.98
+            }
+          ]
+        },
+        {
+          "speaker": "RIN",
+          "text": "No.",
+          "background": "res://art/backgrounds/ch01/attesa.webp",
+          "actors": [
+            {
+              "character": "rin",
+              "pose": "cold",
+              "x": 0.8,
+              "active": true,
+              "scale": 0.94
+            },
+            {
+              "character": "isagi",
+              "pose": "neutral",
+              "x": 0.2,
+              "active": false,
+              "scale": 0.91
+            },
+            {
+              "character": "grise",
+              "pose": "smile",
+              "x": 0.5,
+              "active": false,
+              "scale": 0.98
+            }
+          ]
+        }
+      ],
+      "loss": [
+        {
+          "speaker": "ISAGI",
+          "text": "Hai aspettato di vedere lo spazio libero. Quando l'hai visto, era già troppo tardi.",
+          "background": "res://art/backgrounds/ch01/gabbia.webp",
+          "actors": [
+            {
+              "character": "ego",
+              "pose": "neutral",
+              "x": 0.5,
+              "active": false,
+              "scale": 0.9,
+              "monitor": true
+            },
+            {
+              "character": "isagi",
+              "pose": "speaking",
+              "x": 0.19,
+              "active": true,
+              "scale": 0.75
+            },
+            {
+              "character": "rin",
+              "pose": "cold",
+              "x": 0.81,
+              "active": false,
+              "scale": 0.78
+            },
+            {
+              "character": "grise",
+              "pose": "thinking",
+              "x": 0.5,
+              "active": false,
+              "scale": 0.76
+            }
+          ]
+        },
+        {
+          "speaker": "EGO",
+          "text": "Riprova. Ma questa volta cambia qualcosa.",
+          "background": "res://art/backgrounds/ch01/gabbia.webp",
+          "actors": [
+            {
+              "character": "ego",
+              "pose": "commanding",
+              "x": 0.5,
+              "active": true,
+              "scale": 0.9,
+              "monitor": true
+            },
+            {
+              "character": "isagi",
+              "pose": "neutral",
+              "x": 0.19,
+              "active": false,
+              "scale": 0.75
+            },
+            {
+              "character": "rin",
+              "pose": "focused",
+              "x": 0.81,
+              "active": false,
+              "scale": 0.78
+            },
+            {
+              "character": "grise",
+              "pose": "determined",
+              "x": 0.5,
+              "active": false,
+              "scale": 0.76
+            }
+          ]
+        }
+      ]
+    }
   },
   {
     "title": "Il terzo uomo",

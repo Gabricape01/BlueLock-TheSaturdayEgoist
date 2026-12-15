@@ -156,6 +156,7 @@ func write_slot(slot:="auto"):
 	if save_error: return
 	state.script_revision=74
 	state.chapter0_revision=1
+	state.chapter1_revision=1
 	f.store_string(JSON.stringify(state))
 	f.flush()
 	save_error=f.get_error()!=OK
@@ -184,6 +185,9 @@ func read_slot(slot:String)->Dictionary:
 	# confirmed replies retain the selected choice and already granted stats.
 	if data.ch==0 and data.get("chapter0_revision",0)<1:
 		data.line=current.lines.size() if data.stage=="reply" else 0
+	elif data.ch==1 and data.get("chapter1_revision",0)<1:
+		# Retain confirmed choices, progression and results; restart only a rewritten scene.
+		data.line=0 if data.stage=="talk" else current.lines.size()
 	elif data.get("script_revision",0)<74 and current.has("added_at") and data.line>=current.added_at:
 		data.line+=4
 	if data.line>current.lines.size(): return {}
@@ -423,6 +427,9 @@ func show_vignette(texture:Texture2D):
 	overlay.add_child(close)
 
 # The prologue uses individual cinematic panels, indexed by narrative beat.
+func hybrid_panel_paths()->Array:
+	return Art.CH00_PANELS if state.ch==0 else Art.CH01_PANELS
+
 func chapter0_panel(c:Dictionary,deciding:bool,answer:bool)->int:
 	if answer: return int(c.reply_panels[state.pick])
 	if deciding: return int(c.choice_panel)
@@ -436,7 +443,7 @@ func chapter0_vn(c:Dictionary,deciding:bool,answer:bool):
 
 func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 	var index:=chapter0_panel(c,deciding,answer)
-	var primary:Texture2D=load(Art.CH00_PANELS[index-1])
+	var primary:Texture2D=load(hybrid_panel_paths()[index-1])
 	var beat_data=chapter0_vn(c,deciding,answer)
 	var spoken:bool=beat_data!=null
 	var area:=Rect2(36,94,1208,612)
@@ -478,7 +485,7 @@ func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 		line_label.add_theme_font_size_override("font_size",caption_font)
 	line_label.size=Vector2(1148,68)
 	if answer and not archive and c.has("recall"):
-		var choice:int=state.flags.get("decision_0_0",-1)
+		var choice:int=state.flags.get("decision_%d_0"%state.ch,-1)
 		if choice in [0,1]:
 			txt("GRISE  /  "+c.recall[choice],66,645,710,48,17,PALE).name="Recall"
 	else:
@@ -494,12 +501,12 @@ func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 func dialogue():
 	var c:=current_scene()
 	var heading:String="%02d    /    %s     •     SCENA %d/3"%[state.ch,chapter().place,state.part+1]
-	if state.ch==0 and c.has("name"): heading="00   /   "+c.name.to_upper()+"    •    SCENA %d/3"%(state.part+1)
+	if state.ch<=1 and c.has("name"): heading="%02d   /   %s    •    SCENA %d/3"%[state.ch,c.name.to_upper(),state.part+1]
 	screen("talk",heading)
 	var deciding:bool=state.line==c.lines.size() and state.stage=="talk"
 	var answer:bool=state.stage=="reply"
 	var speaker:String=c.lines[state.line][0] if not deciding and not answer else ""
-	if state.ch==0 and c.has("panels"):
+	if state.ch<=1 and c.has("panels"):
 		chapter0_dialogue(c,deciding,answer)
 		return
 	var photo:Texture2D=Art.place(c.bg)
@@ -1070,7 +1077,38 @@ func finish(ok:bool,detail:String):
 	state.stage="result"
 	route()
 
+# Result dialogue branches are selected by the real exam outcome.
+# Advancing a spoken beat never grants XP or changes the campaign save.
+func chapter1_result(step:int=0):
+	var beats:Array=chapter().post_vn.win if state.won else chapter().post_vn.loss
+	step=clampi(step,0,beats.size()-1)
+	var entry:Dictionary=beats[step]
+	screen("result",chapter().title)
+	var background:Texture2D=load(entry.background)
+	Sprites.compose(layer,background,Rect2(36,94,1208,612),entry.actors)
+	box(48,108,1184,82,Color(0.025,0.055,0.10,0.86))
+	txt("PROVA SUPERATA" if state.won else "PROVA PERSA",66,111,1135,34,25,CYAN)
+	txt(state.result,66,148,1135,35,20,Color.WHITE)
+	var caption:=box(48,533,1184,163,Color(0.025,0.055,0.10,0.86))
+	caption.name="DialogueOverlay"
+	box(48,533,1184,2,CYAN)
+	box(65,506,325,39,Color("143f74"))
+	box(65,506,5,39,CYAN)
+	Art.headline(txt(entry.speaker,82,506,300,39,22,Color.WHITE))
+	line_label=txt(entry.text,66,553,1148,68,25,Color("f1f5fb"))
+	line_label.vertical_alignment=VERTICAL_ALIGNMENT_TOP
+	var reward:int=50 if state.won else 15
+	txt("ESITO %d / %d   •   +%d XP"%[step+1,beats.size(),reward],66,650,360,34,16,PALE)
+	btn("Riprova",450,641,155,begin)
+	if step<beats.size()-1:
+		btn("Avanti   →",1083,641,149,chapter1_result.bind(step+1),true)
+	else:
+		btn("Conferma   /   +%d XP"%reward,885,641,347,advance,true)
+
 func result_screen():
+	if state.ch==1 and chapter().has("post_vn"):
+		chapter1_result()
+		return
 	screen("result",chapter().title)
 	var draw:bool=state.result.begins_with("PAREGGIO")
 	spread(2 if state.won else (1 if draw else 3))
