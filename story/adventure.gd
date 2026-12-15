@@ -918,9 +918,111 @@ func begin():
 	route()
 
 func play_task():
-	if state.ch in [1,3,4] and not state.flags.has("trial"+str(state.ch)):
+	if state.ch==5 and state.match.is_empty() and state.tries==0 and not state.flags.get("u20_intro_seen",false):
+		u20_shot(0)
+	elif state.ch in [1,3,4] and not state.flags.has("trial"+str(state.ch)):
 		trial({1:"Gabbia",3:"Dribbling",4:"Smarcamento"}[state.ch],false)
 	else: launch(false)
+
+# Chapter 05 entrance: a skippable, save-safe real-time manga sequence.
+# Reuses the existing sprite library and location atlas until bespoke art arrives.
+# Each shot is owned by its screen; leaving the screen cancels its tween.
+func u20_actors()->Array:
+	var roster:Array=[]
+	for actor in [
+		{"character":"isagi","pose":"determined","x":0.16,"scale":0.90,"active":true},
+		{"character":"grise","pose":"determined","x":0.40,"scale":1.12,"active":true},
+		{"character":"rin","pose":"focused","x":0.66,"scale":1.02,"active":true},
+		{"character":"bachira","pose":"focused","x":0.87,"scale":0.90,"active":true}
+	]:
+		var record:Dictionary=Sprites.BOOK.data.characters[actor.character]
+		if ResourceLoader.exists(record.atlas,"Texture2D"): roster.append(actor)
+	return roster
+
+func u20_focus()->Texture2D:
+	var record:Dictionary=Sprites.BOOK.data.characters.grise
+	if ResourceLoader.exists(record.atlas,"Texture2D"):
+		var image:Texture2D=Sprites.texture("grise","focused")
+		if image!=null: return image
+	return Art.tile(Art.VOICES,1)
+
+func u20_shot(index:int):
+	if state.ch!=5 or state.stage!="play": return
+	if index>=5:
+		u20_skip()
+		return
+	screen("u20_intro","CAPITOLO 05")
+	var shot_layer:Control=layer
+	var lengths:Array[float]=[3.0,2.4,3.8,2.8,3.2]
+	var duration:float=lengths[index]
+	var location:String="tunnel" if index<2 else "stadio"
+	var picture:Texture2D=Art.place(location)
+	var actors:Array=u20_actors() if index in [0,2] else []
+	box(0,0,1280,720,Color("02050b"))
+	var stage:Control=Sprites.compose(layer,picture,Rect2(0,60,1280,600),actors)
+	var back:Control=stage.get_node("StageBackground")
+	back.pivot_offset=Vector2(640,300)
+	back.scale=Vector2(1.13,1.13)
+	back.modulate=Color(0.58,0.70,0.91,1.0) if index<2 else Color.WHITE
+	var motion:=shot_layer.create_tween().set_parallel(true)
+	motion.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	motion.tween_property(back,"scale",Vector2(1.27,1.27) if index in [0,2] else Vector2(1.20,1.20),duration)
+	motion.tween_property(back,"position",Vector2(-24,12) if index<2 else Vector2(24,-12),duration)
+	for actor in actors:
+		var sprite:Control=stage.get_node_or_null("Sprite_"+str(actor.character))
+		if sprite==null: continue
+		sprite.pivot_offset=Vector2(sprite.size.x*0.5,sprite.size.y)
+		motion.tween_property(sprite,"scale",Vector2(1.12,1.12),duration)
+		var drift:float=(float(actor.x)-0.5)*92.0
+		motion.tween_property(sprite,"position",sprite.position+Vector2(drift,-8),duration)
+	if index in [1,4]:
+		var closeup:=Art.art(stage,u20_focus(),210,-120,860,810)
+		closeup.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		closeup.pivot_offset=Vector2(430,405)
+		motion.tween_property(closeup,"scale",Vector2(1.15,1.15),duration)
+		motion.tween_property(closeup,"position",closeup.position+Vector2(-22,18),duration)
+	# Composited lighting over the animated scene, not a blocking image slideshow.
+	var wash:=box(0,60,1280,600,Color(0.08,0.28,0.62,0.20))
+	if index==2: wash.color=Color(0.82,0.94,1.0,0.78)
+	motion.tween_property(wash,"color:a",0.0,duration*0.65)
+	box(0,0,1280,60,Color("02050b"))
+	box(0,660,1280,60,Color("02050b"))
+	box(36,80,5,29,CYAN)
+	txt("U-20    /    BLUE LOCK",52,73,650,40,18,CYAN)
+	if index==3:
+		box(280,235,720,210,Color(0.02,0.05,0.11,0.90))
+		box(280,235,720,3,CYAN)
+		var matchup:=Art.headline(txt("BLUE LOCK   VS   U-20",302,260,676,82,41))
+		matchup.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		var caption:=txt("SFIDA INTERNAZIONALE",302,346,676,60,23,PALE)
+		caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	elif index==4:
+		box(0,425,1280,235,Color(0.01,0.025,0.06,0.81))
+		txt("CAPITOLO 05",72,455,1100,45,22,CYAN)
+		Art.headline(txt("DAVANTI AL MONDO",68,498,1140,92,66))
+		txt("GRISE   /   09",74,594,1110,39,23,PALE)
+	# A dark fade at each cut. No flashes, and no new audio bypassing preferences.
+	var fade_rect:=box(0,60,1280,600,Color(0.0,0.0,0.0,0.85))
+	var fade:=shot_layer.create_tween()
+	fade.tween_property(fade_rect,"color:a",0.0,0.28)
+	fade.tween_interval(duration-0.58)
+	fade.tween_property(fade_rect,"color:a",1.0,0.30)
+	fade.tween_callback(u20_next.bind(shot_layer,index+1))
+	for n in 5:
+		box(46+n*54,685,44,4,CYAN if n<=index else Color("344153"))
+	txt("INGRESSO IN CAMPO   /   %02d   DI   05"%(index+1),330,666,500,44,16,PALE)
+	btn("Salta   →",1022,664,214,u20_skip,true).name="SkipU20"
+	btn("Menu",1106,4,130,home)
+
+func u20_next(shot_layer:Control,index:int):
+	if is_instance_valid(shot_layer) and layer==shot_layer and page=="u20_intro":
+		u20_shot(index)
+
+func u20_skip():
+	if page!="u20_intro" or state.ch!=5 or state.stage!="play": return
+	state.flags["u20_intro_seen"]=true
+	write_slot()
+	launch(false)
 
 func lane_x(i:int)->int: return 326+314*i
 func blocked()->int: return (int(clock*1.25)+state.intro+hits)%3
