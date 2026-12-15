@@ -1956,7 +1956,7 @@
     }
   },
   {
-    "title": "Il terzo uomo",
+    "title": "Divorare lo spazio",
     "place": "PRIMA SELEZIONE",
     "task": "Gioca il 3 contro 3",
     "type": "three",
@@ -1967,73 +1967,276 @@
         "art": "fermo_immagine",
         "lines": [
           [
-            "ANRI",
-            "Tre maglie chiare contro tre scure. Fermiamo il video qui."
+            "FUORI CAMPO",
+            "Sala video. Sul monitor scorrono le azioni di Grise e le traiettorie dei difensori."
+          ],
+          [
+            "EGO",
+            "Tutti possiedono qualcosa che li distingue dagli altri. Isagi legge il campo. Rin controlla la partita."
+          ],
+          [
+            "EGO",
+            "Tu, Grise, possiedi una buona capacità di finalizzazione."
           ],
           [
             "GRISE",
-            "Bastava giocarla sul mio destro."
+            "Buona?"
           ],
           [
-            "ANRI",
-            "Sul tuo destro c’erano già due difensori."
-          ],
-          [
-            "ISAGI",
-            "E io ero solo sul lato opposto. Guarda il braccio che spunta dalla fascia."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Sembra così semplice visto dall’alto. Dal campo vedevo solo una schiena."
-          ],
-          [
-            "RIN",
-            "Marco guarda sempre la porta prima di ricevere."
+            "EGO",
+            "Ti aspettavi che dicessi straordinaria?"
           ],
           [
             "GRISE",
-            "Da quando prendi appunti su di me?"
+            "Almeno eccellente."
           ],
           [
-            "RIN",
-            "Da quando mi hai fatto perdere dieci minuti a rimettere a posto una rete."
+            "EGO",
+            "Un'arma ha valore soltanto se puoi utilizzarla contro chi conosce la sua esistenza."
           ],
           [
-            "ANRI",
-            "Dove vuoi costringere il centrale a guardare?"
+            "FUORI CAMPO",
+            "Grise rivede il movimento del difensore: gli chiude il lato destro prima ancora che riceva."
+          ],
+          [
+            "EGO",
+            "Finché possono prevederti, possono controllarti."
           ]
         ],
         "choices": [
-          "Lo porto verso il primo palo.",
-          "Gli faccio seguire Isagi."
+          "Punto sulla potenza.",
+          "Miglioro lo smarcamento."
         ],
         "reply": [
-          "Rin traccia una croce vicino al palo. «So dove aspettarti.»",
-          "Anri cancella il centrale dalla lavagna. Si apre un corridoio."
+          "Grise vuole trovare lo spazio per sfruttare il suo tiro più potente.",
+          "Grise decide di muoversi prima della ricezione, per diventare meno prevedibile."
         ],
         "background": "res://art/bg/sala_video.webp",
         "insert": "res://art/cg/fermo_immagine.webp",
         "portrait": [
-          "res://art/portraits/anri_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/anri_neutral.webp",
-          "res://art/portraits/isagi_neutral.webp",
           "",
-          "res://art/portraits/rin_neutral.webp",
-          "res://art/portraits/grise_focus.webp",
-          "res://art/portraits/rin_neutral.webp",
-          "res://art/portraits/anri_focus.webp"
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
         ],
         "faces": [
           -1,
-          0,
-          -1,
-          -1,
+          8,
+          8,
           1,
-          -1,
+          8,
           1,
+          8,
           -1,
-          -1
+          8
+        ],
+        "name": "L'analisi di Ego",
+        "panels": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "vn": [
+          null,
+          {
+            "background": "res://art/backgrounds/ch02/sala_video.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "analytical",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.98
+              },
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/sala_video.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "speaking",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.98
+              },
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/sala_video.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.98
+              },
+              {
+                "character": "isagi",
+                "pose": "thinking",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "surprised",
+                "x": 0.5,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/sala_video.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "smug",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.98
+              },
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/sala_video.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.98
+              },
+              {
+                "character": "isagi",
+                "pose": "smile",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "confident",
+                "x": 0.5,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/sala_video.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "analytical",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.98
+              },
+              {
+                "character": "isagi",
+                "pose": "focused",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          null,
+          {
+            "background": "res://art/backgrounds/ch02/sala_video.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "commanding",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.98
+              },
+              {
+                "character": "isagi",
+                "pose": "thinking",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "focused",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          }
+        ],
+        "choice_panel": 1,
+        "reply_panels": [
+          1,
+          1
         ]
       },
       {
@@ -2042,101 +2245,345 @@
         "lines": [
           [
             "ISAGI",
-            "Ti chiedo una cosa. Quando la passo, continua a correre."
+            "Prova a immaginare questa situazione. Io ho il pallone, tu sei marcato. Cosa fai?"
           ],
           [
             "GRISE",
-            "Anche se ti chiudono?"
+            "Vengo incontro."
           ],
           [
             "ISAGI",
-            "Soprattutto allora. Se ti fermi devo girarmi e ricominciare."
+            "E il difensore viene con te. Hai ricevuto il pallone, ma sei ancora marcato."
           ],
           [
-            "FUORI CAMPO",
-            "Isagi posa tre borracce sul campo. Due vicine, una a cinque metri."
+            "GRISE",
+            "Quindi?"
           ],
           [
             "ISAGI",
-            "Queste due sono i difensori. La terza sei tu."
+            "Non devi necessariamente liberarti per ricevere il primo passaggio. Devi liberarti per ricevere quello successivo."
           ],
           [
-            "GRISE",
-            "Complimenti per la somiglianza."
+            "FUORI CAMPO",
+            "Isagi dispone tre borracce come riferimenti sul campo, poi sposta il pallone verso Bachira. Si apre un triangolo."
+          ],
+          [
+            "BACHIRA",
+            "Ah, interessante! Quindi dobbiamo far ballare quei due?"
           ],
           [
             "ISAGI",
-            "Hai la stessa mobilità quando aspetti la palla."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Gli restituirei la battuta. Poi mi ricordo quante volte sabato ho aspettato da fermo."
-          ],
-          [
-            "FUORI CAMPO",
-            "Prendo il mio posto. Stavolta appoggio il peso sulle punte."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Al campetto alzavo la mano. Qui ho già perso un metro se devo chiedergliela."
+            "Esatto. Grise, quando Bachira riceve, tu devi essere già in movimento."
           ],
           [
             "GRISE",
-            "Aspetta. Fammi partire prima."
+            "E se invece Bachira tira?"
+          ],
+          [
+            "BACHIRA",
+            "Allora ti toccherà ammirare il mio gol!"
           ],
           [
             "FUORI CAMPO",
-            "Abbasso la mano. La palla parte lo stesso."
-          ],
-          [
-            "GRISE",
-            "Rifacciamolo."
+            "Grise si smarca senza aspettare la palla. La triangolazione apre una nuova corsia."
           ]
         ],
         "choices": [
-          "Chiedo una palla forte.",
-          "Provo la sponda corta."
+          "Chiedo il passaggio diretto.",
+          "Costruisco una triangolazione."
         ],
         "reply": [
-          "La palla mi scappa di mezzo metro. Al secondo tentativo la tengo sotto la suola.",
-          "Un tocco a testa. La terza borraccia cade senza che nessuno dei due la sfiori."
+          "Grise si prepara a ricevere e concludere prima che il difensore recuperi.",
+          "Isagi indica la seconda linea di passaggio. Bachira è già pronto a servire Grise."
         ],
         "background": "res://art/bg/campo.webp",
         "insert": "res://art/cg/triangolo.webp",
         "portrait": [
-          "res://art/portraits/isagi_neutral.webp",
-          "res://art/portraits/grise_focus.webp",
-          "res://art/portraits/isagi_neutral.webp",
-          "",
-          "res://art/portraits/isagi_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/isagi_neutral.webp",
           "",
           "",
           "",
           "",
           "",
-          "res://art/portraits/grise_neutral.webp"
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
         ],
         "recall": [
-          "Sul primo palo mi basterà mezzo passo di vantaggio.",
-          "Se segue il mio compagno, mi resta libera la corsia centrale."
+          "Se riesco a trovare mezzo metro, potrò usare tutta la mia potenza.",
+          "Il movimento prima del passaggio è la mia occasione."
         ],
-        "added_at": 8,
         "faces": [
           -1,
           1,
           -1,
+          1,
           -1,
           -1,
-          2,
+          -1,
           -1,
           1,
           -1,
+          -1
+        ],
+        "name": "Isagi e il terzo uomo",
+        "panels": [
           1,
-          0,
-          -1,
-          3
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "vn": [
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "speaking",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "bachira",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "bachira",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "speaking",
+                "x": 0.5,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "thinking",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "bachira",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "bachira",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "surprised",
+                "x": 0.5,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "speaking",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "bachira",
+                "pose": "thinking",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "focused",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          null,
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "bachira",
+                "pose": "playful",
+                "x": 0.81,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "smile",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "determined",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "bachira",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "focused",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "bachira",
+                "pose": "thinking",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "provocative",
+                "x": 0.5,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "smile",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "bachira",
+                "pose": "happy",
+                "x": 0.81,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "smile",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          null
+        ],
+        "choice_panel": 1,
+        "reply_panels": [
+          1,
+          1
         ]
       },
       {
@@ -2144,67 +2591,218 @@
         "art": "tre_contro_tre",
         "lines": [
           [
-            "EGO",
-            "Sei azioni, attacco e difesa. Dopo ogni turno puoi confermare il risultato."
+            "FUORI CAMPO",
+            "TEAM GRISE: Grise, Isagi, Bachira. TEAM RIN: Rin, Barou, Nagi. Le squadre entrano in campo."
           ],
           [
-            "EGO",
-            "Se perdi palla, resta in partita. Possono ripartire subito."
+            "BAROU",
+            "Non aspettatevi che vi passi la palla."
+          ],
+          [
+            "FUORI CAMPO",
+            "Nagi sbadiglia e lancia uno sguardo al campo. Sembra voler finire in fretta."
           ],
           [
             "RIN",
-            "Il centrale sono io. Vediamo se funzionano le borracce."
+            "Fate quello che volete. Basta che non mi intralciate."
+          ],
+          [
+            "BACHIRA",
+            "Bella squadra. Sembra che si odino tutti."
+          ],
+          [
+            "ISAGI",
+            "Non sottovalutarli. Ognuno di loro può segnare da solo."
           ],
           [
             "GRISE",
-            "Hai ascoltato tutto?"
+            "Allora facciamo in modo che debbano preoccuparsi anche di noi."
           ],
           [
-            "RIN",
-            "Dal primo «continua a correre»."
-          ],
-          [
-            "ISAGI",
-            "Bene. Così sa anche cosa deve inseguire."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Rin è mezzo passo più vicino a me che a Isagi. Posso scegliere chi liberare."
-          ],
-          [
-            "ISAGI",
-            "Chi si prende il primo palo?"
+            "FUORI CAMPO",
+            "Sei azioni decisive, tra attacco e difesa. Grise osserva gli spazi e si prepara al primo turno."
           ]
         ],
         "choices": [
-          "Ci vado io.",
+          "Attacco io il primo palo.",
           "Attaccalo tu. Io arrivo dietro."
         ],
         "reply": [
-          "Isagi si allarga per trascinare il marcatore.",
-          "Isagi indica il punto dove vuole il passaggio."
+          "Isagi si allarga per trascinare il marcatore e liberare Grise.",
+          "Grise lascia il primo palo a Isagi e cerca la seconda linea."
         ],
         "background": "res://art/bg/arena.webp",
         "insert": "res://art/cg/tre_contro_tre.webp",
         "portrait": [
-          "res://art/portraits/ego_neutral.webp",
-          "res://art/portraits/ego_neutral.webp",
-          "res://art/portraits/rin_neutral.webp",
-          "res://art/portraits/grise_focus.webp",
-          "res://art/portraits/rin_neutral.webp",
-          "res://art/portraits/isagi_neutral.webp",
           "",
-          "res://art/portraits/isagi_focus.webp"
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
         ],
         "faces": [
-          8,
-          8,
           -1,
-          1,
+          -1,
+          -1,
+          -1,
           -1,
           -1,
           1,
           -1
+        ],
+        "name": "Il 3 contro 3",
+        "panels": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "vn": [
+          null,
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "rin",
+                "pose": "cold",
+                "x": 0.23,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "barou",
+                "pose": "commanding",
+                "x": 0.77,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          null,
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "rin",
+                "pose": "speaking",
+                "x": 0.23,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "barou",
+                "pose": "arrogant",
+                "x": 0.77,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "focused",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "bachira",
+                "pose": "happy",
+                "x": 0.81,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "smile",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "focused",
+                "x": 0.19,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "bachira",
+                "pose": "neutral",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "confident",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "bachira",
+                "pose": "mischievous",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "determined",
+                "x": 0.5,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          null
+        ],
+        "choice_panel": 2,
+        "reply_panels": [
+          2,
+          2
         ]
       }
     ],
@@ -2216,9 +2814,185 @@
       "Isagi aggiunge una freccia verso il secondo palo. Avete una variante."
     ],
     "post": [
-      "Isagi  /  Stavolta hai continuato la corsa. Ho visto il difensore voltarsi due volte.",
-      "Rin  /  Ho contato i tuoi passi. Al terzo rallenti sempre."
-    ]
+      "Isagi  /  Il movimento senza palla ha fatto la differenza.",
+      "Rin  /  Hai un buon tiro. Peccato che non sia riuscito a utilizzarlo quando contava."
+    ],
+    "post_vn": {
+      "win": [
+        {
+          "speaker": "ISAGI",
+          "text": "Il momento decisivo è stato quando hai continuato a correre senza pallone. Rin aveva già perso la tua posizione.",
+          "background": "res://art/backgrounds/ch02/campo.webp",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "speaking",
+              "x": 0.19,
+              "active": true,
+              "scale": 0.94
+            },
+            {
+              "character": "bachira",
+              "pose": "neutral",
+              "x": 0.81,
+              "active": false,
+              "scale": 0.94
+            },
+            {
+              "character": "grise",
+              "pose": "focused",
+              "x": 0.5,
+              "active": false,
+              "scale": 1
+            }
+          ]
+        },
+        {
+          "speaker": "GRISE",
+          "text": "E quando se n'è accorto, era troppo tardi.",
+          "background": "res://art/backgrounds/ch02/campo.webp",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "smile",
+              "x": 0.19,
+              "active": false,
+              "scale": 0.94
+            },
+            {
+              "character": "bachira",
+              "pose": "happy",
+              "x": 0.81,
+              "active": false,
+              "scale": 0.94
+            },
+            {
+              "character": "grise",
+              "pose": "confident",
+              "x": 0.5,
+              "active": true,
+              "scale": 1
+            }
+          ]
+        }
+      ],
+      "loss": [
+        {
+          "speaker": "RIN",
+          "text": "Hai un buon tiro. Peccato che non sia riuscito a utilizzarlo quando contava.",
+          "background": "res://art/backgrounds/ch02/campo.webp",
+          "actors": [
+            {
+              "character": "rin",
+              "pose": "provocative",
+              "x": 0.23,
+              "active": true,
+              "scale": 0.94
+            },
+            {
+              "character": "barou",
+              "pose": "neutral",
+              "x": 0.77,
+              "active": false,
+              "scale": 0.94
+            },
+            {
+              "character": "grise",
+              "pose": "thinking",
+              "x": 0.5,
+              "active": false,
+              "scale": 1
+            }
+          ]
+        },
+        {
+          "speaker": "ISAGI",
+          "text": "Adesso sappiamo esattamente cosa dobbiamo migliorare.",
+          "background": "res://art/backgrounds/ch02/campo.webp",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "determined",
+              "x": 0.19,
+              "active": true,
+              "scale": 0.94
+            },
+            {
+              "character": "bachira",
+              "pose": "neutral",
+              "x": 0.81,
+              "active": false,
+              "scale": 0.94
+            },
+            {
+              "character": "grise",
+              "pose": "thinking",
+              "x": 0.5,
+              "active": false,
+              "scale": 1
+            }
+          ]
+        }
+      ],
+      "draw": [
+        {
+          "speaker": "ISAGI",
+          "text": "Non siamo riusciti a creare il vantaggio decisivo. Dobbiamo leggere meglio il prossimo spazio.",
+          "background": "res://art/backgrounds/ch02/campo.webp",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "thinking",
+              "x": 0.19,
+              "active": true,
+              "scale": 0.94
+            },
+            {
+              "character": "bachira",
+              "pose": "neutral",
+              "x": 0.81,
+              "active": false,
+              "scale": 0.94
+            },
+            {
+              "character": "grise",
+              "pose": "thinking",
+              "x": 0.5,
+              "active": false,
+              "scale": 1
+            }
+          ]
+        },
+        {
+          "speaker": "GRISE",
+          "text": "La prossima occasione la voglio trovare prima che arrivi il pallone.",
+          "background": "res://art/backgrounds/ch02/campo.webp",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "focused",
+              "x": 0.19,
+              "active": false,
+              "scale": 0.94
+            },
+            {
+              "character": "bachira",
+              "pose": "neutral",
+              "x": 0.81,
+              "active": false,
+              "scale": 0.94
+            },
+            {
+              "character": "grise",
+              "pose": "determined",
+              "x": 0.5,
+              "active": true,
+              "scale": 1
+            }
+          ]
+        }
+      ]
+    }
   },
   {
     "title": "Sette centimetri",

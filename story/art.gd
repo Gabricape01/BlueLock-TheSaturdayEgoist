@@ -22,6 +22,7 @@ const CH00_PANELS=[
 	"res://art/ch00/15_gabbia.webp"
 ]
 const CH01_PANELS=["res://art/ch01/01_sirena.webp","res://art/ch01/02_rivalita.webp"]
+const CH02_PANELS=["res://art/ch02/01_triangolazione.webp","res://art/ch02/02_squadre.webp"]
 const PLACES=["campetto","cancello_campetto","ascensore","gabbia","spogliatoi","sala_video","campo","arena","dormitorio","palestra","tunnel","stadio","ufficio","mensa","corridoio","ingresso"]
 const ROOMS=[8,9,13,4,5,6,10,7]
 const PANELS=[[1,6,5],[5,7,4],[4,7,0],[7,4,1],[5,7,4],[1,5,0],[4,7,0],[6,1,6]]
