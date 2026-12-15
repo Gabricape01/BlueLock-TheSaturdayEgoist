@@ -132,7 +132,7 @@ func screen(id:String,heading:String):
 	box(44,34,6,32,CYAN)
 	txt("SATURDAY   /   09      +      "+heading,68,24,950,52,18,CYAN)
 	box(44,86,1192,1,Color("304961"))
-	if id!="home": btn("Menu",1106,17,130,home)
+	if id not in ["home","u20_intro"]: btn("Menu",1106,17,130,home)
 	if id!="pitch" and not slow and not turn_page:
 		layer.modulate.a=0.25
 		layer.create_tween().tween_property(layer,"modulate:a",1.0,0.16)
@@ -974,6 +974,8 @@ func u20_shot(index:int):
 	var duration:float=lengths[index]
 	var location:String="tunnel" if index<2 else "stadio"
 	var picture:Texture2D=chapter5_texture("res://art/backgrounds/ch05/"+location+".webp",location)
+	if index==3 and ResourceLoader.exists("res://art/ch05/04_partita.webp","Texture2D"):
+		picture=load("res://art/ch05/04_partita.webp")
 	var actors:Array=u20_actors() if index in [0,2] else []
 	box(0,0,1280,720,Color("02050b"))
 	var stage:Control=Sprites.compose(layer,picture,Rect2(0,60,1280,600),actors)
