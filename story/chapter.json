@@ -3992,7 +3992,7 @@
     }
   },
   {
-    "title": "Il punto cieco",
+    "title": "Una reazione chimica",
     "place": "TERZA SELEZIONE",
     "task": "Smarcati, poi completa il 2 contro 2",
     "type": "pair",
@@ -4004,72 +4004,252 @@
         "lines": [
           [
             "FUORI CAMPO",
-            "Sul vetro appannato del dormitorio ci sono quattro cerchi e una freccia."
-          ],
-          [
-            "ISAGI",
-            "Il due contro due ha un problema. Appena ti muovi, hai già detto tutto a chi ti marca."
+            "Dormitorio, notte. Isagi e Grise osservano uno schema tattico disegnato su una lavagna."
           ],
           [
             "GRISE",
-            "Dipende da dove sta guardando."
+            "C'è una cosa che non capisco. Ego continua a parlare di egoismo, poi ci chiede di giocare insieme."
           ],
           [
             "ISAGI",
-            "Ieri ti ho visto indicare lo spazio con la mano sinistra."
+            "Non è una contraddizione."
           ],
           [
             "GRISE",
-            "Quella è un’abitudine del sabato. Lo faccio per farmi dare il pallone."
+            "Spiegami."
           ],
           [
             "ISAGI",
-            "E se una volta la alzassi per farmi aspettare?"
+            "Io voglio segnare. Tu vuoi segnare. Se collaborare con te aumenta le mie possibilità, lo faccio."
           ],
           [
-            "GRISE  /  PENSIERO",
-            "Provo davanti al vetro. Il riflesso parte insieme a me."
+            "ISAGI",
+            "Ma quando vedrò un'occasione migliore, non ti aspetterò."
           ],
           [
             "GRISE",
-            "Il difensore è un altro specchio. Basta fargli copiare la cosa sbagliata."
+            "Almeno sei sincero."
           ],
           [
             "ISAGI",
-            "Cosa gli mostriamo?"
+            "Mi aspetto lo stesso da te."
+          ],
+          [
+            "GRISE",
+            "Affare fatto."
+          ],
+          [
+            "FUORI CAMPO",
+            "Grise copia la freccia sulla lavagna: potrà portare lo schema al campo per provare una seconda combinazione."
           ]
         ],
         "choices": [
-          "Fingo di venire incontro.",
-          "Chiamo palla e mi fermo."
+          "Divento il finalizzatore.",
+          "Creo un'occasione per sorprendere Isagi."
         ],
         "reply": [
-          "Faccio due passi verso il centro, poi scappo sulla spalla esterna.",
-          "Il braccio resta alto. Quando lo abbasso, il passaggio è già partito."
+          "Grise si prepara a ricevere nello spazio libero e concludere.",
+          "Grise studia un movimento che costringa anche Isagi a cambiare lettura."
         ],
         "background": "res://art/bg/dormitorio.webp",
         "insert": "res://art/cg/schema_mano.webp",
         "portrait": [
           "",
-          "res://art/portraits/isagi_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/isagi_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/isagi_focus.webp",
           "",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/isagi_focus.webp"
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
         ],
         "faces": [
           -1,
-          -1,
-          0,
-          -1,
-          0,
+          1,
           -1,
           1,
-          0,
+          -1,
+          -1,
+          1,
+          -1,
+          1,
           -1
+        ],
+        "name": "Due attaccanti, un obiettivo",
+        "panels": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "vn": [
+          null,
+          {
+            "background": "res://art/backgrounds/ch04/dormitorio.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.28,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.72,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch04/dormitorio.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "confident",
+                "x": 0.28,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.72,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch04/dormitorio.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.28,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "speaking",
+                "x": 0.72,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch04/dormitorio.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "speaking",
+                "x": 0.28,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "focused",
+                "x": 0.72,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch04/dormitorio.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "determined",
+                "x": 0.28,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.72,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch04/dormitorio.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.28,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "smile",
+                "x": 0.72,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch04/dormitorio.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "speaking",
+                "x": 0.28,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "confident",
+                "x": 0.72,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch04/dormitorio.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "smile",
+                "x": 0.28,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "confident",
+                "x": 0.72,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          null
+        ],
+        "choice_panel": 1,
+        "reply_panels": [
+          1,
+          1
         ]
       },
       {
@@ -4077,102 +4257,257 @@
         "art": "cambio_passo",
         "lines": [
           [
-            "RIN",
-            "Hai provato il movimento in camera?"
-          ],
-          [
-            "GRISE",
-            "Il vetro era un avversario più silenzioso."
-          ],
-          [
-            "RIN",
-            "Ti tradisce il piede d’appoggio. Prima di partire lo giri sempre."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Provo a tenerlo dritto. Mi sbilancio e inciampo nella linea."
+            "FUORI CAMPO",
+            "Un avversario guarda il pallone mentre Grise si sposta alle sue spalle."
           ],
           [
             "ISAGI",
-            "Se guardi i piedi perdi il segnale."
+            "Guarda la sua testa. Sta seguendo me."
           ],
           [
             "GRISE",
-            "Riparti. Voglio provare a cambiare passo quando si gira."
-          ],
-          [
-            "FUORI CAMPO",
-            "Un fischio. Il centrale sposta la testa verso il pallone."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "In questo istante posso sparire dal suo campo visivo."
-          ],
-          [
-            "FUORI CAMPO",
-            "Faccio un passo. La testa del centrale torna subito dalla mia parte."
-          ],
-          [
-            "GRISE",
-            "Mi ha sentito."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Il parquet cigola se pianto il tallone. Provo a spingere solo con la punta."
-          ],
-          [
-            "FUORI CAMPO",
-            "Stavolta si gira quando gli sono già alle spalle."
+            "Quindi non mi vede."
           ],
           [
             "ISAGI",
-            "Quando vuoi il passaggio?"
+            "Per adesso. Appena mi giro verso di te, capirà dove voglio passare."
+          ],
+          [
+            "GRISE",
+            "Allora non guardarmi."
+          ],
+          [
+            "FUORI CAMPO",
+            "Isagi sorride."
+          ],
+          [
+            "ISAGI",
+            "Finalmente cominciamo a capirci."
+          ],
+          [
+            "FUORI CAMPO",
+            "Grise cambia direzione e riceve nello spazio libero."
+          ],
+          [
+            "ISAGI",
+            "(Tra sé) Se riesce a finalizzare da lì, posso utilizzare il suo movimento per distruggere la linea difensiva."
+          ],
+          [
+            "GRISE  /  PENSIERO",
+            "Se Isagi riesce a vedere quello spazio, posso arrivarci prima ancora che parta il passaggio."
           ]
         ],
         "choices": [
-          "Appena giro le spalle.",
-          "Quando ti guardo di nuovo."
+          "Taglio appena il difensore si gira.",
+          "Aspetto il segnale di Isagi."
         ],
         "reply": [
-          "Parto prima che il difensore possa spostare il peso.",
-          "Aspetto mezzo passo. La corsia centrale si svuota."
+          "Grise parte dalla spalla cieca del difensore.",
+          "Isagi indica la corsia libera e Grise anticipa il passaggio."
         ],
         "background": "res://art/bg/campo.webp",
         "insert": "res://art/cg/cambio_passo.webp",
         "portrait": [
-          "res://art/portraits/rin_focus.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/rin_neutral.webp",
-          "",
-          "res://art/portraits/isagi_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
           "",
           "",
           "",
           "",
           "",
           "",
-          "res://art/portraits/isagi_focus.webp"
+          "",
+          "",
+          "",
+          ""
         ],
         "recall": [
-          "Ho fatto un passo incontro alla palla. Lui ne ha fatti due.",
-          "Ha sentito la mia voce e ha continuato a correre da solo."
+          "Mi preparo a finalizzare prima che il marcatore mi ritrovi.",
+          "Voglio creare uno spazio che Isagi non si aspetta."
         ],
-        "added_at": 8,
         "faces": [
           -1,
-          0,
           -1,
           1,
           -1,
-          3,
-          -1,
           1,
           -1,
-          0,
-          1,
+          -1,
+          -1,
           -1,
           -1
+        ],
+        "name": "Il punto cieco",
+        "panels": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "vn": [
+          null,
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "speaking",
+                "x": 0.28,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "focused",
+                "x": 0.72,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.28,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "speaking",
+                "x": 0.72,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "thinking",
+                "x": 0.28,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.72,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "surprised",
+                "x": 0.28,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "confident",
+                "x": 0.72,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "smile",
+                "x": 0.28,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "smile",
+                "x": 0.72,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "speaking",
+                "x": 0.28,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "smile",
+                "x": 0.72,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          null,
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "thinking",
+                "x": 0.28,
+                "active": true,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.72,
+                "active": false,
+                "scale": 1
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch02/campo.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "focused",
+                "x": 0.28,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.72,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          }
+        ],
+        "choice_panel": 2,
+        "reply_panels": [
+          2,
+          2
         ]
       },
       {
@@ -4180,67 +4515,207 @@
         "art": "punto_cieco",
         "lines": [
           [
-            "EGO",
-            "Due contro due. Il portiere resta in porta. Servono due passaggi e un gol."
-          ],
-          [
-            "GRISE",
-            "Quindi niente tiro diretto dal primo possesso."
-          ],
-          [
-            "ISAGI",
-            "Esatto. Prima io e te dobbiamo uscire dalla marcatura."
+            "FUORI CAMPO",
+            "Grise e Isagi sono pronti a mettere in pratica la combinazione."
           ],
           [
             "EGO",
-            "Cerca il segnale TAGLIA e tocca la corsia indicata."
+            "Due giocatori intelligenti non producono necessariamente una buona coppia."
+          ],
+          [
+            "EGO",
+            "Voglio vedere se siete capaci di generare qualcosa che nessuno dei due riuscirebbe a creare da solo."
           ],
           [
             "ISAGI",
-            "Se perdi un segnale ripartiamo insieme."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Ho passato anni a chiedere la palla con la mano. Oggi la uso per nascondermi."
-          ],
-          [
-            "ISAGI",
-            "Chi dà il via?"
+            "Cerchiamo il momento in cui il difensore deve scegliere chi seguire."
           ],
           [
             "GRISE",
-            "Decidiamolo adesso."
+            "E chiunque scelga, ha perso."
+          ],
+          [
+            "EGO",
+            "Prima seguite il segnale TAGLIA nella prova di smarcamento. Poi due passaggi e un gol nel due contro due."
           ]
         ],
         "choices": [
-          "Cambio direzione all’ultimo.",
+          "Cambio direzione all'ultimo.",
           "Ti lascio il primo passaggio."
         ],
         "reply": [
-          "Il difensore si gira. Adesso hai spazio per tagliare.",
-          "Isagi sorride. Questa volta la responsabilità è sua."
+          "Grise prepara il taglio dalla spalla cieca.",
+          "Isagi prende l'iniziativa e Grise si prepara a scattare."
         ],
         "background": "res://art/bg/arena.webp",
         "insert": "res://art/cg/punto_cieco.webp",
         "portrait": [
-          "res://art/portraits/ego_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/isagi_neutral.webp",
-          "res://art/portraits/ego_neutral.webp",
-          "res://art/portraits/isagi_neutral.webp",
           "",
-          "res://art/portraits/isagi_focus.webp",
-          "res://art/portraits/grise_neutral.webp"
+          "",
+          "",
+          "",
+          "",
+          ""
         ],
         "faces": [
-          8,
-          0,
           -1,
+          8,
           8,
           -1,
           1,
-          -1,
-          0
+          8
+        ],
+        "name": "La sfida",
+        "panels": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "vn": [
+          null,
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "speaking",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.79,
+                "active": false,
+                "scale": 0.93
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.21,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "commanding",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "focused",
+                "x": 0.79,
+                "active": false,
+                "scale": 0.93
+              },
+              {
+                "character": "grise",
+                "pose": "focused",
+                "x": 0.21,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "speaking",
+                "x": 0.79,
+                "active": true,
+                "scale": 0.93
+              },
+              {
+                "character": "grise",
+                "pose": "focused",
+                "x": 0.21,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.5,
+                "active": false,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "smile",
+                "x": 0.79,
+                "active": false,
+                "scale": 0.93
+              },
+              {
+                "character": "grise",
+                "pose": "determined",
+                "x": 0.21,
+                "active": true,
+                "scale": 0.98
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch00/sala.webp",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "analytical",
+                "x": 0.5,
+                "active": true,
+                "scale": 0.94,
+                "monitor": true
+              },
+              {
+                "character": "isagi",
+                "pose": "focused",
+                "x": 0.79,
+                "active": false,
+                "scale": 0.93
+              },
+              {
+                "character": "grise",
+                "pose": "determined",
+                "x": 0.21,
+                "active": false,
+                "scale": 0.98
+              }
+            ]
+          }
+        ],
+        "choice_panel": 3,
+        "reply_panels": [
+          3,
+          3
         ]
       }
     ],
@@ -4248,13 +4723,132 @@
       0,
       5,
       "Il segnale",
-      "Copia la freccia sul vetro e portala al campo.",
+      "Copia la freccia sulla lavagna e portala al campo.",
       "La freccia ora parte dal lato opposto. È pronta la seconda combinazione."
     ],
     "post": [
-      "Siamo usciti dalla marcatura con due tocchi. Il terzo è finito in rete.",
-      "Il difensore ha seguito il piede d’appoggio. Cambiamo il segnale."
-    ]
+      "Isagi  /  Avevi capito dove avrei messo il pallone.",
+      "Isagi  /  Cambiamo il segnale e riproviamo."
+    ],
+    "post_vn": {
+      "win": [
+        {
+          "speaker": "ISAGI",
+          "text": "Avevi capito dove avrei messo il pallone.",
+          "background": "res://art/backgrounds/ch02/campo.webp",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "speaking",
+              "x": 0.28,
+              "active": true,
+              "scale": 0.94
+            },
+            {
+              "character": "grise",
+              "pose": "smile",
+              "x": 0.72,
+              "active": false,
+              "scale": 1
+            }
+          ]
+        },
+        {
+          "speaker": "GRISE",
+          "text": "E tu avevi capito dove sarei andato.",
+          "background": "res://art/backgrounds/ch02/campo.webp",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "smile",
+              "x": 0.28,
+              "active": false,
+              "scale": 0.94
+            },
+            {
+              "character": "grise",
+              "pose": "confident",
+              "x": 0.72,
+              "active": true,
+              "scale": 1
+            }
+          ]
+        },
+        {
+          "speaker": "EGO",
+          "text": "Una reazione chimica. Finalmente qualcosa di interessante.",
+          "background": "res://art/backgrounds/ch00/sala.webp",
+          "actors": [
+            {
+              "character": "ego",
+              "pose": "smug",
+              "x": 0.5,
+              "active": true,
+              "scale": 0.94,
+              "monitor": true
+            },
+            {
+              "character": "isagi",
+              "pose": "smile",
+              "x": 0.79,
+              "active": false,
+              "scale": 0.93
+            },
+            {
+              "character": "grise",
+              "pose": "smile",
+              "x": 0.21,
+              "active": false,
+              "scale": 0.98
+            }
+          ]
+        }
+      ],
+      "loss": [
+        {
+          "speaker": "ISAGI",
+          "text": "Il difensore ha letto il nostro movimento prima del passaggio. Dobbiamo cambiare il segnale.",
+          "background": "res://art/backgrounds/ch02/campo.webp",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "thinking",
+              "x": 0.28,
+              "active": true,
+              "scale": 0.94
+            },
+            {
+              "character": "grise",
+              "pose": "thinking",
+              "x": 0.72,
+              "active": false,
+              "scale": 1
+            }
+          ]
+        },
+        {
+          "speaker": "ISAGI",
+          "text": "Io attiro il marcatore. Tu taglia dalla sua spalla cieca appena guarda il pallone.",
+          "background": "res://art/backgrounds/ch02/campo.webp",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "speaking",
+              "x": 0.28,
+              "active": true,
+              "scale": 0.94
+            },
+            {
+              "character": "grise",
+              "pose": "determined",
+              "x": 0.72,
+              "active": false,
+              "scale": 1
+            }
+          ]
+        }
+      ]
+    }
   },
   {
     "title": "Oltre il tunnel",
