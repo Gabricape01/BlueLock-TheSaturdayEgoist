@@ -4851,270 +4851,1025 @@
     }
   },
   {
-    "title": "Oltre il tunnel",
-    "place": "SFIDA U-20",
-    "task": "Affronta il 4 contro 4",
-    "type": "four",
-    "reward": "Pass internazionale",
-    "scenes": [
-      {
-        "bg": "spogliatoi",
-        "art": "numero_nove",
-        "lines": [
-          [
-            "FUORI CAMPO",
-            "Lo spogliatoio dello stadio ha una presa di corrente per ogni posto e nessun orologio."
-          ],
-          [
-            "GRISE",
-            "Quanto manca?"
-          ],
-          [
-            "ISAGI",
-            "Un minuto in meno dell’ultima volta che me l’hai chiesto."
-          ],
-          [
-            "FUORI CAMPO",
-            "Un boato attraversa il soffitto. Una borraccia rotola sotto la panca."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Ho sempre detto che avrei voluto giocare davanti a trentamila persone."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Adesso vorrei cinque minuti sul campetto vuoto."
-          ],
-          [
-            "RIN",
-            "Ti tremano i lacci."
-          ],
-          [
-            "GRISE",
-            "È la panca che si muove."
-          ],
-          [
-            "RIN",
-            "Allora alzati."
+  "title": "Davanti al mondo",
+  "place": "SFIDA U-20",
+  "task": "Affronta il 4 contro 4",
+  "type": "four",
+  "reward": "Pass internazionale",
+  "scenes": [
+    {
+      "name": "Il tunnel",
+      "bg": "tunnel",
+      "art": "ch05_1",
+      "lines": [
+        [
+          "FUORI CAMPO",
+          "Dall’esterno arriva il rumore del pubblico."
+        ],
+        [
+          "GRISE",
+          "Si sente parecchio."
+        ],
+        [
+          "ISAGI",
+          "Sei nervoso?"
+        ],
+        [
+          "GRISE",
+          "Un po’. Non è esattamente il campetto del sabato."
+        ],
+        [
+          "ISAGI",
+          "Neanche per me."
+        ],
+        [
+          "FUORI CAMPO",
+          "Rin si sistema i parastinchi."
+        ],
+        [
+          "RIN",
+          "Quando inizi a giocare, il pubblico sparisce."
+        ],
+        [
+          "GRISE",
+          "E se sbaglio davanti a tutta quella gente?"
+        ],
+        [
+          "RIN",
+          "Allora sbagli davanti a tutta quella gente. Non vedo perché dovrebbe cambiarti qualcosa."
+        ],
+        [
+          "FUORI CAMPO",
+          "Isagi si alza."
+        ],
+        [
+          "ISAGI",
+          "Abbiamo già affrontato situazioni più difficili di questa. Solo che nessuno stava guardando."
+        ]
+      ],
+      "choices": [
+        "Affronto la pressione.",
+        "Mi concentro sulla squadra."
+      ],
+      "reply": [
+        "Grise si concentra sul primo pallone.",
+        "Grise prende fiato accanto ai compagni."
+      ],
+      "portrait": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "faces": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "panels": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "vn": [
+        null,
+        {
+          "background": "res://art/backgrounds/ch05/tunnel.webp",
+          "fallback": "tunnel",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "neutral",
+              "x": 0.2,
+              "active": false,
+              "scale": 0.91
+            },
+            {
+              "character": "grise",
+              "pose": "thinking",
+              "x": 0.5,
+              "active": true,
+              "scale": 1
+            },
+            {
+              "character": "rin",
+              "pose": "cold",
+              "x": 0.8,
+              "active": false,
+              "scale": 0.96
+            }
           ]
+        },
+        {
+          "background": "res://art/backgrounds/ch05/tunnel.webp",
+          "fallback": "tunnel",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "worried",
+              "x": 0.2,
+              "active": true,
+              "scale": 0.91
+            },
+            {
+              "character": "grise",
+              "pose": "thinking",
+              "x": 0.5,
+              "active": false,
+              "scale": 1
+            },
+            {
+              "character": "rin",
+              "pose": "cold",
+              "x": 0.8,
+              "active": false,
+              "scale": 0.96
+            }
+          ]
+        },
+        {
+          "background": "res://art/backgrounds/ch05/tunnel.webp",
+          "fallback": "tunnel",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "neutral",
+              "x": 0.2,
+              "active": false,
+              "scale": 0.91
+            },
+            {
+              "character": "grise",
+              "pose": "speaking",
+              "x": 0.5,
+              "active": true,
+              "scale": 1
+            },
+            {
+              "character": "rin",
+              "pose": "cold",
+              "x": 0.8,
+              "active": false,
+              "scale": 0.96
+            }
+          ]
+        },
+        {
+          "background": "res://art/backgrounds/ch05/tunnel.webp",
+          "fallback": "tunnel",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "speaking",
+              "x": 0.2,
+              "active": true,
+              "scale": 0.91
+            },
+            {
+              "character": "grise",
+              "pose": "thinking",
+              "x": 0.5,
+              "active": false,
+              "scale": 1
+            },
+            {
+              "character": "rin",
+              "pose": "cold",
+              "x": 0.8,
+              "active": false,
+              "scale": 0.96
+            }
+          ]
+        },
+        null,
+        {
+          "background": "res://art/backgrounds/ch05/tunnel.webp",
+          "fallback": "tunnel",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "neutral",
+              "x": 0.2,
+              "active": false,
+              "scale": 0.91
+            },
+            {
+              "character": "grise",
+              "pose": "thinking",
+              "x": 0.5,
+              "active": false,
+              "scale": 1
+            },
+            {
+              "character": "rin",
+              "pose": "cold",
+              "x": 0.8,
+              "active": true,
+              "scale": 0.96
+            }
+          ]
+        },
+        {
+          "background": "res://art/backgrounds/ch05/tunnel.webp",
+          "fallback": "tunnel",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "neutral",
+              "x": 0.2,
+              "active": false,
+              "scale": 0.91
+            },
+            {
+              "character": "grise",
+              "pose": "thinking",
+              "x": 0.5,
+              "active": true,
+              "scale": 1
+            },
+            {
+              "character": "rin",
+              "pose": "cold",
+              "x": 0.8,
+              "active": false,
+              "scale": 0.96
+            }
+          ]
+        },
+        {
+          "background": "res://art/backgrounds/ch05/tunnel.webp",
+          "fallback": "tunnel",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "neutral",
+              "x": 0.2,
+              "active": false,
+              "scale": 0.91
+            },
+            {
+              "character": "grise",
+              "pose": "thinking",
+              "x": 0.5,
+              "active": false,
+              "scale": 1
+            },
+            {
+              "character": "rin",
+              "pose": "speaking",
+              "x": 0.8,
+              "active": true,
+              "scale": 0.96
+            }
+          ]
+        },
+        {
+          "background": "res://art/backgrounds/ch05/tunnel.webp",
+          "fallback": "tunnel",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "determined",
+              "x": 0.2,
+              "active": true,
+              "scale": 0.91
+            },
+            {
+              "character": "grise",
+              "pose": "thinking",
+              "x": 0.5,
+              "active": false,
+              "scale": 1
+            },
+            {
+              "character": "rin",
+              "pose": "cold",
+              "x": 0.8,
+              "active": false,
+              "scale": 0.96
+            }
+          ]
+        },
+        {
+          "background": "res://art/backgrounds/ch05/tunnel.webp",
+          "fallback": "tunnel",
+          "actors": [
+            {
+              "character": "isagi",
+              "pose": "determined",
+              "x": 0.2,
+              "active": true,
+              "scale": 0.91
+            },
+            {
+              "character": "grise",
+              "pose": "thinking",
+              "x": 0.5,
+              "active": false,
+              "scale": 1
+            },
+            {
+              "character": "rin",
+              "pose": "cold",
+              "x": 0.8,
+              "active": false,
+              "scale": 0.96
+            }
+          ]
+        }
+      ],
+      "choice_panel": 1,
+      "reply_panels": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Una partita diversa",
+      "bg": "sala_video",
+      "art": "ch05_2",
+      "lines": [
+        [
+          "EGO",
+          "Finora avete giocato per superare una selezione. Oggi siete osservati da persone che vogliono capire quanto valete fuori da questa struttura."
         ],
-        "choices": [
-          "Mi alzo e vado per primo.",
-          "Aspetto che si alzi anche il resto della squadra."
+        [
+          "ANRI",
+          "I vostri movimenti, le decisioni e la capacità di reagire agli errori saranno analizzati."
         ],
-        "reply": [
-          "Il corridoio sembra più corto una volta in piedi.",
-          "Quando usciamo, il rumore dei tacchetti copre quello della tribuna."
+        [
+          "EGO",
+          "Il risultato conta. Ma se per ottenerlo sparite dalla partita, nessuno si ricorderà di voi."
         ],
-        "background": "res://art/bg/spogliatoi.webp",
-        "insert": "res://art/cg/numero_nove.webp",
-        "portrait": [
-          "",
-          "res://art/portraits/grise_focus.webp",
-          "res://art/portraits/isagi_neutral.webp",
-          "",
-          "",
-          "",
-          "res://art/portraits/rin_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/rin_neutral.webp"
+        [
+          "FUORI CAMPO",
+          "Grise guarda il terreno di gioco."
         ],
-        "faces": [
-          -1,
-          1,
-          -1,
-          -1,
-          1,
-          1,
-          -1,
-          0,
-          -1
+        [
+          "GRISE",
+          "Quindi non basta vincere."
+        ],
+        [
+          "EGO",
+          "Esatto. Devi essere uno dei motivi per cui la tua squadra vince."
+        ]
+      ],
+      "choices": [
+        "Mi assumo il rischio offensivo.",
+        "Cerco inizialmente di controllare la partita."
+      ],
+      "reply": [
+        "Grise si prepara a incidere nelle azioni offensive.",
+        "Grise si prepara a leggere le prime azioni e a mantenere il controllo."
+      ],
+      "portrait": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "faces": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "panels": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "vn": [
+        {
+          "background": "res://art/backgrounds/ch05/controllo.webp",
+          "fallback": "sala_video",
+          "actors": [
+            {
+              "character": "ego",
+              "pose": "analytical",
+              "x": 0.5,
+              "active": true,
+              "scale": 0.94,
+              "monitor": true
+            },
+            {
+              "character": "anri",
+              "pose": "neutral",
+              "x": 0.79,
+              "active": false,
+              "scale": 0.91
+            },
+            {
+              "character": "grise",
+              "pose": "focused",
+              "x": 0.21,
+              "active": false,
+              "scale": 0.98
+            }
+          ]
+        },
+        {
+          "background": "res://art/backgrounds/ch05/controllo.webp",
+          "fallback": "sala_video",
+          "actors": [
+            {
+              "character": "ego",
+              "pose": "analytical",
+              "x": 0.5,
+              "active": false,
+              "scale": 0.94,
+              "monitor": true
+            },
+            {
+              "character": "anri",
+              "pose": "presenting",
+              "x": 0.79,
+              "active": true,
+              "scale": 0.91
+            },
+            {
+              "character": "grise",
+              "pose": "focused",
+              "x": 0.21,
+              "active": false,
+              "scale": 0.98
+            }
+          ]
+        },
+        {
+          "background": "res://art/backgrounds/ch05/controllo.webp",
+          "fallback": "sala_video",
+          "actors": [
+            {
+              "character": "ego",
+              "pose": "commanding",
+              "x": 0.5,
+              "active": true,
+              "scale": 0.94,
+              "monitor": true
+            },
+            {
+              "character": "anri",
+              "pose": "neutral",
+              "x": 0.79,
+              "active": false,
+              "scale": 0.91
+            },
+            {
+              "character": "grise",
+              "pose": "focused",
+              "x": 0.21,
+              "active": false,
+              "scale": 0.98
+            }
+          ]
+        },
+        {
+          "background": "res://art/backgrounds/ch05/stadio.webp",
+          "fallback": "stadio",
+          "actors": [
+            {
+              "character": "bachira",
+              "pose": "happy",
+              "x": 0.13,
+              "active": false,
+              "scale": 0.84
+            },
+            {
+              "character": "isagi",
+              "pose": "focused",
+              "x": 0.37,
+              "active": false,
+              "scale": 0.94
+            },
+            {
+              "character": "grise",
+              "pose": "thinking",
+              "x": 0.62,
+              "active": true,
+              "scale": 1
+            },
+            {
+              "character": "rin",
+              "pose": "cold",
+              "x": 0.86,
+              "active": false,
+              "scale": 0.92
+            }
+          ]
+        },
+        {
+          "background": "res://art/backgrounds/ch05/controllo.webp",
+          "fallback": "sala_video",
+          "actors": [
+            {
+              "character": "ego",
+              "pose": "analytical",
+              "x": 0.5,
+              "active": false,
+              "scale": 0.94,
+              "monitor": true
+            },
+            {
+              "character": "anri",
+              "pose": "neutral",
+              "x": 0.79,
+              "active": false,
+              "scale": 0.91
+            },
+            {
+              "character": "grise",
+              "pose": "thinking",
+              "x": 0.21,
+              "active": true,
+              "scale": 0.98
+            }
+          ]
+        },
+        {
+          "background": "res://art/backgrounds/ch05/controllo.webp",
+          "fallback": "sala_video",
+          "actors": [
+            {
+              "character": "ego",
+              "pose": "focused",
+              "x": 0.5,
+              "active": true,
+              "scale": 0.94,
+              "monitor": true
+            },
+            {
+              "character": "anri",
+              "pose": "neutral",
+              "x": 0.79,
+              "active": false,
+              "scale": 0.91
+            },
+            {
+              "character": "grise",
+              "pose": "focused",
+              "x": 0.21,
+              "active": false,
+              "scale": 0.98
+            }
+          ]
+        }
+      ],
+      "choice_panel": 2,
+      "reply_panels": [
+        2,
+        2
+      ]
+    },
+    {
+      "name": "Il fischio d’inizio",
+      "bg": "stadio",
+      "art": "ch05_3",
+      "lines": [
+        [
+          "FUORI CAMPO",
+          "Campo illuminato, tribune gremite e giocatori schierati."
+        ],
+        [
+          "BACHIRA",
+          "Finalmente qualcuno che può applaudire le mie giocate."
+        ],
+        [
+          "ISAGI",
+          "Grise, ricordati il secondo palo."
+        ],
+        [
+          "GRISE",
+          "Se riesci a mettermela, non serve ricordarmelo."
+        ],
+        [
+          "RIN",
+          "Parlate meno. Comincia la partita."
+        ]
+      ],
+      "choices": [
+        "Attacco il secondo palo.",
+        "Leggo il primo movimento."
+      ],
+      "reply": [
+        "Grise si prepara a scattare verso la porta.",
+        "Grise osserva le posizioni prima del calcio d’inizio."
+      ],
+      "portrait": [
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "faces": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "panels": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "vn": [
+        null,
+        {
+          "background": "res://art/backgrounds/ch05/stadio.webp",
+          "fallback": "stadio",
+          "actors": [
+            {
+              "character": "bachira",
+              "pose": "happy",
+              "x": 0.13,
+              "active": true,
+              "scale": 0.84
+            },
+            {
+              "character": "isagi",
+              "pose": "focused",
+              "x": 0.37,
+              "active": false,
+              "scale": 0.94
+            },
+            {
+              "character": "grise",
+              "pose": "determined",
+              "x": 0.62,
+              "active": false,
+              "scale": 1
+            },
+            {
+              "character": "rin",
+              "pose": "cold",
+              "x": 0.86,
+              "active": false,
+              "scale": 0.92
+            }
+          ]
+        },
+        {
+          "background": "res://art/backgrounds/ch05/stadio.webp",
+          "fallback": "stadio",
+          "actors": [
+            {
+              "character": "bachira",
+              "pose": "happy",
+              "x": 0.13,
+              "active": false,
+              "scale": 0.84
+            },
+            {
+              "character": "isagi",
+              "pose": "focused",
+              "x": 0.37,
+              "active": true,
+              "scale": 0.94
+            },
+            {
+              "character": "grise",
+              "pose": "determined",
+              "x": 0.62,
+              "active": false,
+              "scale": 1
+            },
+            {
+              "character": "rin",
+              "pose": "cold",
+              "x": 0.86,
+              "active": false,
+              "scale": 0.92
+            }
+          ]
+        },
+        {
+          "background": "res://art/backgrounds/ch05/stadio.webp",
+          "fallback": "stadio",
+          "actors": [
+            {
+              "character": "bachira",
+              "pose": "happy",
+              "x": 0.13,
+              "active": false,
+              "scale": 0.84
+            },
+            {
+              "character": "isagi",
+              "pose": "focused",
+              "x": 0.37,
+              "active": false,
+              "scale": 0.94
+            },
+            {
+              "character": "grise",
+              "pose": "confident",
+              "x": 0.62,
+              "active": true,
+              "scale": 1
+            },
+            {
+              "character": "rin",
+              "pose": "cold",
+              "x": 0.86,
+              "active": false,
+              "scale": 0.92
+            }
+          ]
+        },
+        {
+          "background": "res://art/backgrounds/ch05/stadio.webp",
+          "fallback": "stadio",
+          "actors": [
+            {
+              "character": "bachira",
+              "pose": "happy",
+              "x": 0.13,
+              "active": false,
+              "scale": 0.84
+            },
+            {
+              "character": "isagi",
+              "pose": "focused",
+              "x": 0.37,
+              "active": false,
+              "scale": 0.94
+            },
+            {
+              "character": "grise",
+              "pose": "determined",
+              "x": 0.62,
+              "active": false,
+              "scale": 1
+            },
+            {
+              "character": "rin",
+              "pose": "cold",
+              "x": 0.86,
+              "active": true,
+              "scale": 0.92
+            }
+          ]
+        }
+      ],
+      "choice_panel": 3,
+      "reply_panels": [
+        3,
+        3
+      ]
+    }
+  ],
+  "quest": [
+    3,
+    6,
+    "Una voce sola",
+    "Recupera il numero di maglia e portalo nel tunnel.",
+    "La voce dello stadio pronuncia il tuo nome. Per la prima volta non guardi il tabellone."
+  ],
+  "post": [
+    "Il nome di Grise entra nel rapporto degli osservatori.",
+    "Gli osservatori valutano le azioni effettivamente disputate."
+  ],
+  "post_vn": {
+    "win": [
+      {
+        "speaker": "FUORI CAMPO",
+        "text": "Il nome di Grise appare tra i giocatori più interessanti della selezione.",
+        "background": "res://art/backgrounds/ch05/stadio.webp",
+        "fallback": "stadio",
+        "actors": [
+          {
+            "character": "bachira",
+            "pose": "happy",
+            "x": 0.13,
+            "active": false,
+            "scale": 0.84
+          },
+          {
+            "character": "isagi",
+            "pose": "focused",
+            "x": 0.37,
+            "active": false,
+            "scale": 0.94
+          },
+          {
+            "character": "grise",
+            "pose": "confident",
+            "x": 0.62,
+            "active": true,
+            "scale": 1
+          },
+          {
+            "character": "rin",
+            "pose": "cold",
+            "x": 0.86,
+            "active": false,
+            "scale": 0.92
+          }
         ]
       },
       {
-        "bg": "tunnel",
-        "art": "tunnel_luce",
-        "lines": [
-          [
-            "ISAGI",
-            "Guarda dove finisce la striscia di luce."
-          ],
-          [
-            "GRISE",
-            "Sulla linea laterale."
-          ],
-          [
-            "ISAGI",
-            "È la stessa larghezza del campo di allenamento. Cambia tutto quello che c’è intorno."
-          ],
-          [
-            "EGO",
-            "Quattro contro quattro. Tre situazioni offensive, tre difensive."
-          ],
-          [
-            "GRISE",
-            "Nelle difensive parto io?"
-          ],
-          [
-            "EGO",
-            "Traccia la corsa da Grise. Puoi intercettare e ripartire."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Quando il pallone cambia squadra ho l’abitudine di restare a guardare."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Se parto subito, il primo passaggio avversario può diventare il mio tiro."
-          ],
-          [
-            "FUORI CAMPO",
-            "Il video riparte. Dopo il contrasto rimango con le braccia aperte."
-          ],
-          [
-            "GRISE",
-            "Stavo chiedendo fallo."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Il tempo di guardare l’arbitro. È bastato per lasciarmi alle spalle."
-          ],
-          [
-            "GRISE",
-            "Torna indietro di due secondi. Fermalo mentre cado."
-          ],
-          [
-            "ISAGI",
-            "Che cosa chiudi per primo?"
-          ]
-        ],
-        "choices": [
-          "La corsia centrale.",
-          "La linea verso il passatore."
-        ],
-        "reply": [
-          "Mi metto fra la palla e la porta. Da qui vedo entrambi gli attaccanti.",
-          "Accorcio in diagonale. Se torna indietro posso rubargliela."
-        ],
-        "background": "res://art/bg/tunnel.webp",
-        "insert": "res://art/cg/tunnel_luce.webp",
-        "portrait": [
-          "res://art/portraits/isagi_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/isagi_neutral.webp",
-          "res://art/portraits/ego_neutral.webp",
-          "res://art/portraits/grise_focus.webp",
-          "res://art/portraits/ego_neutral.webp",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "res://art/portraits/isagi_focus.webp"
-        ],
-        "recall": [
-          "Sono uscito per primo. Ora devo essere il primo a rientrare.",
-          "Nel tunnel ho aspettato gli altri. Qui devo fidarmi che mi seguano."
-        ],
-        "added_at": 8,
-        "faces": [
-          -1,
-          0,
-          -1,
-          8,
-          1,
-          8,
-          1,
-          1,
-          -1,
-          0,
-          1,
-          0,
-          -1
-        ]
-      },
-      {
-        "bg": "stadio",
-        "art": "tribuna",
-        "lines": [
-          [
-            "FUORI CAMPO",
-            "Il tabellone si accende. Per un istante compare soltanto il numero nove."
-          ],
-          [
-            "ISAGI",
-            "Avevo promesso di mandare a casa il video del primo gol."
-          ],
-          [
-            "GRISE",
-            "Hai già scelto la telecamera?"
-          ],
-          [
-            "ISAGI",
-            "Quella dietro la porta. Almeno si vede come si muove la rete."
-          ],
-          [
-            "GRISE",
-            "A me basta che qualcuno lo conti."
-          ],
-          [
-            "FUORI CAMPO",
-            "Il quarto uomo indica il terreno di gioco."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Ho smesso di sentire il pubblico. Sento il piede di chi sta per battere."
-          ],
-          [
-            "ISAGI",
-            "Chi si prende il primo rischio?"
-          ]
-        ],
-        "choices": [
-          "Prendo io il primo rischio.",
-          "Facciamolo insieme."
-        ],
-        "reply": [
-          "La pressione diventa silenzio. Resta solo il rumore dei tacchetti.",
-          "Due colpi sul petto. È il vostro segnale."
-        ],
-        "background": "res://art/bg/stadio.webp",
-        "insert": "res://art/cg/tribuna.webp",
-        "portrait": [
-          "",
-          "res://art/portraits/isagi_neutral.webp",
-          "res://art/portraits/grise_focus.webp",
-          "res://art/portraits/isagi_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "",
-          "",
-          "res://art/portraits/isagi_focus.webp"
-        ],
-        "faces": [
-          -1,
-          -1,
-          1,
-          -1,
-          0,
-          -1,
-          1,
-          -1
+        "speaker": "EGO",
+        "text": "Hai appena scoperto la differenza tra giocare bene e lasciare un’impressione. Adesso vediamo chi è disposto a investire su di te.",
+        "background": "res://art/backgrounds/ch05/controllo.webp",
+        "fallback": "sala_video",
+        "actors": [
+          {
+            "character": "ego",
+            "pose": "analytical",
+            "x": 0.5,
+            "active": true,
+            "scale": 0.94,
+            "monitor": true
+          },
+          {
+            "character": "anri",
+            "pose": "neutral",
+            "x": 0.79,
+            "active": false,
+            "scale": 0.91
+          },
+          {
+            "character": "grise",
+            "pose": "focused",
+            "x": 0.21,
+            "active": false,
+            "scale": 0.98
+          }
         ]
       }
     ],
-    "quest": [
-      3,
-      6,
-      "Una voce sola",
-      "Recupera il numero di maglia e portalo nel tunnel.",
-      "La voce dello stadio pronuncia il tuo nome. Per la prima volta non guardi il tabellone."
+    "draw": [
+      {
+        "speaker": "FUORI CAMPO",
+        "text": "Gli osservatori registrano il pareggio e valutano le singole azioni di Grise.",
+        "background": "res://art/backgrounds/ch05/stadio.webp",
+        "fallback": "stadio",
+        "actors": [
+          {
+            "character": "bachira",
+            "pose": "happy",
+            "x": 0.13,
+            "active": false,
+            "scale": 0.84
+          },
+          {
+            "character": "isagi",
+            "pose": "focused",
+            "x": 0.37,
+            "active": false,
+            "scale": 0.94
+          },
+          {
+            "character": "grise",
+            "pose": "thinking",
+            "x": 0.62,
+            "active": true,
+            "scale": 1
+          },
+          {
+            "character": "rin",
+            "pose": "cold",
+            "x": 0.86,
+            "active": false,
+            "scale": 0.92
+          }
+        ]
+      },
+      {
+        "speaker": "EGO",
+        "text": "Hai appena scoperto la differenza tra giocare bene e lasciare un’impressione. Adesso vediamo chi è disposto a investire su di te.",
+        "background": "res://art/backgrounds/ch05/controllo.webp",
+        "fallback": "sala_video",
+        "actors": [
+          {
+            "character": "ego",
+            "pose": "analytical",
+            "x": 0.5,
+            "active": true,
+            "scale": 0.94,
+            "monitor": true
+          },
+          {
+            "character": "anri",
+            "pose": "neutral",
+            "x": 0.79,
+            "active": false,
+            "scale": 0.91
+          },
+          {
+            "character": "grise",
+            "pose": "focused",
+            "x": 0.21,
+            "active": false,
+            "scale": 0.98
+          }
+        ]
+      }
     ],
-    "post": [
-      "Il quarto uomo ci richiama. Restiamo ancora un istante ad ascoltare la curva.",
-      "Lo stadio si svuota. Sul monitor resta il fermo immagine dell’ultima ripartenza."
+    "loss": [
+      {
+        "speaker": "FUORI CAMPO",
+        "text": "Gli osservatori valutano le singole azioni di Grise, senza cambiare il risultato della partita.",
+        "background": "res://art/backgrounds/ch05/stadio.webp",
+        "fallback": "stadio",
+        "actors": [
+          {
+            "character": "bachira",
+            "pose": "happy",
+            "x": 0.13,
+            "active": false,
+            "scale": 0.84
+          },
+          {
+            "character": "isagi",
+            "pose": "focused",
+            "x": 0.37,
+            "active": false,
+            "scale": 0.94
+          },
+          {
+            "character": "grise",
+            "pose": "thinking",
+            "x": 0.62,
+            "active": true,
+            "scale": 1
+          },
+          {
+            "character": "rin",
+            "pose": "cold",
+            "x": 0.86,
+            "active": false,
+            "scale": 0.92
+          }
+        ]
+      },
+      {
+        "speaker": "EGO",
+        "text": "Hai appena scoperto la differenza tra giocare bene e lasciare un’impressione. Adesso vediamo chi è disposto a investire su di te.",
+        "background": "res://art/backgrounds/ch05/controllo.webp",
+        "fallback": "sala_video",
+        "actors": [
+          {
+            "character": "ego",
+            "pose": "analytical",
+            "x": 0.5,
+            "active": true,
+            "scale": 0.94,
+            "monitor": true
+          },
+          {
+            "character": "anri",
+            "pose": "neutral",
+            "x": 0.79,
+            "active": false,
+            "scale": 0.91
+          },
+          {
+            "character": "grise",
+            "pose": "focused",
+            "x": 0.21,
+            "active": false,
+            "scale": 0.98
+          }
+        ]
+      }
     ]
-  },
+  }
+},
   {
     "title": "La tua firma",
     "place": "LEGA INTERNAZIONALE",

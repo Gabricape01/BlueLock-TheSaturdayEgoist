@@ -160,6 +160,7 @@ func write_slot(slot:="auto"):
 	state.chapter2_revision=1
 	state.chapter3_revision=1
 	state.chapter4_revision=1
+	state.chapter5_revision=1
 	f.store_string(JSON.stringify(state))
 	f.flush()
 	save_error=f.get_error()!=OK
@@ -196,6 +197,8 @@ func read_slot(slot:String)->Dictionary:
 	elif data.ch==3 and data.get("chapter3_revision",0)<1:
 		data.line=0 if data.stage=="talk" else current.lines.size()
 	elif data.ch==4 and data.get("chapter4_revision",0)<1:
+		data.line=0 if data.stage=="talk" else current.lines.size()
+	elif data.ch==5 and data.get("chapter5_revision",0)<1:
 		data.line=0 if data.stage=="talk" else current.lines.size()
 	elif data.get("script_revision",0)<74 and current.has("added_at") and data.line>=current.added_at:
 		data.line+=4
@@ -454,15 +457,29 @@ func chapter0_vn(c:Dictionary,deciding:bool,answer:bool):
 	if deciding or answer or not c.has("vn"): return null
 	return c.vn[state.line]
 
+# Chapter 05 dedicated assets may be supplied independently of the dialogue data.
+func chapter5_texture(path:String,fallback:String)->Texture2D:
+	if ResourceLoader.exists(path,"Texture2D"): return load(path)
+	return Art.place(fallback)
+
+func vn_background(beat_data:Dictionary)->Texture2D:
+	if state.ch==5: return chapter5_texture(beat_data.background,beat_data.get("fallback","stadio"))
+	return load(beat_data.background)
+
 func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 	var index:=chapter0_panel(c,deciding,answer)
-	var primary:Texture2D=load(hybrid_panel_paths()[index-1])
+	var primary:Texture2D
+	if state.ch==5:
+		var files:Array=["01_tunnel.webp","02_controllo.webp","03_stadio.webp"]
+		primary=chapter5_texture("res://art/ch05/"+files[index-1],c.bg)
+	else:
+		primary=load(hybrid_panel_paths()[index-1])
 	var beat_data=chapter0_vn(c,deciding,answer)
 	var spoken:bool=beat_data!=null
 	var area:=Rect2(36,94,1208,612)
 	box(36,94,1208,612,Color("03070c"))
 	if spoken:
-		var background:Texture2D=load(beat_data.background)
+		var background:Texture2D=vn_background(beat_data)
 		Sprites.compose(layer,background,area,beat_data.actors)
 	else:
 		var picture:=Art.art(layer,primary,36,94,1208,612)
@@ -514,12 +531,12 @@ func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 func dialogue():
 	var c:=current_scene()
 	var heading:String="%02d    /    %s     •     SCENA %d/3"%[state.ch,chapter().place,state.part+1]
-	if state.ch<=4 and c.has("name"): heading="%02d   /   %s    •    SCENA %d/3"%[state.ch,c.name.to_upper(),state.part+1]
+	if state.ch<=5 and c.has("name"): heading="%02d   /   %s    •    SCENA %d/3"%[state.ch,c.name.to_upper(),state.part+1]
 	screen("talk",heading)
 	var deciding:bool=state.line==c.lines.size() and state.stage=="talk"
 	var answer:bool=state.stage=="reply"
 	var speaker:String=c.lines[state.line][0] if not deciding and not answer else ""
-	if state.ch<=4 and c.has("panels"):
+	if state.ch<=5 and c.has("panels"):
 		chapter0_dialogue(c,deciding,answer)
 		return
 	var photo:Texture2D=Art.place(c.bg)
@@ -956,7 +973,7 @@ func u20_shot(index:int):
 	var lengths:Array[float]=[3.0,2.4,3.8,2.8,3.2]
 	var duration:float=lengths[index]
 	var location:String="tunnel" if index<2 else "stadio"
-	var picture:Texture2D=Art.place(location)
+	var picture:Texture2D=chapter5_texture("res://art/backgrounds/ch05/"+location+".webp",location)
 	var actors:Array=u20_actors() if index in [0,2] else []
 	box(0,0,1280,720,Color("02050b"))
 	var stage:Control=Sprites.compose(layer,picture,Rect2(0,60,1280,600),actors)
@@ -1200,10 +1217,10 @@ func chapter1_result(step:int=0):
 	step=clampi(step,0,beats.size()-1)
 	var entry:Dictionary=beats[step]
 	screen("result",chapter().title)
-	var background:Texture2D=load(entry.background)
+	var background:Texture2D=vn_background(entry)
 	Sprites.compose(layer,background,Rect2(36,94,1208,612),entry.actors)
 	box(48,108,1184,82,Color(0.025,0.055,0.10,0.86))
-	var result_title:String=("VITTORIA" if state.won else ("PAREGGIO" if draw else "SCONFITTA")) if state.ch==2 else ("PROVA SUPERATA" if state.won else "PROVA PERSA")
+	var result_title:String=("VITTORIA" if state.won else ("PAREGGIO" if draw else "SCONFITTA")) if state.ch in [2,5] else ("PROVA SUPERATA" if state.won else "PROVA PERSA")
 	txt(result_title,66,111,1135,34,25,CYAN)
 	txt(state.result,66,148,1135,35,20,Color.WHITE)
 	var caption:=box(48,533,1184,163,Color(0.025,0.055,0.10,0.86))
@@ -1223,7 +1240,7 @@ func chapter1_result(step:int=0):
 		btn("Conferma   /   +%d XP"%reward,885,641,347,advance,true)
 
 func result_screen():
-	if state.ch in [1,2,3,4] and chapter().has("post_vn"):
+	if state.ch in [1,2,3,4,5] and chapter().has("post_vn"):
 		chapter1_result()
 		return
 	screen("result",chapter().title)

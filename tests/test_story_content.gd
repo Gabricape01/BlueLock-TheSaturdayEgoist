@@ -24,10 +24,15 @@ func run():
 		for j in 3:
 			var sc:Dictionary=c.scenes[j]
 			verify(sc.lines.size()==sc.portrait.size() and sc.choices.size()==sc.reply.size(),"paired content")
+			if i==5:
+				verify(sc.vn.size()==sc.lines.size() and sc.panels.size()==sc.lines.size(),"U-20 VN aligned")
+				for beat in sc.vn:
+					if beat==null: continue
+					for actor in beat.actors: verify(a.Sprites.has_pose(actor.character,actor.pose),"U-20 valid sprite pose")
 			if i>0 or j>=2:
 				var raw:=JSON.stringify(sc).to_lower()
 				verify(not raw.contains("sami") and not raw.contains("nico"),"outside cast")
-				for l in sc.lines: verify(l[0] in ["GRISE","GRISE  /  PENSIERO","FUORI CAMPO","ISAGI","RIN","EGO","ANRI"] or (i==2 and l[0] in ["BACHIRA","BAROU","NAGI"]),"speaker")
+				for l in sc.lines: verify(l[0] in ["GRISE","GRISE  /  PENSIERO","FUORI CAMPO","ISAGI","RIN","EGO","ANRI"] or (i in [2,5] and l[0] in ["BACHIRA","BAROU","NAGI"]),"speaker")
 			a.state.part=j
 			a.state.stage="talk"
 			a.state.pick=0
