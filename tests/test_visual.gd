@@ -149,14 +149,22 @@ func run():
 				a.dialogue()
 				check(a.line_label.get_minimum_size().y<=186,c.lines[n][1])
 				var picture:TextureRect=a.layer.get_node_or_null("DialoguePicture")
-				if i<=4 and c.vn[n]!=null:
+				if i<=5 and c.vn[n]!=null:
 					var stage:Control=a.layer.get_node("SpriteStage")
-					check(stage.get_node("StageBackground").texture.resource_path==c.vn[n].background,"fixed VN background")
+					var background:Texture2D=stage.get_node("StageBackground").texture
+					if i==5 and not ResourceLoader.exists(c.vn[n].background,"Texture2D"):
+						check(background is AtlasTexture and background.atlas==a.Art.BLOCK,"U-20 local background fallback")
+					else:
+						check(background.resource_path==c.vn[n].background,"fixed VN background")
+					if i==5:
+						for actor in c.vn[n].actors:
+							var sprite:TextureRect=stage.find_child("Sprite_"+str(actor.character),true,false)
+							check(sprite!=null and sprite.texture!=null,"U-20 independent sprite")
 					check(a.layer.get_node("DialogueOverlay").color.a<1.0,"transparent caption")
 				else:
-					check(picture!=null and picture.texture!=null and (picture.size.x>=1100 and picture.size.y>=430 if i<=4 else picture.size.y>=500),"large dialogue art")
+					check(picture!=null and picture.texture!=null and (picture.size.x>=1100 and picture.size.y>=430 if i<=5 else picture.size.y>=500),"large dialogue art")
 					if i<=4: check(picture.texture.resource_path==a.hybrid_panel_paths()[int(c.panels[n])-1],"prologue beat art")
-				if i<=4:
+				if i<=5:
 					check(a.line_label.get_minimum_size().y<=68,"prologue dialogue fits caption: "+str(a.line_label.get_minimum_size().y)+" "+c.lines[n][1])
 					inspect()
 				if i==0 and j==0 and n==0:
