@@ -1,5 +1,6 @@
 extends Control
 const Art=preload("res://story/art.gd")
+const Sprites=preload("res://story/sprites.gd")
 const PAPER=Art.PAPER
 const BLACK=Art.BLACK
 const BLUE=Art.BLUE
@@ -323,6 +324,42 @@ func extras():
 		var locked:bool=data.is_empty() or i>data.ch
 		btn("%02d    /    "%i+("Bloccato" if locked else BOOK.data[i].title),70+(i%2)*573,146+int(i/2)*94,545,read_chapter.bind(i)).disabled=locked
 	txt("Rileggi gli episodi sbloccati senza cambiare il salvataggio.",74,560,1100,70,23,PALE)
+	btn("Libreria sprite  /  Anteprima",74,635,450,sprite_gallery.bind(0,0,false,0),true)
+
+# Asset preview, independent of campaign state and saves.
+func sprite_gallery(character_index:int=0,pose_index:int=0,group:bool=false,background_index:int=0):
+	var roster:=Sprites.roster()
+	character_index=posmod(character_index,roster.size())
+	var character:String=roster[character_index]
+	var poses:=Sprites.poses(character)
+	pose_index=posmod(pose_index,poses.size())
+	background_index=posmod(background_index,2)
+	var pose:String=poses[pose_index]
+	var record:Dictionary=Sprites.BOOK.data.characters[character]
+	var expression:String=record.poses[pose].label
+	screen("sprites","LIBRERIA SPRITE  /  60 POSE")
+	var actors:Array=[{"character":character,"pose":pose,"x":0.50,"scale":1.0,"active":true}]
+	if group:
+		actors=[
+			{"character":"isagi" if character!="isagi" else "rin","pose":"neutral","x":0.20,"scale":0.96,"active":false},
+			{"character":character,"pose":pose,"x":0.50,"scale":1.0,"active":true},
+			{"character":"grise" if character!="grise" and character!="isagi" else "bachira","pose":"neutral","x":0.80,"scale":0.96,"active":false}
+		]
+	var bg:=Art.place("corridoio" if background_index==0 else "campetto")
+	Sprites.compose(layer,bg,Rect2(40,98,1200,520),actors)
+	box(40,499,1200,119,Color(0.025,0.06,0.12,0.83))
+	box(40,499,1200,2,CYAN)
+	box(60,473,315,38,Color("15509a"))
+	txt(record.display_name.to_upper(),72,473,290,38,20,Color.WHITE)
+	txt("Espressione: "+expression+"   •   %d / %d"%(pose_index+1,poses.size()),65,516,1148,44,26,Color.WHITE)
+	txt("Anteprima tecnica: lo sfondo non cambia quando cambia la posa.",65,560,1148,44,18,PALE)
+	btn("Personaggio  < ",40,640,185,sprite_gallery.bind(character_index-1,0,group,background_index))
+	btn("Personaggio  >",233,640,185,sprite_gallery.bind(character_index+1,0,group,background_index))
+	btn("Posa  <",426,640,138,sprite_gallery.bind(character_index,pose_index-1,group,background_index))
+	btn("Posa  >",572,640,138,sprite_gallery.bind(character_index,pose_index+1,group,background_index),true)
+	btn("Singolo" if group else "Gruppo",718,640,150,sprite_gallery.bind(character_index,pose_index,not group,background_index))
+	btn("Sfondo",876,640,165,sprite_gallery.bind(character_index,pose_index,group,background_index+1))
+	btn("Archivio",1049,640,191,extras)
 
 func read_chapter(i:int):
 	archive=true

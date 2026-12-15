@@ -38,7 +38,7 @@ jobs:
           test "$(find assets/audio -name '*.wav' | wc -l)" -eq 24
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.0.0-Original-Audio-Samples
+          name: V9.1.0-Original-Audio-Samples
           path: assets/audio/*.wav
           retention-days: 7
           if-no-files-found: error
@@ -62,7 +62,7 @@ jobs:
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/import.log; then exit 1; fi
       - name: Campaign save, routing and playable pair drill
         run: |
-          for test in test_adventure test_story_pair test_story_content test_visual test_immersion test_polish test_balance test_ch00; do
+          for test in test_adventure test_story_pair test_story_content test_visual test_immersion test_polish test_balance test_ch00 test_sprite_library; do
             godot --headless --path . --script tests/$test.gd 2>&1 | tee ci-logs/$test.log
             if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/$test.log; then exit 1; fi
           done
@@ -180,7 +180,7 @@ jobs:
           test "$(find ci-story -name '*.png' | wc -l)" -eq 14
       - uses: actions/upload-artifact@v4
         with:
-          name: Adventure-9.0.0-Controlled-Demos
+          name: Adventure-9.1.0-Controlled-Demos
           path: ci-story/*.png
       - name: Capture the 15 new chapter 00 panels in Godot
         run: |
@@ -191,7 +191,7 @@ jobs:
           test "$(find ci-ch00 -name '*.png' | wc -l)" -eq 15
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.0.0-Chapter00-Panel-Screenshots
+          name: V9.1.0-Chapter00-Panel-Screenshots
           path: ci-ch00/
           if-no-files-found: error
           retention-days: 7
@@ -205,25 +205,25 @@ jobs:
           name: MotionLab-5.10.0-Controlled-Demos
           path: ci-lab/*.png
           retention-days: 7
-      - name: Render actual V9.0.0 inherited gameplay views
+      - name: Render actual V9.1.0 inherited gameplay views
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_arena.gd 2>&1 | tee ci-logs/arena-render.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/arena-render.log; then exit 1; fi
           test "$(find ci-arena -name '*.png' | wc -l)" -eq 20
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.0.0-Regression-Gameplay-Screenshots
+          name: V9.1.0-Regression-Gameplay-Screenshots
           path: ci-arena/
           if-no-files-found: error
           retention-days: 7
       - name: Package complete Godot project including regenerated models
         run: |
           mkdir -p ci-build/source
-          { git ls-files; find assets/audio -name '*.wav'; } | sort -u | zip -q ci-build/source/BlueLock-V9.0.0-Adventure-Godot.zip -@
+          { git ls-files; find assets/audio -name '*.wav'; } | sort -u | zip -q ci-build/source/BlueLock-V9.1.0-Adventure-Godot.zip -@
       - uses: actions/upload-artifact@v4
         with:
-          name: BlueLock-V9.0.0-Adventure-Godot-Project
-          path: ci-build/source/BlueLock-V9.0.0-Adventure-Godot.zip
+          name: BlueLock-V9.1.0-Adventure-Godot-Project
+          path: ci-build/source/BlueLock-V9.1.0-Adventure-Godot.zip
           retention-days: 7
           if-no-files-found: error
       - name: Install matching export templates
@@ -245,7 +245,7 @@ jobs:
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/windows.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: TheSaturdayEgoist-V9.0.0-Windows-debug
+          name: TheSaturdayEgoist-V9.1.0-Windows-debug
           path: ci-build/windows/
           if-no-files-found: error
           retention-days: 7
@@ -270,16 +270,16 @@ jobs:
       - name: Export Android debug APK
         run: |
           mkdir -p ci-build/android
-          godot --headless --path . --export-debug Android "$PWD/ci-build/android/Grise-V9.0.0-Ch00.apk" 2>&1 | tee ci-logs/android.log
-          test -s ci-build/android/Grise-V9.0.0-Ch00.apk
+          godot --headless --path . --export-debug Android "$PWD/ci-build/android/Grise-V9.1.0-Sprites.apk" 2>&1 | tee ci-logs/android.log
+          test -s ci-build/android/Grise-V9.1.0-Sprites.apk
           sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           analyzer="$(find "$sdk/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -1)"
           test -x "$analyzer"
-          "$analyzer" manifest version-code ci-build/android/Grise-V9.0.0-Ch00.apk | tee ci-logs/android-version-code.log
-          "$analyzer" manifest version-name ci-build/android/Grise-V9.0.0-Ch00.apk | tee ci-logs/android-version-name.log
-          grep -x '900' ci-logs/android-version-code.log
-          grep -Fx '9.0.0' ci-logs/android-version-name.log
-          unzip -q ci-build/android/Grise-V9.0.0-Ch00.apk 'assets/*' -d ci-build/check
+          "$analyzer" manifest version-code ci-build/android/Grise-V9.1.0-Sprites.apk | tee ci-logs/android-version-code.log
+          "$analyzer" manifest version-name ci-build/android/Grise-V9.1.0-Sprites.apk | tee ci-logs/android-version-name.log
+          grep -x '910' ci-logs/android-version-code.log
+          grep -Fx '9.1.0' ci-logs/android-version-name.log
+          unzip -q ci-build/android/Grise-V9.1.0-Sprites.apk 'assets/*' -d ci-build/check
           (cd ci-build/check/assets && zip -qr ../pack.zip .)
           timeout 60s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_adventure.gd" 2>&1 | tee ci-logs/pack-android.log
           grep '^PASS reload final' ci-logs/pack-android.log
@@ -288,11 +288,11 @@ jobs:
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/ch00-pack-android.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/pack-android.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/android.log; then exit 1; fi
-          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.1/apksigner" verify --verbose ci-build/android/Grise-V9.0.0-Ch00.apk
+          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.1/apksigner" verify --verbose ci-build/android/Grise-V9.1.0-Sprites.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: TheSaturdayEgoist-V9.0.0-Android-debug
-          path: ci-build/android/Grise-V9.0.0-Ch00.apk
+          name: TheSaturdayEgoist-V9.1.0-Android-debug
+          path: ci-build/android/Grise-V9.1.0-Sprites.apk
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v4
