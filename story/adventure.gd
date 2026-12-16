@@ -7,6 +7,7 @@ const BLUE=Art.BLUE
 var printing:Tween
 const UI = preload("res://interface/ego_theme.gd")
 const BOOK = preload("res://story/chapter.json")
+const NEL = preload("res://story/nel_clubs.json")
 const FIELD = preload("res://gameplay/Training.tscn")
 const HERO = preload("res://assets/ui/grise.svg")
 const CYAN = Color("60ecff")
@@ -165,6 +166,7 @@ func write_slot(slot:="auto"):
 	state.chapter3_revision=1
 	state.chapter4_revision=1
 	state.chapter5_revision=1
+	state.chapter6_revision=1
 	f.store_string(JSON.stringify(state))
 	f.flush()
 	save_error=f.get_error()!=OK
@@ -207,12 +209,24 @@ func read_slot(slot:String)->Dictionary:
 	elif data.get("script_revision",0)<74 and current.has("added_at") and data.line>=current.added_at:
 		data.line+=4
 	if data.line>current.lines.size(): return {}
-	if data.get("stage") not in ["talk","reply","hub","play","result","final"]: return {}
+	if data.get("stage") not in ["talk","reply","master","master_reply","hub","play","result","final"]: return {}
 	if not data.get("log") is Array or not data.get("flags") is Dictionary or not data.get("match") is Dictionary: return {}
 	if data.pick<0 or data.pick>=current.choices.size(): return {}
 	if data.stage in ["hub","play","result"] and data.ch not in [1,2,3,4,5,6]: return {}
 	if data.stage=="final" and data.ch!=7: return {}
 	if not data.has_all(["result","club","bonus","won","intro"]): return {}
+	# Preserve the old scouting index and migrate the abbreviated club name.
+	# A completed legacy scouting run is never forced through the new interview.
+	if data.ch==6 and data.part==2 and data.stage!="talk":
+		var club:Dictionary=NEL.data[data.pick]
+		data.club=club.name
+		data.flags["nel_club_id"]=club.id
+	if data.stage in ["master","master_reply"]:
+		if data.ch!=6 or data.part!=2 or data.line!=current.lines.size(): return {}
+		if data.stage=="master_reply":
+			if not valid_master_choice(data.flags.get("nel_master_choice",-1)): return {}
+			data.flags["nel_master_choice"]=int(data.flags["nel_master_choice"])
+			data.flags["nel_focus"]=NEL.data[data.pick].focus[data.flags["nel_master_choice"]]
 	return data
 
 func home():
@@ -331,20 +345,20 @@ func test_chapters():
 	test_mode=false
 	archive=false
 	state=read_slot("auto")
-	screen("test_chapters","TEST CAPITOLI   /   V9.6.1")
+	screen("test_chapters","TEST CAPITOLI   /   V9.7.1")
 	txt("Seleziona un capitolo senza avanzare nella storia.",64,100,1150,40,23,PALE)
-	for i in 6:
-		var y:int=151+i*73
-		box(64,y,1152,64,Color("14263c"))
-		txt("%02d   /   %s"%[i,BOOK.data[i].title],78,y,548,62,23)
-		btn("Capitolo completo",635,y+5,275,start_test_chapter.bind(i,false),true)
-		btn("Solo prova",925,y+5,275,start_test_chapter.bind(i,true)).disabled=i==0
+	for i in 7:
+		var y:int=145+i*64
+		box(64,y,1152,60,Color("14263c"))
+		txt("%02d   /   %s"%[i,BOOK.data[i].title],78,y,548,60,23)
+		btn("Capitolo completo",635,y+3,275,start_test_chapter.bind(i,false),true)
+		btn("Solo selezione" if i==6 else "Solo prova",925,y+3,275,start_test_chapter.bind(i,true)).disabled=i==0
 	txt("Modalità temporanea: i salvataggi della campagna non vengono modificati.",65,598,1150,38,19,GOLD)
 	btn("Archivio e sprite",65,648,330,extras)
 	btn("Menu principale",885,648,330,home)
 
 func start_test_chapter(i:int,direct:bool=false):
-	if not TEST_CHAPTERS_ENABLED or i<0 or i>5: return
+	if not TEST_CHAPTERS_ENABLED or i<0 or i>6: return
 	remove_field()
 	test_mode=true
 	archive=false
@@ -353,7 +367,7 @@ func start_test_chapter(i:int,direct:bool=false):
 	if direct and i>0:
 		state.part=2
 		state.line=chapter().scenes[2].lines.size()
-		state.stage="play"
+		state.stage="talk" if i==6 else "play"
 	route()
 
 func resume(slot:String):
@@ -373,6 +387,7 @@ func route():
 	write_slot()
 	match state.stage:
 		"talk","reply": dialogue()
+		"master","master_reply": master_dialogue()
 		"hub": hub()
 		"play": play_task()
 		"result": result_screen()
@@ -580,6 +595,9 @@ func dialogue():
 	screen("talk",heading)
 	var deciding:bool=state.line==c.lines.size() and state.stage=="talk"
 	var answer:bool=state.stage=="reply"
+	if state.ch==6 and state.part==2 and deciding:
+		club_selection()
+		return
 	var speaker:String=c.lines[state.line][0] if not deciding and not answer else ""
 	if state.ch<=5 and c.has("panels"):
 		chapter0_dialogue(c,deciding,answer)
@@ -643,6 +661,11 @@ func next_line():
 			if archive: dialogue()
 			else: route()
 			return
+		if state.ch==6:
+			state.stage="master"
+			if archive: master_dialogue()
+			else: route()
+			return
 		if archive: archive=false; extras(); return
 		state.stage="final" if state.ch==7 else ("play" if state.ch==0 else "hub")
 		if state.ch==0: advance(); return
@@ -655,9 +678,16 @@ func slow_finish():
 	line_label.visible_ratio=1.0
 
 func choose(i:int):
+	if i<0 or i>=current_scene().choices.size(): return
+	if state.ch==6 and state.part==2 and state.stage!="talk": return
 	score.cue("receive")
 	state.pick=i
 	state.stage="reply"
+	if state.ch==6 and state.part==2:
+		state.club=NEL.data[i].name
+		state.flags["nel_club_id"]=NEL.data[i].id
+		state.flags.erase("nel_master_choice")
+		state.flags.erase("nel_focus")
 	if archive: dialogue(); return
 	state.flags["decision_%d_%d"%[state.ch,state.part]]=i
 	if state.part<2:
@@ -666,10 +696,75 @@ func choose(i:int):
 		route()
 		return
 	if state.ch==0: state.intro=i
-	if state.ch==6: state.club=current_scene().choices[i].get_slice(" · ",0)
 	if state.ch==3 and i==0: state.skill+=1
 	if i==0: state.rival+=1
 	else: state.bond+=1
+	route()
+
+# The club index is deliberately the legacy scouting index. The interview
+# uses a separate flag so it cannot change the selected football scenario.
+func valid_master_choice(value:Variant)->bool:
+	return typeof(value) in [TYPE_INT,TYPE_FLOAT] and (value==0 or value==1)
+
+func selected_club()->Dictionary:
+	return NEL.data[int(state.pick)]
+
+func club_selection():
+	box(36,102,1208,586,PAPER)
+	Art.headline(txt("SCEGLI IL TUO CLUB",62,110,1155,62,38,BLACK))
+	txt("Cinque filosofie. Una sola scelta per il provino.",65,170,1150,40,22,BLUE)
+	for i in NEL.data.size():
+		var club:Dictionary=NEL.data[i]
+		var y:int=219+i*89
+		box(63,y,1155,80,Color("dce5f1"))
+		box(63,y,6,80,Color(club.accent))
+		txt(club.name,83,y+3,320,36,24,BLACK)
+		txt(club.style,83,y+37,320,38,18,BLUE)
+		txt(club.description,413,y+5,548,70,20,BLACK)
+		btn("Seleziona",985,y+13,211,choose.bind(i)).name="Club"+str(i)
+
+func master_dialogue():
+	var club:=selected_club()
+	var answered:bool=state.stage=="master_reply"
+	screen("master","06   /   COLLOQUIO  •  "+club.name.to_upper())
+	box(36,102,1208,586,PAPER)
+	var backdrop:=Art.place(club.background)
+	if club.background=="sala_video":
+		backdrop=chapter5_texture("res://art/backgrounds/ch05/controllo.webp","sala_video")
+	Art.art(layer,backdrop,52,118,513,312).name="MasterBackground"
+	Art.art(layer,Art.tile(Art.VOICES,1),52,441,208,227)
+	box(270,441,295,227,BLACK)
+	txt("GRISE   /   09",289,454,258,54,24,CYAN)
+	txt(club.style,289,523,258,115,23)
+	box(589,125,625,5,Color(club.accent))
+	Art.headline(txt(club.master.to_upper(),589,141,625,75,29,BLACK))
+	if answered:
+		var index:int=int(state.flags["nel_master_choice"])
+		txt("GRISE  /  "+club.choices[index],589,222,625,74,22,BLUE)
+		txt(club.replies[index],589,302,625,180,25,BLACK).name="MasterReply"
+		txt("OBIETTIVO   /   "+club.focus[index],589,490,625,63,21,BLUE)
+		btn("Conferma e prosegui",589,602,625,complete_master,true)
+	else:
+		txt(club.opening,589,222,625,170,24,BLACK)
+		txt(club.question,589,397,625,62,22,BLUE)
+		for i in club.choices.size():
+			btn(club.choices[i],589,475+i*72,625,choose_master.bind(i),i==0).name="MasterChoice"+str(i)
+
+func choose_master(i:int):
+	if state.ch!=6 or state.stage!="master" or not valid_master_choice(i): return
+	state.flags["nel_master_choice"]=i
+	state.flags["nel_focus"]=selected_club().focus[i]
+	state.stage="master_reply"
+	if archive: master_dialogue()
+	else: route()
+
+func complete_master():
+	if state.ch!=6 or state.stage!="master_reply": return
+	if archive:
+		archive=false
+		extras()
+		return
+	state.stage="hub"
 	route()
 
 func hub():
@@ -698,7 +793,10 @@ func hub():
 	avatar.add_child(sprite)
 	avatar.position=hero-Vector2(21,21)
 	txt("Sfida avanzata   /   Al primo tentativo i difensori anticipano la finta." if campaign_level()==2 else "Tocca il corridoio per muoverti o una porta per entrare.",66,545,730,40,18,PALE)
-	txt("MISSIONE   /   "+chapter().task,65,591,740,82,24)
+	var mission:String=chapter().task
+	if state.ch==6 and state.flags.has("nel_focus"):
+		mission=state.club+"   /   "+str(state.flags["nel_focus"])
+	txt("MISSIONE   /   "+mission,65,591,740,82,24)
 	var visits:=0
 	for i in ROOMS.size():
 		if state.flags.has("%d-%d"%[state.ch,i]): visits+=1
@@ -1200,7 +1298,7 @@ func launch(free:bool):
 	else:
 		field.sim.pair_drill=state.ch==4
 		field.holder_override=1 if state.ch==4 and state.pick==1 else 0
-		field.scenario=6 if state.ch==4 else ([2,8,4,5,7][state.pick] if state.ch==6 else 8)
+		field.scenario=6 if state.ch==4 else (int(selected_club().scenario) if state.ch==6 else 8)
 		field.reset_scenario()
 
 func confirm_concede():

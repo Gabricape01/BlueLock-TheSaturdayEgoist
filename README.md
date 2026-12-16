@@ -1,6 +1,14 @@
 # BLUE LOCK — The Saturday Egoist
-**Versione in sviluppo: V8.1.0 — Android e vignette, hotfix. Ultima baseline verificata: V5.9.8.3 ([CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905)).**  
+**Versione in sviluppo: V9.7.1 — Capitolo 06 Neo Egoist League. Baseline verificata: V9.6.1 ([CI #258](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49755603077)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
+
+## V9.7.1 • Neo Egoist League
+- In campagna, completa il capitolo 05. Dal menu **Test capitoli → 06** avvia il capitolo completo oppure **Solo selezione**. I test non modificano autosave e salvataggio manuale.
+- Leggi le tre scene, confronta le cinque filosofie e seleziona Bastard München, Manshine City, FC Barcha, Ubers o Paris X Gen. Conferma la risposta al colloquio del Master: ciascuno ha due rami originali e specifici, con un obiettivo di crescita registrato nel checkpoint e mostrato nel blocco.
+- **Continua** ripristina anche il colloquio non terminato e la risposta già confermata. La selezione è mantenuta nel provino e nel capitolo 07; i vecchi checkpoint di scouting conservano il loro indice, con il nome del club aggiornato.
+- Si riutilizzano gli ambienti, le illustrazioni e le cinque prove di scouting esistenti. L'obiettivo del Master non introduce nuovi bonus fisici; asta, offerte dinamiche, nuove illustrazioni e duello finale restano aperti.
+- Verifica locale Godot 4.8: import, avvio e 31/32 suite headless riusciti, incluso il capitolo 06 (646 controlli) e football (1095 PASS). La suite visuale riproduce gli stessi sei errori di input sintetico sulla V9.6.1; il workflow ufficiale usa Godot 4.6 e non è stato allentato.
+- [CI e artefatti V9.7.1](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions?query=branch%3Av9.7-chapter06): controllare il run più recente prima di scaricare APK, Windows, progetto e 11 catture controllate. Esportazioni e rendering del nuovo ramo da verificare in CI; test su dispositivo fisico ancora aperto.
 
 ## V8.1 • hotfix Android e vignette
 

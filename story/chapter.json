@@ -5875,9 +5875,9 @@
     }
   },
   {
-    "title": "La tua firma",
+    "title": "Neo Egoist League",
     "place": "LEGA INTERNAZIONALE",
-    "task": "Supera l’ultima prova di scouting",
+    "task": "Incontra il Master e affronta il provino",
     "type": "club",
     "reward": "Offerta di ingaggio",
     "scenes": [
@@ -5887,15 +5887,15 @@
         "lines": [
           [
             "EGO",
-            "Cinque schermi. Ogni osservatore ha selezionato un’azione diversa."
+            "Cinque club, cinque filosofie. Non cercano lo stesso tipo di attaccante."
           ],
           [
             "ANRI",
-            "München vuole una conclusione. City ti lascia solo davanti al portiere."
+            "Bastard München premia la finalizzazione razionale. Manshine City sviluppa il fisico."
           ],
           [
             "ANRI",
-            "Barça ha piazzato un difensore sulla traiettoria. Torino vuole un passaggio tra le linee."
+            "FC Barcha punta sulla creatività. Ubers studia ogni linea di pressione."
           ],
           [
             "GRISE",
@@ -6092,22 +6092,22 @@
           ],
           [
             "EGO",
-            "Quale cartellina apri?"
+            "Scegli il club. Il Master vuole conoscere il tuo progetto."
           ]
         ],
         "choices": [
-          "München · potenza",
-          "City · fisico",
-          "Barça · tecnica",
-          "Torino · tattica",
-          "Paris · velocità"
+          "Bastard München",
+          "Manshine City",
+          "FC Barcha",
+          "Ubers",
+          "Paris X Gen"
         ],
         "reply": [
-          "Una conclusione sotto la traversa.",
-          "Resisti alla pressione.",
-          "Inventa una curva.",
-          "Leggi la linea.",
-          "Attacca prima del difensore."
+          "Hai scelto Bastard München. Il tuo prossimo colloquio riguarda efficienza e conclusione.",
+          "Manshine City ti aspetta. Il Master vuole trasformare il fisico in un vantaggio.",
+          "FC Barcha apre la porta. Dovrai spiegare come rendere imprevedibile il tuo gesto.",
+          "Ubers ti aspetta in sala video. Porta un piano, non solo il destro.",
+          "Paris X Gen ti chiama. Dimostra come guadagnare il primo metro."
         ],
         "background": "res://art/bg/arena.webp",
         "insert": "res://art/cg/osservatori.webp",

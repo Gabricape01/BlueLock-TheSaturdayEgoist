@@ -1,6 +1,14 @@
 # Roadmap — The Saturday Egoist
-Aggiornata il 14/12/2026. Baseline verificata: V5.9.6, [CI](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48969895954).
+Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49755603077).
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
+
+
+## V9.7 • Neo Egoist League
+- **V9.7.1 — implementata, verifica CI in corso:** cinque club selezionabili, dieci rami di colloquio dei Master originali, checkpoint automatico/manuale, ricongiungimento al blocco e provino esistente; Test capitoli 00–06 isolato. Gate: 646 verifiche locali dedicate, regressione capitoli/football, screenshot effettivi e test da pack Windows/Android in CI.
+- **V9.7.2 — pianificata:** regia e asset specifici del capitolo 06, solo dopo validazione della struttura.
+- **V9.7.3 — pianificata:** scouting esteso, asta, offerte, scelta finale di ingaggio, sfida conclusiva e bilanciamento.
+- **V9.8 — pianificata:** rifinitura del capitolo 07, contratto, regalo e verifica completa.
+- Nessuna modifica alla fisica o ai capitoli 00–05/07 nella V9.7.1. La scelta del Master è una preferenza narrativa persistente, non una nuova abilità di campo. Test Android fisico non eseguito.
 
 ## V8.0 • build di prova
 

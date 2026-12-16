@@ -23,3 +23,5 @@ mono_crash.*.json
 *.apk.idsig
 *.keystore
 *.jks
+
+/ci-ch06/

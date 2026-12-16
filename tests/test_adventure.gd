@@ -23,6 +23,10 @@ func journey():
 			a.choose(1)
 			a.next_line()
 		if i in [0,7]: continue
+		if i==6:
+			check(a.page=="master","club interview")
+			a.choose_master(1)
+			a.complete_master()
 		check(a.page=="hub","corridor")
 		a.walk(1)
 		a._process(2)
@@ -97,7 +101,7 @@ func journey():
 			await process_frame
 		check(a.page=="result" and a.state.won,"result "+str(i))
 		a.advance()
-	check(a.page=="final" and a.state.wins==6 and a.state.club=="City","signed contract")
+	check(a.page=="final" and a.state.wins==6 and a.state.club=="Manshine City","signed contract")
 	a.home()
 	a.resume("auto")
 	check(a.page=="final","reload final")
@@ -117,7 +121,7 @@ func journey():
 	var campaign_manual:=FileAccess.get_file_as_string(a.prefix+"manual.json")
 	a.test_chapters()
 	check(a.page=="test_chapters","unlocked QA menu")
-	for i in 6:
+	for i in 7:
 		a.start_test_chapter(i,false)
 		check(a.state.ch==i and a.page=="talk" and a.test_mode,"QA chapter "+str(i))
 		a.write_slot()

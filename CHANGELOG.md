@@ -1,5 +1,13 @@
 # Changelog
 
+## 9.7.1 • Neo Egoist League
+
+- Aggiunta selezione esplicita dei cinque club, colloqui originali per ruolo del Master, due risposte per ciascuno, focus di crescita persistente e accesso QA al capitolo 06 (anche diretto alla selezione).
+- Ripresa del colloquio e della risposta; aggiornamento del nome del club nei checkpoint legacy senza ripetere lo scouting già avviato. Conservati indice e prove di scouting e isolamento dei salvataggi QA.
+- Riutilizzo esclusivo di asset locali; nessuna modifica al motore calcistico o ai dati narrativi dei capitoli 00–05 e 07. Nessuna nuova abilità associata al focus.
+- Locale Godot 4.8: sette GLB validati, import e smoke test riusciti; 31/32 suite headless superate, 646 controlli del capitolo 06 e 1095 PASS football. Test visuale: sei errori di input sintetico riprodotti identici sulla baseline V9.6.1; nessuna regressione nota in questo confronto.
+- CI ufficiale Godot 4.6: aggiunti test capitolo 06 su sorgente e pacchetti Windows/Android e 11 screenshot controllati. Risultato, export e rendering da verificare. Test su dispositivo fisico, asta, nuove illustrazioni e nuove prove ancora aperti.
+
 ## 8.0.0 • build offline di prova
 
 - Allineati titolo e versioni. Conservati identificativo Android e cartella dei salvataggi. Escluso il laboratorio di movimento dai pacchetti.
