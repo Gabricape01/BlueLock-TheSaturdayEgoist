@@ -48,7 +48,19 @@ func run():
 			a.dialogue()
 			var shot:int=int(scene.shots[n])
 			seen[shot]=true
-			check(a.layer.get_node("DialoguePicture").texture==a.shot_texture(shot),"actual NEL panel")
+			var speaker:String=scene.lines[n][0]
+			if speaker=="FUORI CAMPO":
+				check(a.layer.get_node("DialoguePicture").texture==a.shot_texture(shot),"impact panel")
+			else:
+				var stage:Control=a.layer.get_node("SpriteStage")
+				check(stage.get_node("StageBackground").texture!=null,"NEL background")
+				check(stage.has_node("Sprite_grise"),"Grise present")
+				var id:String="grise" if speaker.begins_with("GRISE") else "noa" if speaker=="NOEL NOA" else speaker.to_lower()
+				var actor=stage.find_child("Sprite_"+id,true,false)
+				check(actor!=null and actor.texture!=null and actor.modulate==Color.WHITE,"active speaker "+speaker)
+			a.layer.get_node("PanelZoom").pressed.emit()
+			check(a.layer.get_node("VignetteZoom/PanelArt").texture==a.shot_texture(shot),"actual NEL panel")
+			a.layer.get_node("VignetteZoom").free()
 			check(a.line_label.get_minimum_size().y<=64,"dialogue fits "+a.line_label.text)
 	check(seen.size()==6,"six narrative illustrations")
 	a.home()
@@ -78,10 +90,13 @@ func run():
 			check(a.page=="master" and a.state.pick==club_index,"unfinished interview restored")
 			bounds()
 			var expected_panel:String="res://art/ch06/interviews/"+["munchen","manshine","barcha","ubers","paris"][club_index]+".png"
-			var picture:TextureRect=a.layer.get_node("MasterBackground")
+			var master_id:String=["noa","prince","lavinho","snuffy","loki"][club_index]
+			check(a.layer.has_node("SpriteStage/Sprite_"+master_id),"selected master")
+			check(a.layer.has_node("SpriteStage/Sprite_grise"),"Grise at interview")
+			a.layer.get_node("MasterZoom").pressed.emit()
+			var picture:TextureRect=a.layer.get_node("VignetteZoom/PanelArt")
 			check(picture.texture.resource_path==expected_panel,"correct club art")
 			check(picture.stretch_mode==TextureRect.STRETCH_KEEP_ASPECT_CENTERED,"uncropped")
-			a.layer.get_node("MasterZoom").pressed.emit()
 			check(a.layer.has_node("VignetteZoom"),"full screen interview")
 			a.layer.get_node("VignetteZoom").free()
 			var xp:int=a.state.xp
@@ -97,7 +112,10 @@ func run():
 			a.resume("auto")
 			check(a.state.stage=="master_reply" and a.layer.get_node("MasterReply").text==reply,"interview reply restored")
 			bounds()
-			check(a.layer.get_node("MasterBackground").texture.resource_path==expected_panel,"restored reply art")
+			check(a.layer.has_node("SpriteStage/Sprite_"+master_id),"restored master")
+			a.layer.get_node("MasterZoom").pressed.emit()
+			check(a.layer.get_node("VignetteZoom/PanelArt").texture.resource_path==expected_panel,"restored reply art")
+			a.layer.get_node("VignetteZoom").free()
 			a.complete_master()
 			check(a.page=="hub" and a.state.stage=="hub","hub after interview")
 			a.complete_master()

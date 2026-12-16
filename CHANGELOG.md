@@ -1,5 +1,10 @@
 # Changelog
 
+## V9.7.3 · Dialoghi della Neo Egoist League
+
+Test capitoli → 06 → Capitolo completo. Le battute usano lo sfondo e gli sprite separati dei capitoli precedenti. Vignetta + apre la tavola corrispondente. Il Kaiser Impact appare durante la narrazione fuori campo. Solo selezione permette di provare i cinque colloqui. I sei nuovi personaggi hanno una posa ciascuno, separata dalla galleria delle 100 pose.
+Verifica locale con Godot 4.8, 32 suite superate e 943 controlli del capitolo. La CI produce 17 schermate controllate e le build debug Android e Windows. Per la prova su dispositivo resta da verificare la leggibilità dei testi. [CI precedente](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49810652706).
+
 ## V9.7.2 · Revisione locale del capitolo 06
 Aprire project.godot, premere F5 e scegliere Test capitoli → 06 → Capitolo completo. Solo selezione salta le tre scene. Zoom + mostra la tavola. Le scelte di prova sono isolate dalla campagna.
 Sei tavole narrative attive, Noa con capelli chiari, incontro con Kaiser, Kaiser Impact, consiglio di Noa, cinque colloqui e verdetti per club ed esito. Shader monocromatico sulle tavole del capitolo 06. Grise viene composto con gli sprite della campagna nei colloqui. Gli stemmi dell’interfaccia sono monogrammi originali. Revisione 2. Gli scudetti sono sovrapposti alle quattro divise con ricamo e alla maglia di Noa anche nello zoom. La giacca di Loki è priva di ricamo. Le decorazioni a parete e le immagini sorgente sono invariate. Esportazione locale bloccata dai template mancanti e dalla configurazione Android incompleta.

@@ -11,6 +11,12 @@ func run():
 	a.score.enabled=false
 	root.add_child(a)
 	a.slow=true
+	a.start_test_chapter(6,false)
+	for beat in [[0,0,"ego"],[0,2,"anri"],[1,0,"kaiser"],[1,5,"impact"],[1,9,"isagi"],[2,4,"noa"]]:
+		a.state.part=beat[0]
+		a.state.line=beat[1]
+		a.dialogue()
+		await shot("dialogue_"+beat[2])
 	a.start_test_chapter(6,true)
 	await shot("00_club_selection")
 	for i in 5:
@@ -22,7 +28,7 @@ func run():
 		await shot("%02d_reply"%(i+1))
 	a.queue_free()
 	await create_timer(0.35).timeout
-	print("PASS captured 11 chapter 06 screenshots")
+	print("PASS captured 17 chapter 06 screenshots")
 	quit()
 
 func shot(title:String):

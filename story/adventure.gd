@@ -347,7 +347,7 @@ func test_chapters():
 	test_mode=false
 	archive=false
 	state=read_slot("auto")
-	screen("test_chapters","TEST CAPITOLI   /   V9.7.2")
+	screen("test_chapters","TEST CAPITOLI   /   V9.7.3")
 	txt("Seleziona un capitolo senza avanzare nella storia.",64,100,1150,40,23,PALE)
 	for i in 7:
 		var y:int=145+i*64
@@ -491,6 +491,7 @@ func show_vignette(texture:Texture2D):
 	shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(shade)
 	var full:=Art.art(overlay,texture,16,12,1248,624)
+	full.name="PanelArt"
 	full.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	if state.get("ch")==6:
 		ink(full)
@@ -537,25 +538,33 @@ func vn_background(beat_data:Dictionary)->Texture2D:
 	return load(beat_data.background)
 
 func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
-	var index:=chapter0_panel(c,deciding,answer)
+	var index:=int(c.shots[mini(state.line,c.shots.size()-1)]) if state.ch==6 else chapter0_panel(c,deciding,answer)
 	var primary:Texture2D
-	if state.ch==5:
+	if state.ch==6:
+		primary=shot_texture(index)
+	elif state.ch==5:
 		var files:Array=["01_tunnel.webp","02_controllo.webp","03_stadio.webp"]
 		primary=chapter5_texture("res://art/ch05/"+files[index-1],c.bg)
 	else:
 		primary=load(hybrid_panel_paths()[index-1])
-	var beat_data=chapter0_vn(c,deciding,answer)
+	var beat_data=nel_beat(c,deciding,answer) if state.ch==6 else chapter0_vn(c,deciding,answer)
 	var spoken:bool=beat_data!=null
 	var area:=Rect2(36,94,1208,612)
 	box(36,94,1208,612,Color("03070c"))
 	if spoken:
 		var background:Texture2D=vn_background(beat_data)
-		Sprites.compose(layer,background,area,beat_data.actors)
+		var stage:=Sprites.compose(layer,background,area,beat_data.actors)
+		if state.ch==6: monochrome_stage(stage)
 	else:
 		var picture:=Art.art(layer,primary,36,94,1208,612)
 		picture.name="DialoguePicture"
 		picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		btn("VIGNETTA  +",908,17,180,show_vignette.bind(primary))
+		if state.ch==6:
+			ink(picture)
+			if index==1: screen_crests(picture)
+			if index==4: noa_crest(picture)
+	if not spoken or state.ch==6:
+		btn("VIGNETTA  +",908,17,180,show_vignette.bind(primary)).name="PanelZoom"
 	# Transparent caption overlays the image itself, leaving faces unobstructed.
 	var caption:=box(48,533,1184,163,Color(0.025,0.055,0.10,0.86))
 	caption.name="DialogueOverlay"
@@ -569,8 +578,8 @@ func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 		txt("SCENA %d / 3"%(state.part+1),66,655,1100,30,15,PALE)
 		return
 	var entry:Array=c.lines[state.line] if not answer else ["ESITO",c.reply[state.pick]]
-	var speaker:String=entry[0]
-	if answer and state.part<2: speaker+="  /  "+("RIVALITÀ +1" if state.pick==0 else "INTESA +1")
+	var speaker:String="GRISE" if state.ch==6 and answer else entry[0]
+	if answer and state.part<2 and state.ch!=6: speaker+="  /  "+("RIVALITÀ +1" if state.pick==0 else "INTESA +1")
 	if spoken:
 		box(65,506,325,39,Color("143f74"))
 		box(65,506,5,39,CYAN)
@@ -646,36 +655,51 @@ func screen_crests(picture:TextureRect):
 		var factor:float=width/650.0
 		crest(NEL.data[i],roundi(left+width*centers[i].x-28*factor),roundi(picture.size.y*centers[i].y-27*factor),picture,factor)
 
-func nel_story(c:Dictionary,deciding:bool,answer:bool):
-	var index:int=int(c.shots[mini(state.line,c.shots.size()-1)])
-	var tex:=shot_texture(index)
-	var art:=Art.art(layer,tex,44,95,1192,500)
-	art.name="DialoguePicture"
-	art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ink(art)
-	if index==1: screen_crests(art)
-	if index==4: noa_crest(art)
-	box(44,598,1192,112,Color("080f1bee"))
-	if deciding:
-		txt("GRISE   /   LA TUA SCELTA",68,599,1100,36,19,CYAN)
-		for i in 2:
-			btn(c.choices[i],68+580*i,643,562,choose.bind(i),i==0)
-		return
-	var entry:Array=["GRISE",c.reply[state.pick]] if answer else c.lines[state.line]
-	txt(entry[0],68,600,820,35,19,CYAN)
-	line_label=txt(entry[1],68,635,1130,64,22)
-	if not slow:
-		line_label.visible_ratio=0
-		printing=line_label.create_tween()
-		printing.tween_property(line_label,"visible_ratio",1.0,entry[1].length()*0.017)
-	if answer and c.has("recall"):
-		var choice:int=state.flags.get("decision_6_0",0)
-		txt(c.recall[choice],398,600,810,35,17,PALE).name="Recall"
-	else:
-		btn("Indietro",44,456,137,back_line).disabled=state.line==0 or answer
-		btn("Alla scelta",44,527,137,skip_lines).disabled=answer
-	btn("Zoom  +",1099,456,137,show_vignette.bind(tex))
-	btn("Avanti   →",1099,527,137,next_line,true)
+func monochrome_stage(stage:Node):
+	for child in stage.get_children():
+		if child is TextureRect:
+			ink(child)
+		else:
+			monochrome_stage(child)
+
+func nel_actor(id:String,pose:String,x:float,active:bool)->Dictionary:
+	return {"character":id,"pose":pose,"x":x,"active":active,"scale":1.0 if active else 0.94,"monitor":id=="ego"}
+
+func nel_beat(c:Dictionary,deciding:bool,answer:bool):
+	var n:int=mini(state.line,c.lines.size()-1)
+	var speaker:String="GRISE" if deciding or answer else c.lines[n][0]
+	if speaker=="FUORI CAMPO": return null
+	var player:=speaker.begins_with("GRISE")
+	var pose:String="thinking" if deciding else "determined" if answer else NEL_POSES[state.part][n]
+	var room:String="ch02/campo"
+	var partner:String
+	var expression:String="neutral"
+	match int(state.part):
+		0:
+			room="ch02/sala_video"
+			partner="anri" if n in [2,3,4] else "ego"
+			if partner=="anri": expression=["presenting","analytical","serious"][n-2]
+			else: expression="focused" if player else "commanding" if n==7 else "speaking"
+		1:
+			partner="kaiser" if n<9 else "isagi"
+			if partner=="isagi": expression="surprised" if n>=11 else "focused" if player else "speaking"
+		2:
+			if n<4: partner="kaiser"
+			elif n<7: partner="noa"
+			elif n==9:
+				partner="ego"
+				expression="commanding"
+				room="ch02/sala_video"
+	var actors:Array=[]
+	if partner!="": actors.append(nel_actor(partner,expression,0.73,not player))
+	actors.append(nel_actor("grise",pose,0.5 if partner=="" else 0.2 if partner=="ego" else 0.27,player))
+	return {"background":"res://art/backgrounds/"+room+".webp","actors":actors}
+
+const NEL_POSES=[
+	["neutral","focused","thinking","focused","speaking","neutral","smile","thinking"],
+	["neutral","confident","focused","provocative","focused","surprised","surprised","speaking","angry","thinking","smile","confident","determined"],
+	["focused","confident","neutral","determined","focused","speaking","thinking","thinking","determined","focused"]
+]
 
 func dialogue():
 	var c:=current_scene()
@@ -688,7 +712,7 @@ func dialogue():
 		club_selection()
 		return
 	if state.ch==6:
-		nel_story(c,deciding,answer)
+		chapter0_dialogue(c,deciding,answer)
 		return
 	var speaker:String=c.lines[state.line][0] if not deciding and not answer else ""
 	if state.ch<=5 and c.has("panels"):
@@ -869,32 +893,28 @@ func master_dialogue():
 	var club:=selected_club()
 	var answered:bool=state.stage=="master_reply"
 	screen("master","06   /   COLLOQUIO  •  "+club.name.to_upper())
-	box(36,102,1208,586,PAPER)
-	var path:String="res://art/ch06/interviews/"+club.id+".png"
-	var panel:Texture2D=load(path) if ResourceLoader.exists(path,"Texture2D") else Art.place(club.background)
-	var picture:=Art.art(layer,panel,52,118,513,289)
-	picture.name="MasterBackground"
-	picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ink(picture)
-	interview_frame(layer,picture)
-	btn("VIGNETTA  +",52,414,513,show_vignette.bind(panel)).name="MasterZoom"
-	box(52,480,513,188,BLACK)
-	txt("GRISE   /   09",74,493,467,48,21,CYAN)
-	txt(club.name,74,540,467,57,32)
-	txt(club.style,74,601,467,48,21,PALE)
-	box(589,125,625,5,Color(club.accent))
-	Art.headline(txt(club.master.to_upper(),589,141,625,75,29,BLACK))
+	var panel:Texture2D=load("res://art/ch06/interviews/"+club.id+".png")
+	var master:String={"munchen":"noa","manshine":"prince","barcha":"lavinho","ubers":"snuffy","paris":"loki"}[club.id]
+	var actors:=[nel_actor("grise","determined" if answered else "thinking",0.26,false),nel_actor(master,"neutral",0.74,true)]
+	var stage:=Sprites.compose(layer,Art.place(club.background),Rect2(36,94,1208,612),actors)
+	monochrome_stage(stage)
+	btn("VIGNETTA  +",908,17,180,show_vignette.bind(panel)).name="MasterZoom"
+	box(48,475,1184,221,Color(0.025,0.055,0.10,0.93)).name="DialogueOverlay"
+	box(48,475,1184,2,CYAN)
+	box(65,448,325,39,Color("143f74"))
+	box(65,448,5,39,CYAN)
+	Art.headline(txt(club.master.to_upper(),82,448,300,39,22,Color.WHITE))
 	if answered:
 		var index:int=int(state.flags["nel_master_choice"])
-		txt("GRISE  /  "+club.choices[index],589,222,625,74,22,BLUE)
-		txt(club.replies[index],589,302,625,180,25,BLACK).name="MasterReply"
-		txt("OBIETTIVO   /   "+club.focus[index],589,490,625,63,21,BLUE)
-		btn("Conferma e prosegui",589,602,625,complete_master,true)
+		txt("GRISE  /  "+club.choices[index],68,490,1144,35,19,CYAN)
+		txt(club.replies[index],68,530,1144,82,24).name="MasterReply"
+		txt("OBIETTIVO   /   "+club.focus[index],68,620,740,56,20,CYAN)
+		btn("Conferma e prosegui",847,620,365,complete_master,true)
 	else:
-		txt(club.opening,589,222,625,170,24,BLACK)
-		txt(club.question,589,397,625,62,22,BLUE)
+		txt(club.opening,68,490,1144,77,24)
+		txt(club.question,68,568,1144,40,21,CYAN)
 		for i in club.choices.size():
-			btn(club.choices[i],589,475+i*72,625,choose_master.bind(i),i==0).name="MasterChoice"+str(i)
+			btn(club.choices[i],68+578*i,620,566,choose_master.bind(i),i==0).name="MasterChoice"+str(i)
 
 func choose_master(i:int):
 	if state.ch!=6 or state.stage!="master" or not valid_master_choice(i): return
