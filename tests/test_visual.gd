@@ -119,6 +119,9 @@ func verify_touch(g):
 	touch_press(4,hud,true)
 	check(g.touch.is_empty(),"HUD press not captured by pitch")
 	touch_press(4,hud,false)
+	# The HUD tap can open the pause menu. Restore play before testing the next pointer.
+	if g.paused: g.toggle_pause()
+	check(not g.paused,"pitch active after HUD test")
 	g.center_camera()
 	g.camera.update_view(true)
 

@@ -166,7 +166,7 @@ func write_slot(slot:="auto"):
 	state.chapter3_revision=1
 	state.chapter4_revision=1
 	state.chapter5_revision=1
-	state.chapter6_revision=1
+	state.chapter6_revision=2
 	f.store_string(JSON.stringify(state))
 	f.flush()
 	save_error=f.get_error()!=OK
@@ -205,6 +205,8 @@ func read_slot(slot:String)->Dictionary:
 	elif data.ch==4 and data.get("chapter4_revision",0)<1:
 		data.line=0 if data.stage=="talk" else current.lines.size()
 	elif data.ch==5 and data.get("chapter5_revision",0)<1:
+		data.line=0 if data.stage=="talk" else current.lines.size()
+	elif data.ch==6 and data.get("chapter6_revision",0)<2:
 		data.line=0 if data.stage=="talk" else current.lines.size()
 	elif data.get("script_revision",0)<74 and current.has("added_at") and data.line>=current.added_at:
 		data.line+=4
@@ -345,7 +347,7 @@ func test_chapters():
 	test_mode=false
 	archive=false
 	state=read_slot("auto")
-	screen("test_chapters","TEST CAPITOLI   /   V9.7.1")
+	screen("test_chapters","TEST CAPITOLI   /   V9.7.2")
 	txt("Seleziona un capitolo senza avanzare nella storia.",64,100,1150,40,23,PALE)
 	for i in 7:
 		var y:int=145+i*64
@@ -490,6 +492,14 @@ func show_vignette(texture:Texture2D):
 	overlay.add_child(shade)
 	var full:=Art.art(overlay,texture,16,12,1248,624)
 	full.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if state.get("ch")==6:
+		ink(full)
+		if texture.resource_path.ends_with("01_cinque_schermi.webp"): screen_crests(full)
+		if texture.resource_path.ends_with("04_noa.webp"): noa_crest(full)
+		if page=="master":
+			full.position=Vector2(88,10)
+			full.size=Vector2(1104,621)
+			interview_frame(overlay,full)
 	var close:=Button.new()
 	close.position=Vector2(455,648)
 	close.size=Vector2(370,56)
@@ -588,15 +598,97 @@ func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 	btn("Alla scelta",930,641,144,skip_lines).disabled=answer
 	btn("Avanti   →",1083,641,149,next_line,true)
 
+const NEL_SHOTS=["01_cinque_schermi","02_kaiser","03_kaiser_impact","04_noa","05_confronto","06_provino"]
+
+func ink(item:CanvasItem):
+	var mat:=ShaderMaterial.new()
+	mat.shader=preload("res://story/ink.gdshader")
+	item.material=mat
+
+func shot_texture(number:int)->Texture2D:
+	return load("res://art/ch06/"+NEL_SHOTS[number-1]+".webp")
+
+func crest(club:Dictionary,x:int,y:int,parent:Control=layer,factor:float=1.0):
+	var badge:=Control.new()
+	badge.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	badge.position=Vector2(x,y)
+	badge.scale=Vector2.ONE*factor
+	parent.add_child(badge)
+	var outline:=PackedVector2Array([Vector2(0,0),Vector2(56,0),Vector2(54,38),Vector2(28,55),Vector2(2,38)])
+	for outer in [true,false]:
+		var emblem:=Polygon2D.new()
+		emblem.polygon=outline
+		emblem.color=Color.WHITE if outer else Color("101010")
+		if not outer:
+			emblem.scale=Vector2(0.90,0.90)
+			emblem.position=Vector2(2.8,2.4)
+		badge.add_child(emblem)
+	var initials:=Label.new()
+	initials.text=club.code
+	initials.position=Vector2(0,5)
+	initials.size=Vector2(56,34)
+	initials.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	initials.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	initials.add_theme_font_size_override("font_size",18)
+	initials.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	badge.add_child(initials)
+
+func noa_crest(picture:TextureRect):
+	var width:=picture.size.y*828.0/462.0
+	var left:=(picture.size.x-width)*0.5
+	crest(NEL.data[0],roundi(left+width*0.516),roundi(picture.size.y*0.397),picture,width/1550.0)
+
+func screen_crests(picture:TextureRect):
+	var width:=picture.size.y*828.0/462.0
+	var left:=(picture.size.x-width)*0.5
+	var centers:=[Vector2(0.13,0.50),Vector2(0.355,0.51),Vector2(0.50,0.55),Vector2(0.68,0.49),Vector2(0.86,0.41)]
+	for i in 5:
+		var factor:float=width/650.0
+		crest(NEL.data[i],roundi(left+width*centers[i].x-28*factor),roundi(picture.size.y*centers[i].y-27*factor),picture,factor)
+
+func nel_story(c:Dictionary,deciding:bool,answer:bool):
+	var index:int=int(c.shots[mini(state.line,c.shots.size()-1)])
+	var tex:=shot_texture(index)
+	var art:=Art.art(layer,tex,44,95,1192,500)
+	art.name="DialoguePicture"
+	art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ink(art)
+	if index==1: screen_crests(art)
+	if index==4: noa_crest(art)
+	box(44,598,1192,112,Color("080f1bee"))
+	if deciding:
+		txt("GRISE   /   LA TUA SCELTA",68,599,1100,36,19,CYAN)
+		for i in 2:
+			btn(c.choices[i],68+580*i,643,562,choose.bind(i),i==0)
+		return
+	var entry:Array=["GRISE",c.reply[state.pick]] if answer else c.lines[state.line]
+	txt(entry[0],68,600,820,35,19,CYAN)
+	line_label=txt(entry[1],68,635,1130,64,22)
+	if not slow:
+		line_label.visible_ratio=0
+		printing=line_label.create_tween()
+		printing.tween_property(line_label,"visible_ratio",1.0,entry[1].length()*0.017)
+	if answer and c.has("recall"):
+		var choice:int=state.flags.get("decision_6_0",0)
+		txt(c.recall[choice],398,600,810,35,17,PALE).name="Recall"
+	else:
+		btn("Indietro",44,456,137,back_line).disabled=state.line==0 or answer
+		btn("Alla scelta",44,527,137,skip_lines).disabled=answer
+	btn("Zoom  +",1099,456,137,show_vignette.bind(tex))
+	btn("Avanti   →",1099,527,137,next_line,true)
+
 func dialogue():
 	var c:=current_scene()
 	var heading:String="%02d    /    %s     •     SCENA %d/3"%[state.ch,chapter().place,state.part+1]
-	if state.ch<=5 and c.has("name"): heading="%02d   /   %s    •    SCENA %d/3"%[state.ch,c.name.to_upper(),state.part+1]
+	if state.ch<=6 and c.has("name"): heading="%02d   /   %s    •    SCENA %d/3"%[state.ch,c.name.to_upper(),state.part+1]
 	screen("talk",heading)
 	var deciding:bool=state.line==c.lines.size() and state.stage=="talk"
 	var answer:bool=state.stage=="reply"
 	if state.ch==6 and state.part==2 and deciding:
 		club_selection()
+		return
+	if state.ch==6:
+		nel_story(c,deciding,answer)
 		return
 	var speaker:String=c.lines[state.line][0] if not deciding and not answer else ""
 	if state.ch<=5 and c.has("panels"):
@@ -718,24 +810,78 @@ func club_selection():
 		var y:int=219+i*89
 		box(63,y,1155,80,Color("dce5f1"))
 		box(63,y,6,80,Color(club.accent))
-		txt(club.name,83,y+3,320,36,24,BLACK)
-		txt(club.style,83,y+37,320,38,18,BLUE)
+		crest(club,78,y+13)
+		txt(club.name,147,y+3,262,36,22,BLACK)
+		txt(club.style,147,y+37,262,38,17,BLUE)
 		txt(club.description,413,y+5,548,70,20,BLACK)
 		btn("Seleziona",985,y+13,211,choose.bind(i)).name="Club"+str(i)
+
+# Shared chapter sprite and divider keep the two sides of the interview consistent.
+func interview_frame(parent:Control,picture:TextureRect):
+	var width:=picture.size.x
+	var height:=picture.size.y
+	var club:=selected_club()
+	# Top-left and width of each kit patch in normalized panel coordinates.
+	# Loki's jacket has no embroidered mark.
+	var patches:={
+		"munchen":Vector3(0.765,0.686,0.063),
+		"manshine":Vector3(0.753,0.510,0.091),
+		"barcha":Vector3(0.784,0.657,0.079),
+		"ubers":Vector3(0.838,0.578,0.075)
+	}
+	if patches.has(club.id):
+		var patch:Vector3=patches[club.id]
+		crest(club,roundi(width*patch.x),roundi(height*patch.y),picture,width*patch.z/56.0)
+	var inset:=Control.new()
+	inset.position=picture.position
+	inset.size=Vector2(width*(0.565 if club.id=="barcha" else 0.49),height)
+	inset.clip_contents=true
+	inset.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(inset)
+	var paper:=ColorRect.new()
+	paper.size=inset.size
+	paper.color=Color("181818")
+	inset.add_child(paper)
+	var pose:String="determined" if state.stage=="master_reply" else "thinking"
+	var player:=Art.art(inset,Sprites.texture("grise",pose),inset.size.x*0.5-width*0.29,0,width*0.58,width*0.696)
+	ink(player)
+	var border:=ColorRect.new()
+	border.color=Color.WHITE
+	border.position=Vector2(inset.size.x-4,0)
+	border.size=Vector2(4,height)
+	inset.add_child(border)
+	if club.id=="barcha":
+		var slash:=Polygon2D.new()
+		slash.position=picture.position+Vector2(inset.size.x-4,0)
+		slash.polygon=PackedVector2Array([Vector2.ZERO,Vector2(width*0.105,0),Vector2(0,height*0.56)])
+		slash.color=paper.color
+		parent.add_child(slash)
+		var edge:=Line2D.new()
+		edge.position=slash.position
+		edge.points=PackedVector2Array([Vector2(width*0.105,0),Vector2(2,height*0.56),Vector2(2,height)])
+		edge.width=4
+		edge.default_color=Color.WHITE
+		parent.add_child(edge)
+	var k:=width/580.0
+	crest(club,roundi(picture.position.x+inset.size.x-28*k),roundi(picture.position.y+height-62*k),parent,k)
 
 func master_dialogue():
 	var club:=selected_club()
 	var answered:bool=state.stage=="master_reply"
 	screen("master","06   /   COLLOQUIO  •  "+club.name.to_upper())
 	box(36,102,1208,586,PAPER)
-	var backdrop:=Art.place(club.background)
-	if club.background=="sala_video":
-		backdrop=chapter5_texture("res://art/backgrounds/ch05/controllo.webp","sala_video")
-	Art.art(layer,backdrop,52,118,513,312).name="MasterBackground"
-	Art.art(layer,Art.tile(Art.VOICES,1),52,441,208,227)
-	box(270,441,295,227,BLACK)
-	txt("GRISE   /   09",289,454,258,54,24,CYAN)
-	txt(club.style,289,523,258,115,23)
+	var path:String="res://art/ch06/interviews/"+club.id+".png"
+	var panel:Texture2D=load(path) if ResourceLoader.exists(path,"Texture2D") else Art.place(club.background)
+	var picture:=Art.art(layer,panel,52,118,513,289)
+	picture.name="MasterBackground"
+	picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ink(picture)
+	interview_frame(layer,picture)
+	btn("VIGNETTA  +",52,414,513,show_vignette.bind(panel)).name="MasterZoom"
+	box(52,480,513,188,BLACK)
+	txt("GRISE   /   09",74,493,467,48,21,CYAN)
+	txt(club.name,74,540,467,57,32)
+	txt(club.style,74,601,467,48,21,PALE)
 	box(589,125,625,5,Color(club.accent))
 	Art.headline(txt(club.master.to_upper(),589,141,625,75,29,BLACK))
 	if answered:
@@ -1387,7 +1533,27 @@ func chapter1_result(step:int=0):
 	else:
 		btn("Conferma   /   +%d XP"%reward,885,641,347,advance,true)
 
+func nel_result():
+	var club:=selected_club()
+	screen("result","06   /   "+club.name.to_upper())
+	var art:=Art.art(layer,shot_texture(5 if state.won else 6),44,108,607,340)
+	ink(art)
+	crest(club,54,480)
+	txt(club.master,133,472,504,47,24,CYAN)
+	txt(club.verdict[0 if state.won else 1],133,521,505,90,22)
+	txt("PROVINO SUPERATO" if state.won else "PROVINO NON SUPERATO",682,121,543,64,32,GOLD)
+	txt(club.name+"   /   "+str(state.flags.get("nel_focus",club.style)),682,191,533,76,21,PALE)
+	txt(chapter().post[0 if state.won else 1],682,278,530,114,23)
+	if state.won:
+		txt("Grise  /  Puoi chiamarmi Grise.\nKaiser  /  Non esagerare.",682,392,530,89,22)
+		txt("Potenza, lettura dello spazio e tiro di prima. Ecco la mia formula.",682,484,532,98,21,CYAN)
+	btn("Riprova",679,615,170,begin)
+	btn("Conferma   /   +%d XP"%(50 if state.won else 15),861,615,365,advance,true)
+
 func result_screen():
+	if state.ch==6:
+		nel_result()
+		return
 	if state.ch in [1,2,3,4,5] and chapter().has("post_vn"):
 		chapter1_result()
 		return

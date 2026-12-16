@@ -5876,50 +5876,45 @@
   },
   {
     "title": "Neo Egoist League",
-    "place": "LEGA INTERNAZIONALE",
+    "place": "L’IMPERATORE",
     "task": "Incontra il Master e affronta il provino",
     "type": "club",
     "reward": "Offerta di ingaggio",
     "scenes": [
       {
         "bg": "sala_video",
-        "art": "cinque_schermi",
         "lines": [
           [
             "EGO",
-            "Cinque club, cinque filosofie. Non cercano lo stesso tipo di attaccante."
+            "Cinque ambienti. Cinque interpretazioni del calcio."
+          ],
+          [
+            "EGO",
+            "La tua scelta determinerà quale parte di te verrà maggiormente alla prova."
           ],
           [
             "ANRI",
-            "Bastard München premia la finalizzazione razionale. Manshine City sviluppa il fisico."
+            "Bastard München premia la razionalità. Manshine City punta sullo sviluppo fisico."
           ],
           [
             "ANRI",
-            "FC Barcha punta sulla creatività. Ubers studia ogni linea di pressione."
+            "FC Barcha punta sulla creatività, Ubers sulla tattica. A Paris X Gen i talenti si sfidano."
           ],
           [
             "GRISE",
-            "E Paris?"
+            "E quale pensi sia il migliore per me?"
           ],
           [
-            "ANRI",
-            "Devi servire un uomo mentre corre. Se aspetti che sia libero, hai già perso il tempo."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Non avrei mai immaginato di potermi giocare un contratto con un passaggio."
-          ],
-          [
-            "RIN",
-            "Il tuo destro lo conoscono tutti ormai."
+            "EGO",
+            "Non ho intenzione di scegliere al posto tuo."
           ],
           [
             "GRISE",
-            "E tu cosa mostreresti?"
+            "Comodo."
           ],
           [
-            "RIN",
-            "L’azione che avrei il coraggio di ripetere sullo zero a zero."
+            "EGO",
+            "Se vuoi una carriera in cui qualcun altro prenda tutte le decisioni, hai sbagliato struttura."
           ]
         ],
         "choices": [
@@ -5927,172 +5922,198 @@
           "Scelgo la lettura del campo."
         ],
         "reply": [
-          "Guardo il filmato del primo tiro. Il portiere arretra ancora prima che io colpisca.",
-          "Rivedo la freccia sul vetro. La scelta della corsia è già parte del tiro."
+          "Il mio destro costringe il portiere ad arretrare. Voglio capire come sfruttarlo.",
+          "Prima di guardare la porta, conto le maglie davanti a me."
         ],
-        "background": "res://art/bg/sala_video.webp",
-        "insert": "res://art/cg/cinque_schermi.webp",
         "portrait": [
-          "res://art/portraits/ego_neutral.webp",
-          "res://art/portraits/anri_neutral.webp",
-          "res://art/portraits/anri_neutral.webp",
-          "res://art/portraits/grise_focus.webp",
-          "res://art/portraits/anri_neutral.webp",
           "",
-          "res://art/portraits/rin_neutral.webp",
-          "res://art/portraits/grise_focus.webp",
-          "res://art/portraits/rin_neutral.webp"
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
         ],
         "faces": [
+          8,
           8,
           -1,
           -1,
           1,
-          -1,
+          8,
           1,
-          -1,
+          8
+        ],
+        "name": "Le cinque filosofie",
+        "shots": [
           1,
-          -1
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
         ]
       },
       {
         "bg": "campo",
-        "art": "provino",
         "lines": [
           [
-            "FUORI CAMPO",
-            "Sulla panchina ci sono cinque cartelline. Nessuna contiene una cifra."
+            "KAISER",
+            "Quindi tu saresti la novità di cui parlano."
           ],
           [
             "GRISE",
-            "Quando sapremo quanto vale l’offerta?"
+            "Dipende da chi ne parla."
           ],
           [
-            "EGO",
-            "Quando avrai qualcosa da mostrare."
-          ],
-          [
-            "ISAGI",
-            "Puoi riprovare, ma dopo il primo tentativo saprai già cosa hai rischiato."
+            "KAISER",
+            "Isagi, soprattutto. Dice che hai un tiro interessante."
           ],
           [
             "GRISE",
-            "Ho passato tutta la settimana a cercare di correggere un tiro sbagliato."
+            "Vuoi provarlo?"
           ],
           [
-            "ISAGI",
-            "E se potessi rigiocare quel sabato?"
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Il terzino entra in scivolata. La palla mi arriva mezzo metro a sinistra."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Adesso vedo due possibilità prima ancora che rimbalzi."
-          ],
-          [
-            "GRISE  /  PENSIERO",
-            "Sento ancora il rumore della recinzione. Da quel lato c’era un buco nella rete."
-          ],
-          [
-            "GRISE",
-            "Se sbagliavo col sinistro, mi toccava andare a cercarla nel parcheggio."
+            "KAISER",
+            "Che entusiasmo."
           ],
           [
             "FUORI CAMPO",
-            "Mi scappa da ridere. Per una volta lascio finire il filmato."
+            "La rete si gonfia. Grise sta ancora cercando di seguire il movimento della gamba."
+          ],
+          [
+            "KAISER",
+            "Vedi, il problema dei giocatori con un buon tiro è che spesso credono di essere speciali."
           ],
           [
             "GRISE",
-            "Stavolta il pallone vado a prenderlo io."
+            "E tu invece?"
+          ],
+          [
+            "KAISER",
+            "Io non ho bisogno di crederci."
           ],
           [
             "ISAGI",
-            "Quale rivedi per prima?"
+            "Quello è il Kaiser Impact. La velocità con cui muove la gamba durante il tiro è assurda."
+          ],
+          [
+            "GRISE",
+            "Bene."
+          ],
+          [
+            "ISAGI",
+            "Bene?"
+          ],
+          [
+            "GRISE",
+            "Finalmente ho visto qualcosa che non so ancora fare."
           ]
         ],
         "choices": [
-          "Tiro col sinistro.",
-          "Lascio correre e cerco la sponda."
+          "Studio il suo tiro.",
+          "Guardo quando si libera."
         ],
         "reply": [
-          "Per la prima volta il video nella mia testa finisce con una conclusione immediata.",
-          "Nel riflesso del vetro vedo il compagno libero dietro di me."
+          "Prima che il portiere sposti il peso, Kaiser ha già calciato.",
+          "Isagi ferma il video. Il varco dura un solo passo."
         ],
-        "background": "res://art/bg/campo.webp",
-        "insert": "res://art/cg/provino.webp",
         "portrait": [
           "",
-          "res://art/portraits/grise_focus.webp",
-          "res://art/portraits/ego_neutral.webp",
-          "res://art/portraits/isagi_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/isagi_focus.webp",
           "",
           "",
           "",
           "",
           "",
           "",
-          "res://art/portraits/isagi_focus.webp"
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
         ],
         "recall": [
-          "So già quanto forte riesco a tirare. Adesso devo scegliere quando.",
-          "Prima di guardare la porta ho contato le maglie davanti a me."
+          "La mia potenza conta solo se riesco a usarla in tempo.",
+          "Ho visto lo spazio. Ora devo arrivarci prima."
         ],
-        "added_at": 8,
         "faces": [
           -1,
           1,
-          8,
-          -1,
-          0,
           -1,
           1,
+          -1,
+          -1,
+          -1,
           1,
-          1,
-          0,
+          -1,
           -1,
           3,
-          -1
+          -1,
+          1
+        ],
+        "name": "Michael Kaiser",
+        "shots": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3
         ]
       },
       {
         "bg": "arena",
-        "art": "osservatori",
         "lines": [
           [
-            "EGO",
-            "Ultima prova. La richiesta dell’osservatore apparirà sopra il campo."
+            "KAISER",
+            "Dimmi, piccolo egoista. Qual è la tua arma?"
           ],
           [
             "GRISE",
-            "Una sola azione per farmi ricordare?"
+            "Segnare."
           ],
           [
-            "EGO",
-            "Una per scegliere che giocatore vuoi essere."
-          ],
-          [
-            "ISAGI",
-            "Rin ha rivisto il tuo tiro tre volte. Al quarto replay ha bloccato il video prima del contatto."
+            "KAISER",
+            "Risposta banale."
           ],
           [
             "GRISE",
-            "Voglio che stavolta lo guardi fino in fondo."
+            "Allora giudica il risultato, non la risposta."
           ],
           [
-            "FUORI CAMPO",
-            "Il primo riflettore si accende sulla porta. Gli altri quattro illuminano le corsie."
+            "NOEL NOA",
+            "Non cercare di riprodurre il tiro di Kaiser. Non possiedi le sue caratteristiche."
+          ],
+          [
+            "GRISE",
+            "Quindi cosa dovrei fare?"
+          ],
+          [
+            "NOEL NOA",
+            "Dimostrare che le tue sono sufficienti."
           ],
           [
             "GRISE  /  PENSIERO",
-            "Può bastare una curva, un passaggio, mezzo secondo guadagnato."
+            "La gabbia. Il sinistro. Il movimento senza palla. La sponda di Isagi."
+          ],
+          [
+            "GRISE  /  PENSIERO",
+            "Non devo diventare Kaiser. Devo trovare un modo per segnare che sia soltanto mio."
           ],
           [
             "EGO",
-            "Scegli il club. Il Master vuole conoscere il tuo progetto."
+            "Scegli il club per il tuo provino."
           ]
         ],
         "choices": [
@@ -6109,27 +6130,42 @@
           "Ubers ti aspetta in sala video. Porta un piano, non solo il destro.",
           "Paris X Gen ti chiama. Dimostra come guadagnare il primo metro."
         ],
-        "background": "res://art/bg/arena.webp",
-        "insert": "res://art/cg/osservatori.webp",
         "portrait": [
-          "res://art/portraits/ego_neutral.webp",
-          "res://art/portraits/grise_focus.webp",
-          "res://art/portraits/ego_neutral.webp",
-          "res://art/portraits/isagi_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
           "",
           "",
-          "res://art/portraits/ego_focus.webp"
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
         ],
         "faces": [
-          8,
+          -1,
           1,
-          8,
           -1,
-          0,
+          1,
           -1,
+          1,
+          -1,
+          1,
           1,
           8
+        ],
+        "name": "L’ultima prova",
+        "shots": [
+          5,
+          5,
+          5,
+          5,
+          4,
+          4,
+          4,
+          6,
+          6,
+          6
         ]
       }
     ],
@@ -6141,8 +6177,8 @@
       "Gli osservatori hanno visto anche il movimento prima del tocco."
     ],
     "post": [
-      "Rin  /  L’ho guardato tutto. Adesso saprei come fermarti.",
-      "Ego  /  Ho scritto una cosa sul foglio. «Rivedere Grise sabato.»"
+      "Kaiser  /  Interessante. Almeno adesso non dovrò ricordarmi il tuo numero.",
+      "Grise  /  Ho riconosciuto lo spazio troppo tardi. Ora so dove guardare."
     ]
   },
   {

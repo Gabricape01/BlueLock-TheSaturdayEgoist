@@ -37,6 +37,21 @@ func run():
 	a.prefix="user://ch06_test_%d_"%Time.get_ticks_usec()
 	root.add_child(a)
 	a.slow=true
+	a.start_test_chapter(6,false)
+	var seen:Dictionary={}
+	for part in 3:
+		a.state.part=part
+		var scene:Dictionary=a.current_scene()
+		check(scene.shots.size()==scene.lines.size(),"shot alignment")
+		for n in scene.lines.size():
+			a.state.line=n
+			a.dialogue()
+			var shot:int=int(scene.shots[n])
+			seen[shot]=true
+			check(a.layer.get_node("DialoguePicture").texture==a.shot_texture(shot),"actual NEL panel")
+			check(a.line_label.get_minimum_size().y<=64,"dialogue fits "+a.line_label.text)
+	check(seen.size()==6,"six narrative illustrations")
+	a.home()
 	var ids:Array=[]
 	var names:Array=[]
 	var responses:Array=[]
@@ -62,6 +77,13 @@ func run():
 			a.resume("auto")
 			check(a.page=="master" and a.state.pick==club_index,"unfinished interview restored")
 			bounds()
+			var expected_panel:String="res://art/ch06/interviews/"+["munchen","manshine","barcha","ubers","paris"][club_index]+".png"
+			var picture:TextureRect=a.layer.get_node("MasterBackground")
+			check(picture.texture.resource_path==expected_panel,"correct club art")
+			check(picture.stretch_mode==TextureRect.STRETCH_KEEP_ASPECT_CENTERED,"uncropped")
+			a.layer.get_node("MasterZoom").pressed.emit()
+			check(a.layer.has_node("VignetteZoom"),"full screen interview")
+			a.layer.get_node("VignetteZoom").free()
 			var xp:int=a.state.xp
 			var stats:Array=[a.state.bond,a.state.rival,a.state.skill]
 			a.layer.get_node("MasterChoice"+str(answer_index)).pressed.emit()
@@ -75,6 +97,7 @@ func run():
 			a.resume("auto")
 			check(a.state.stage=="master_reply" and a.layer.get_node("MasterReply").text==reply,"interview reply restored")
 			bounds()
+			check(a.layer.get_node("MasterBackground").texture.resource_path==expected_panel,"restored reply art")
 			a.complete_master()
 			check(a.page=="hub" and a.state.stage=="hub","hub after interview")
 			a.complete_master()

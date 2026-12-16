@@ -3,9 +3,15 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.7.2 · Revisione locale del capitolo 06
+Aprire project.godot, premere F5 e scegliere Test capitoli → 06 → Capitolo completo. Solo selezione salta le tre scene. Zoom + mostra la tavola. Le scelte di prova sono isolate dalla campagna.
+Sei tavole narrative attive, Noa con capelli chiari, incontro con Kaiser, Kaiser Impact, consiglio di Noa, cinque colloqui e verdetti per club ed esito. Shader monocromatico sulle tavole del capitolo 06. Grise viene composto con gli sprite della campagna nei colloqui. Gli stemmi dell’interfaccia sono monogrammi originali. Revisione 2. Gli scudetti sono sovrapposti alle quattro divise con ricamo e alla maglia di Noa anche nello zoom. La giacca di Loki è priva di ricamo. Le decorazioni a parete e le immagini sorgente sono invariate. Esportazione locale bloccata dai template mancanti e dalla configurazione Android incompleta.
+Il salvataggio 9.7.1 riparte dall’inizio della scena parlata riscritta, mantenendo le scelte confermate. Modelli animati ripristinati dalla build validata V9.6.1. Nessuna modifica al motore.
+Godot 4.8 locale, 32/32 suite superate, 822 controlli capitolo 06, 1095 PASS football. Il test degli input ripristina il gioco dopo il tocco su Pausa prima di simulare il mouse. Tutti i controlli originali restano attivi. Catture software 1280×720 mediante tests/render_nel_review.gd e tests/render_review_story.gd, rispettivamente user://review e user://reviewstory. Esiti controllati. Avviso cache shader non scrivibile durante il rendering. Nessuna verifica su dispositivo o build esportata. Per compilare seguire la sezione Avvio. CI di riferimento [V9.7.1](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49762698035).
+
 ## V9.7 • Neo Egoist League
 - **V9.7.1 — implementata, verifica CI in corso:** cinque club selezionabili, dieci rami di colloquio dei Master originali, checkpoint automatico/manuale, ricongiungimento al blocco e provino esistente; Test capitoli 00–06 isolato. Gate: 646 verifiche locali dedicate, regressione capitoli/football, screenshot effettivi e test da pack Windows/Android in CI.
-- **V9.7.2 — pianificata:** regia e asset specifici del capitolo 06, solo dopo validazione della struttura.
+- **V9.7.2 — revisione locale:** regia e asset specifici del capitolo 06, solo dopo validazione della struttura.
 - **V9.7.3 — pianificata:** scouting esteso, asta, offerte, scelta finale di ingaggio, sfida conclusiva e bilanciamento.
 - **V9.8 — pianificata:** rifinitura del capitolo 07, contratto, regalo e verifica completa.
 - Nessuna modifica alla fisica o ai capitoli 00–05/07 nella V9.7.1. La scelta del Master è una preferenza narrativa persistente, non una nuova abilità di campo. Test Android fisico non eseguito.
