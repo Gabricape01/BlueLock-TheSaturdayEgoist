@@ -164,6 +164,9 @@ func run():
 				else:
 					check(picture!=null and picture.texture!=null and (picture.size.x>=1100 and picture.size.y>=430 if i<=5 else picture.size.y>=500),"large dialogue art")
 					if i<=4: check(picture.texture.resource_path==a.hybrid_panel_paths()[int(c.panels[n])-1],"prologue beat art")
+					if i==5:
+						var names:Array=["01_tunnel.webp","02_controllo.webp","03_stadio.webp"]
+						check(picture.texture.resource_path=="res://art/ch05/"+names[int(c.panels[n])-1],"U-20 dedicated narrative illustration")
 				if i<=5:
 					check(a.line_label.get_minimum_size().y<=68,"prologue dialogue fits caption: "+str(a.line_label.get_minimum_size().y)+" "+c.lines[n][1])
 					inspect()
