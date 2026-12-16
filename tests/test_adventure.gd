@@ -110,6 +110,34 @@ func journey():
 	check(a.page=="home","exit training")
 	for slot in ["manual","auto"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(a.prefix+slot+".json"))
+	# Independent QA chapters never mutate campaign files.
+	a.fresh()
+	a.manual()
+	var campaign_auto:=FileAccess.get_file_as_string(a.prefix+"auto.json")
+	var campaign_manual:=FileAccess.get_file_as_string(a.prefix+"manual.json")
+	a.test_chapters()
+	check(a.page=="test_chapters","unlocked QA menu")
+	for i in 6:
+		a.start_test_chapter(i,false)
+		check(a.state.ch==i and a.page=="talk" and a.test_mode,"QA chapter "+str(i))
+		a.write_slot()
+		a.manual()
+		a.home()
+		check(a.page=="test_chapters","QA return to selection")
+	for i in range(1,6):
+		a.start_test_chapter(i,true)
+		check(a.page in ["trial","pitch","u20_intro"],"QA direct gameplay "+str(i))
+		if i==5:
+			a.u20_skip()
+			check(a.page=="pitch" and a.field.sim.team_ids(0).size()==4,"QA 4v4 playable")
+		a.home()
+	a.start_test_chapter(0,false)
+	a.advance()
+	check(a.page=="test_chapters","QA chapter completion")
+	check(FileAccess.get_file_as_string(a.prefix+"auto.json")==campaign_auto,"QA preserves auto save")
+	check(FileAccess.get_file_as_string(a.prefix+"manual.json")==campaign_manual,"QA preserves manual save")
+	for slot in ["auto","manual"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(a.prefix+slot+".json"))
 	a.queue_free()
 	await create_timer(0.15).timeout
 	quit(1 if errors else 0)

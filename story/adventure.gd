@@ -60,6 +60,9 @@ var activity := ""
 var practice := false
 
 var archive := false
+# Temporary QA menu, disabled in the final gift build.
+const TEST_CHAPTERS_ENABLED := true
+var test_mode := false
 var save_error := false
 
 var score:=preload("res://story/score.gd").new()
@@ -150,6 +153,7 @@ func spread(index:int):
 	box(59,122,53,6,BLUE)
 
 func write_slot(slot:="auto"):
+	if test_mode: return
 	var path:=prefix+slot+".json"
 	var f:=FileAccess.open(path+".tmp",FileAccess.WRITE)
 	save_error=f==null
@@ -212,6 +216,9 @@ func read_slot(slot:String)->Dictionary:
 	return data
 
 func home():
+	if test_mode:
+		test_chapters()
+		return
 	if is_instance_valid(field): remove_field()
 	archive=false
 	screen("home","THE SATURDAY EGOIST")
@@ -224,7 +231,7 @@ func home():
 	btn("Nuova partita",70,447,273,confirm_new,auto.is_empty())
 	btn("Carica manuale",355,447,273,resume.bind("manual")).disabled=read_slot("manual").is_empty()
 	btn("Allenamento",70,512,273,launch.bind(true))
-	btn("Extra  /  Capitoli",355,512,273,extras)
+	btn("Test capitoli" if TEST_CHAPTERS_ENABLED else "Extra  /  Capitoli",355,512,273,test_chapters if TEST_CHAPTERS_ENABLED else extras)
 	btn("Impostazioni",70,577,273,settings)
 	btn("Test touch  ·  V"+str(ProjectSettings.get_setting("application/config/version")),355,577,273,touch_probe)
 
@@ -308,11 +315,48 @@ func confirm_new():
 	btn("Annulla",68,410,250,home)
 	btn("Ricomincia",332,410,250,fresh,true)
 
+func initial_state()->Dictionary:
+	return {"version":1,"part":0,"ch":0,"line":0,"stage":"talk","xp":0,"bond":0,"rival":0,"skill":0,"wins":0,"pick":0,"tries":0,"log":[],"flags":{},"match":{},"result":"","club":"","bonus":false,"won":false,"intro":0}
+
 func fresh():
-	state={"version":1,"part":0,"ch":0,"line":0,"stage":"talk","xp":0,"bond":0,"rival":0,"skill":0,"wins":0,"pick":0,"tries":0,"log":[],"flags":{},"match":{},"result":"","club":"","bonus":false,"won":false,"intro":0}
+	test_mode=false
+	state=initial_state()
+	route()
+
+func test_chapters():
+	if not TEST_CHAPTERS_ENABLED:
+		home()
+		return
+	remove_field()
+	test_mode=false
+	archive=false
+	screen("test_chapters","TEST CAPITOLI   /   V9.6.1")
+	txt("Seleziona un capitolo senza avanzare nella storia.",64,100,1150,40,23,PALE)
+	for i in 6:
+		var y:int=151+i*73
+		box(64,y,1152,64,Color("14263c"))
+		txt("%02d   /   %s"%[i,BOOK.data[i].title],78,y,548,62,23)
+		btn("Capitolo completo",635,y+5,275,start_test_chapter.bind(i,false),true)
+		btn("Solo prova",925,y+5,275,start_test_chapter.bind(i,true)).disabled=i==0
+	txt("Modalità temporanea: i salvataggi della campagna non vengono modificati.",65,598,1150,38,19,GOLD)
+	btn("Archivio e sprite",65,648,330,extras)
+	btn("Menu principale",885,648,330,home)
+
+func start_test_chapter(i:int,direct:bool=false):
+	if not TEST_CHAPTERS_ENABLED or i<0 or i>5: return
+	remove_field()
+	test_mode=true
+	archive=false
+	state=initial_state()
+	state.ch=i
+	if direct and i>0:
+		state.part=2
+		state.line=chapter().scenes[2].lines.size()
+		state.stage="play"
 	route()
 
 func resume(slot:String):
+	test_mode=false
 	state=read_slot(slot)
 	if state.is_empty(): home(); return
 	route()
@@ -664,6 +708,9 @@ func hub():
 	btn("Vai alla prova   →",875,601,330,begin,true)
 
 func manual():
+	if test_mode:
+		if not layer.has_node("Saved"): txt("Test: nessun salvataggio",816,94,400,40,16,GOLD).name="Saved"
+		return
 	write_slot("manual")
 	if layer.has_node("Saved"): return
 	txt("Salvataggio riuscito" if not save_error else "Errore di scrittura",816,94,400,40,16,GOLD).name="Saved"
@@ -1261,6 +1308,9 @@ func result_screen():
 	btn("Conferma   /   +%d XP"%reward,267,591,351,advance,true)
 
 func advance():
+	if test_mode:
+		test_chapters()
+		return
 	if state.ch>0:
 		state.xp+=50 if state.won else 15
 		if state.won: state.wins+=1
