@@ -1,41 +1,160 @@
 # BLUE LOCK — The Saturday Egoist
-## V5.1 — Godot migration / football prototype
+**Versione in sviluppo: V9.7.2 — Capitolo 06 Neo Egoist League. Baseline verificata: V9.6.1 ([CI #258](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49755603077)).**  
+Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
 
-Progetto sorgente Godot 4.3+ (GDScript, renderer Compatibility). Il gioco HTML 5.0 resta il riferimento narrativo e non è sovrascritto. Questa consegna è un prototipo isolato di allenamento: non contiene ancora gli episodi della campagna, i salvataggi del browser, XP o abilità speciali.
+## V9.7.2 · Revisione locale del capitolo 06
+Aprire project.godot, premere F5 e scegliere Test capitoli → 06 → Capitolo completo. Solo selezione salta le tre scene. Zoom + mostra la tavola. Le scelte di prova sono isolate dalla campagna.
+Sei tavole narrative attive, Noa con capelli chiari, incontro con Kaiser, Kaiser Impact, consiglio di Noa, cinque colloqui e verdetti per club ed esito. Shader monocromatico sulle tavole del capitolo 06. Grise viene composto con gli sprite della campagna nei colloqui. Gli stemmi dell’interfaccia sono monogrammi originali. Revisione 2. Gli scudetti sono sovrapposti alle quattro divise con ricamo e alla maglia di Noa anche nello zoom. La giacca di Loki è priva di ricamo. Le decorazioni a parete e le immagini sorgente sono invariate. Esportazione locale bloccata dai template mancanti e dalla configurazione Android incompleta.
+Il salvataggio 9.7.1 riparte dall’inizio della scena parlata riscritta, mantenendo le scelte confermate. Modelli animati ripristinati dalla build validata V9.6.1. Nessuna modifica al motore.
+Godot 4.8 locale, 32/32 suite superate, 822 controlli capitolo 06, 1095 PASS football. Il test degli input ripristina il gioco dopo il tocco su Pausa prima di simulare il mouse. Tutti i controlli originali restano attivi. Catture software 1280×720 mediante tests/render_nel_review.gd e tests/render_review_story.gd, rispettivamente user://review e user://reviewstory. Esiti controllati. Avviso cache shader non scrivibile durante il rendering. Nessuna verifica su dispositivo o build esportata. Per compilare seguire la sezione Avvio. CI di riferimento [V9.7.1](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49762698035).
 
-### Avvio su PC
-1. Estrai lo ZIP. Installa Godot 4 (edizione standard, non .NET) da https://godotengine.org/download/windows/.
-2. Apri Godot, Importa, scegli `project.godot` in questa cartella. Attendi l'importazione dei sette GLB.
-3. Premi F6 con Training.tscn aperta o F5 per avviare il progetto.
+## V9.7.1 • Neo Egoist League
+- In campagna, completa il capitolo 05. Dal menu **Test capitoli → 06** avvia il capitolo completo oppure **Solo selezione**. I test non modificano autosave e salvataggio manuale.
+- Leggi le tre scene, confronta le cinque filosofie e seleziona Bastard München, Manshine City, FC Barcha, Ubers o Paris X Gen. Conferma la risposta al colloquio del Master: ciascuno ha due rami originali e specifici, con un obiettivo di crescita registrato nel checkpoint e mostrato nel blocco.
+- **Continua** ripristina anche il colloquio non terminato e la risposta già confermata. La selezione è mantenuta nel provino e nel capitolo 07; i vecchi checkpoint di scouting conservano il loro indice, con il nome del club aggiornato.
+- Si riutilizzano gli ambienti, le illustrazioni e le cinque prove di scouting esistenti. L'obiettivo del Master non introduce nuovi bonus fisici; asta, offerte dinamiche, nuove illustrazioni e duello finale restano aperti.
+- Verifica locale Godot 4.8: import, avvio e 31/32 suite headless riusciti, incluso il capitolo 06 (646 controlli) e football (1095 PASS). La suite visuale riproduce gli stessi sei errori di input sintetico sulla V9.6.1; il workflow ufficiale usa Godot 4.6 e non è stato allentato.
+- [CI e artefatti V9.7.1](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions?query=branch%3Av9.7-chapter06): controllare il run più recente prima di scaricare APK, Windows, progetto e 11 catture controllate. Esportazioni e rendering del nuovo ramo da verificare in CI; test su dispositivo fisico ancora aperto.
 
-### Controlli
-- Trascina dal pallone per disegnare la traiettoria: Passaggio, Pallonetto o Tiro (modalità nella barra inferiore). Per il tiro mira alla porta avversaria, verso -Z. Il cursore Forza scala la velocità iniziale; un arco nel gesto applica spin.
-- Da qualunque altro punto del campo trascina per orbitare liberamente; mouse destro orbita sempre. Rotellina per zoom, tasto centrale per pan. Q/E ruota, C cambia camera, Spazio centra, R rewind, Esc pausa.
-- Android: un dito dal pallone disegna; un dito altrove ruota; due dita zoom/pan; doppio tocco vicino a un giocatore per avvicinarsi. Il pulsante camera alterna Hero, Libera, Tattica, Ravvicinata. Centra torna alla visuale iniziale.
-- In decisione la fisica è ferma, ma la camera è libera. Durante il volo si muovono sia compagni sia avversari. Rewind ripristina lo snapshot prima del calcio. Nessun costo o limite ai tentativi. I record delle prove completate vengono salvati in `user://training_51.json`.
+## V8.1 • hotfix Android e vignette
 
-### Android (APK debug per test privato)
-Il progetto è predisposto, **non è un APK compilato**. Da Godot su Windows: installa i template di esportazione della stessa versione (Editor > Manage Export Templates), OpenJDK 17 e Android SDK; configura i relativi percorsi in Editor Settings > Export > Android. Poi Project > Export > Android > Export Project, seleziona APK e debug. Crea la cartella `build` se necessario. Il preset usa arm64, orientamento orizzontale, nessuna autorizzazione Internet esplicita. Per telefoni più vecchi abilita anche armeabi-v7a. Istruzioni ufficiali: https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html
+- I tocchi sul campo vengono acquisiti prima dei controlli GUI; un dito disegna dal pallone o ruota la camera da una zona libera, due dita zoomano e spostano la visuale. I tocchi iniziati sulla HUD restano ai pulsanti. Il passaggio in background annulla il gesto.
+- Ogni battuta usa un'immagine locale a 655 × 506 unità virtuali, senza ritagliarla. VIGNETTA + apre la vista ingrandita. Se un file individuale non è presente, si usa un'immagine degli atlanti inclusi; per Rin e Anri, senza ritratto disponibile, si mostra l'ambiente. Non sono state create nuove illustrazioni: i ritratti e le scene specifiche mancanti saranno da completare con la regia narrativa.
+- Campagna, testi, IA, salvataggi e simulazione restano invariati. Il test visuale include eventi touch sintetici via viewport. Il test su dispositivo Android fisico rimane necessario.
+- [Build e test del ramo V8.1](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions?query=branch%3Av8.1-android-visual-hotfix).
 
-### Architettura
-- `engine/football.gd`: simulazione a 60 Hz separata dalla grafica, gravità, rotolamento, rimbalzo, spin, predizione dei punti futuri, velocità/accelerazione/reazione individuali, competizione sul pallone e rewind. Non imposta a priori chi riceve. Il portiere ha limiti di movimento e altezza separati. La fisica è semplificata e non usa RigidBody3D, per controllare la ripetibilità.
-- `engine/camera_rig.gd`: orbit, zoom, pan, quattro inquadrature.
-- `engine/arena.gd`: arena procedurale, porte e reti, illuminazione; pareti nascoste quando impediscono la visuale.
-- `engine/toon.gdshader`: materiale toon iniziale; non include contorni o skinning avanzato.
-- `gameplay/scenarios.gd`: 12 scenari configurabili, 10 ripresi dal prototipo più 2 per contesa e palla vagante.
-- `gameplay/training.gd`: collegamento tra simulazione, scene, asset, controlli touch/mouse e HUD.
-- `assets/*.glb`: sette varianti procedurali con palette, corporature e capelli differenziati e 6 clip ciascuna (Idle, Run, Sprint, Pass, Shot, Receive). Le parti sono articolate rigidamente: non sono ancora modelli finali con mesh pesata. Grise usa un aspetto provvisorio.
-- `tools/generate_characters.py`, `tools/character_base.py`: sorgenti Python per rigenerare gli asset (numpy, scipy, trimesh).
+## V8.0 • prova offline
 
-### Collaudo
-Eseguito `python tests/validate_assets.py`: 7 GLB validati strutturalmente (header/chunk, riferimenti, buffer e sei animazioni). Godot e SDK Android non sono disponibili nell'ambiente di preparazione, quindi importazione, shader, gameplay, prestazioni, touch e compilazione APK non sono stati verificati nel motore. Il seguente test è incluso ma **non eseguito**:
+- Android ARM64, da Android 7. Apri Grise-V8.apk e installa la build di prova. Usa lo schermo in orizzontale. Una firma debug diversa può impedire l’aggiornamento. Disinstallare cancella i salvataggi locali.
+- Windows x64. Estrai lo ZIP e apri Grise-V8.exe. I dati sono incorporati. Il file di prova è privo di firma Authenticode.
+- Tocca o fai clic su Nuova partita. Usa Avanti e seleziona le risposte. Nel blocco tocca le porte, in campo trascina dal pallone per passare o tirare. Continua ripristina il salvataggio automatico.
+- Per ricompilare servono Godot 4.6 e i suoi modelli, Java e SDK Android con chiave debug locale. Genera i WAV con `python3 tools/generate_audio.py`, esegui `godot --headless --editor --import`, crea la cartella build e usa `godot --headless --export-debug Android` e `godot --headless --export-debug "Windows Desktop"`.
+- [Ramo V8.0](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/tree/v8.0-offline). Esportazioni verificate localmente. Gli artefatti delle versioni storiche qui sotto appartengono a build precedenti.
 
+## Espressioni e ritmo • 7.4
+
+- In ciascun capitolo la prima scelta torna come pensiero di Grise dopo la seconda risposta. Continua converte gli indici delle battute della V7.3. I ritratti nuovi riguardano Grise, Sami, Nico ed Ego.
+- Impostazioni permette di disattivare il tema della storia. Il livello generale, la musica e gli effetti dei menu seguono il mixer dell’allenamento. In partita rimane solo l’audio del campo.
+- Con almeno tre vittorie, nei capitoli 5 e 6 il primo tentativo parte a livello avanzato. Un nuovo tentativo ripristina il livello normale, dal terzo si passa a quello assistito. La preferenza assistita ha sempre priorità. Prova a uscire dalla parte opposta al difensore.
+
+## Immersione • 7.3
+
+- Avvia con F5 e usa Continua per riprendere la campagna esistente. Nel blocco tocca una porta, poi il pavimento per spostarti o un pulsante per raggiungere la persona o l’oggetto indicato. Puoi usare anche le frecce. Gli interni sono illustrazioni con un’area percorribile e due punti interattivi per stanza.
+- In palestra premi Calcia nella fascia verde. In sala video ripeti la sequenza. Sul campo tocca i bersagli mobili. Il primo allenamento superato in ciascun capitolo assegna 15 XP, un punto di controllo e 25 punti Flow. I ricordi in mensa e negli spogliatoi danno 5 XP ciascuno, una volta per campagna.
+- Nelle azioni offensive di storia usa Dribbla SX/DX se Grise ha palla oppure Taglia SX/DX se la possiede un alleato. Hai una scelta laterale prima del calcio successivo. I difensori possono intervenire durante il movimento. Traccia il tiro o il passaggio come di consueto. Rewind ripristina la situazione precedente. In pausa, Regia disattiva gli inserti manga.
+- Il contratto finale è un ricordo di gioco. Firma come Grise sblocca la carta e il regalo. I pulsanti PNG tentano il salvataggio in Download e, se necessario, nella cartella dati del gioco. Controlla il percorso mostrato. Il salvataggio dell’immagine richiede il rendering.
+- Esegui godot --headless -s tests/test_immersion.gd per verificare il movimento e il percorso di interazione. Il workflow grafico include anche la verifica dei due PNG.
+
+## Grafica • 7.2
+
+Avvia con F5. Per vedere il prologo da capo usa Extra e seleziona L’invito, oppure scegli Nuova partita. Il menu e le scene usano i tre file WebP in art. Le illustrazioni di Grise e gli ambienti sono originali, la vignetta con Ego è ritagliata dalla roadmap fornita. Le 24 scene riusano vignette e 13 ambienti. La mensa e il corridoio sono accessibili nel blocco. Le stanze restano schermate interattive. I ritratti individuali per tutti i dialoghi sono ancora da produrre.
+
+In attacco la campagna ha una visuale più bassa. Tocca il selettore della visuale per cambiarla. Nei match il tabellone mostra il punteggio incluso il turno in attesa di conferma. La schermata del risultato anticipa gli XP assegnati alla conferma. La barra indica il progresso previsto nel livello, che cambia ogni 60 XP.
+
+Esegui godot --headless -s tests/test_visual.gd per verificare la copertura degli sfondi, le dimensioni dei comandi e la proiezione della palla. Le nove immagini di tests/render_story.gd richiedono un display grafico.
+
+## Storia • 7.1
+
+Il prologo parte dal campo del sabato. Sami e Nico salutano Marco prima della navetta. Dentro il blocco Grise incontra Isagi, Rin, Ego e Anri. I dialoghi sono originali. Le tre scene per capitolo offrono 24 decisioni. Alla scelta salta al prossimo bivio. La prima risposta nelle due scene introduttive aumenta la rivalità e può fornire tempo o controllo, la seconda aumenta l’intesa. La terza scena conserva la scelta della V7.0. Il profilo mostra le statistiche.
+
+Ogni capitolo dal primo al sesto propone una consegna facoltativa. Segui la stanza indicata in basso, accetta e raggiungi la seconda per ottenere 20 XP e un punto intesa. Il salvataggio V7.0 mantiene risultati e progressi. Un dialogo V7.0 non ancora concluso ricomincia dal primo scambio del capitolo.
+
+Per la grafica futura ogni scena in story/chapter.json ha un campo background, un insert per la risposta e una lista portrait allineata alle battute. In assenza dei singoli file il gioco mostra i pannelli illustrati condivisi. Test dei dialoghi con godot --headless -s tests/test_story_content.gd.
+
+## Avventura • 7.0
+
+Nel pacchetto con gli asset generati, apri project.godot e premi F5. Dal clone GitHub esegui prima i due generatori indicati nella sezione Avvio. [Build e catture del ramo](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions?query=branch%3Av7.3-immersion).
+
+- Nuova partita apre l’invito. Continua legge il checkpoint automatico. Salva nel corridoio crea un secondo slot. Extra permette di rileggere i capitoli sbloccati senza scrivere sui salvataggi.
+- Tocca una porta per camminare fino alla stanza. Incontra due persone per un bonus. Le prove facoltative di memoria aumentano controllo e Flow. Le stanze sono schermate di interazione provvisorie.
+- Nelle prove di corsia evita il rosso nella gabbia, aspetta VAI nel dribbling e segui TAGLIA nello smarcamento. In campo trascina dal pallone. Nel 2v2 servono due passaggi e un gol. Nel 3v3 e 4v4 conferma ogni turno. Puoi tornare al blocco o ritirarti dal menu di pausa. Il ritiro registrato come prova persa consente di riprovare o passare oltre.
+- Storia e scelte in story/chapter.json. Il campo facoltativo background accetta un percorso res:// per capitolo. Per ora ci sono un ritratto e fondali geometrici. Gli eventi sono originali e provvisori. Il finale contiene la sorpresa.
+- Test con godot --headless -s tests/test_adventure.gd e tests/test_story_pair.gd. Il primo usa risultati simulati per il passaggio fra capitoli. Il secondo esegue scambi e gol con il motore reale.
+
+## Motion Lab • versione debug
+
+In pausa scegli **Motion Lab** oppure avvia direttamente `lab/Lab.tscn` con F6 in Godot 4.6. I modelli V2 sono già inclusi. Per il confronto con la partita genera prima gli asset con i comandi della sezione Avvio. Kaiser non ha una controparte. Il laboratorio è isolato dalla simulazione. Chiudi o Esc torna al menu di pausa.
+
+- Trascina per orbitare. Usa i pulsanti di inquadratura e zoom o la rotella. Spazio alterna pausa e riproduzione, le frecce avanzano di 1/30 s. La timeline mostra il tempo nella clip.
+- Confronta affianca i modelli alla stessa percentuale del gesto. Scheletro mostra le articolazioni. Pesi evidenzia l'influenza dell'osso selezionato (blu 0%, verde 50%, oro 100%). Le ossa assenti nella versione precedente non colorano vertici.
+- Appoggi proietta le caviglie a terra. La seconda misura usa il centro del pallone e la caviglia. La prima misura stima la distanza minima tra i vertici animati della scarpa destra V2 e la superficie di una sfera fissa (raggio 11 cm, centro 42 cm avanti). Un valore negativo indica compenetrazione. La posizione reale di un passaggio in arrivo varia. Normale e Prima campionano Pass e Shot ai tempi di rilascio del motore con velocità 1,75×. Non includono transizioni. FPS e draw call riguardano il frame complessivo.
+- Test con `godot --headless --script tests/test_motion_lab.gd`. Le quattro catture controllate e le build sono previste nel [workflow del ramo](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions?query=branch%3Av5.10.0-motion-lab).
+
+## Download e verifica
+- [Archivio V5.9.8.2](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460) — success.
+- [Progetto Godot](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460/artifacts/16616601096)
+- [APK debug Android](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460/artifacts/16616700666)
+- [Build Windows debug](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460/artifacts/16615573747)
+- [Catture Godot](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460/artifacts/16615909530)
+- [Log dei test](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973161460/artifacts/16616680756)
+- [CI V5.9.8.3](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48973682905) — completata con successo.
+
+Gli artefatti Actions hanno scadenza; usare il run più recente per rigenerarli. Gli APK debug richiedono installazione consentita da Android e non sono una release pubblica. Nessun test su telefono fisico attestato.
+
+## IA unificata e individuale
+In 3v3 e 4v4 il coordinatore assegna marcature globali e ruoli stabili. V5.9.8.1 introduce profili di utilità, rifinitura locale degli smarcamenti, selezione del destinatario e del bersaglio del tiro avversario dopo un recupero. Le azioni guidate mantengono il tipo di azione; scelta autonoma passaggio/conduzione/tiro, interventi difensivi autonomi, integrazione 2v2, adattamento e bilanciamento restano da sviluppare. Nessuna modifica artistica. [Piano e limiti](AI_BALANCE_PLAN.md).
+
+## V5.9.8.2 — autonomia avversaria
+Nelle partite integrate 3v3 e 4v4 il possessore rivale valuta passaggi raggiungibili, conduzioni in sei direzioni e tiri verso cinque punti dello specchio. Le preferenze di Rin, Barou e Nagi non impongono più il tipo d'azione. Decisione fissata prima del gesto; nuova decisione dopo ricezione o conduzione completata, senza reset delle posizioni. Le intercettazioni e i blocchi dei compagni richiedono un contatto fisico; il recupero lascia la palla all'effettivo intercettatore. Limite di quattro decisioni rivali per situazione, senza punto artificiale. Le tre prove difensive guidate restano invariate. Memoria tattica, 2v2, bilanciamento, finte avanzate e playtest fisico restano aperti. Le ricezioni avversarie sono ancora limitate al destinatario selezionato. Nessuna modifica artistica.
+
+## V5.9.8.3 — memoria tattica
+Nelle partite integrate 3v3 e 4v4 si registrano le corsie X del pallone dopo almeno 2 m di tragitto effettivo di passaggi/lob alleati senza contatto o uscita precedente. Non si leggono destinazione del gesto, tiri o input futuri. Le ultime otto osservazioni confermate sono conservate nel checkpoint; per adattarsi servono almeno tre, quota dominante >=60% e vantaggio di almeno due sul secondo. Un solo difensore avversario fuori palla anticipa lateralmente fino a 1.2 m verso la corsia dominante, senza aumentare velocità o cambiare il giocatore primario. Memoria aggiornata tra turni confermati; rewind/riprova non insegnano azioni scartate, nuova partita e allenamento non ereditano memoria. Non è apprendimento persistente fra match né adattamento a dribbling/tiri. I valori sono iniziali, da bilanciare. Nessuna modifica artistica.
+
+## Avvio
+Scaricare il progetto CI (estrarre anche l'eventuale ZIP interno), installare Godot 4.6 Standard, importare `project.godot`, premere F5. Per il branch sorgente grezzo, rigenerare prima modelli e audio:
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install numpy==2.2.6 scipy==1.15.3 trimesh==4.6.13
+.\.venv\Scripts\python.exe tools/generate_characters.py
+.\.venv\Scripts\python.exe tools/generate_audio.py
 ```
+Per esportare Android: template Godot corrispondenti, OpenJDK 17, Android SDK e preset Android. Per Windows usare il preset Windows Desktop. Non includere chiavi di firma nel repository.
+
+## Difesa (5.9.5, CI completata)
+Dal Menu > Difesa scegli liberamente Intercettazione (Rin), Contrasto e pressing (Barou) oppure Blocco del tiro (Nagi). Traccia da Grise sul campo, non dal pallone: il percorso viene seguito a velocità e accelerazione limitate, mentre l'avversario agisce. La distanza e il momento del contatto determinano l'esito. Rin sceglie la corsia in base a posizione e spazio, Barou conduce, Nagi mira al lato meno coperto. Quattro difficoltà modificano tempo di preparazione e velocità rivale. Se recuperi palla, disegna dal pallone per il contropiede mantenendo le posizioni; il blocco del tiro conclude invece la prova senza attribuire un possesso fittizio. Replay, pausa, Rewind/Reset sono disponibili. Non si modificano modelli, arena, shader, audio o fisica offensiva. È una modalità separata: la difesa dentro il Match Engine, la marcatura collettiva, il portiere controllabile e il 3v3 completo restano da sviluppare. Non sostituisce la campagna.
+
+## 4v4 (5.9.7, CI da verificare)
+Menu > Nuovo 4v4: quattro giocatori di movimento per squadra, Blue Lock Man ausiliario. Due slot generici con modelli esistenti riutilizzati (Isagi/Barou), numeri 6/14. Sei turni come il 3v3; quarto giocatore incluso in ricezioni, contatti, ruoli, marcature, telecamera, replay e checkpoint. Copertura difensiva collettiva iniziale, intervento difensivo ancora da Grise. Scenario Lab > Formato 4v4: nove posizioni, selezione del quarto alleato come possessore/destinatario. Nuovo 3v3 e allenamento preservati. La scelta di 3v3/4v4 è salvata nello stesso checkpoint; nuovo match lo sostituisce. Nessun asset nuovo. Test aggiunti, risultati da verificare. IA e bilanciamento non definitivi: [piano 5.9.8](AI_BALANCE_PLAN.md).
+
+## Full Match 3v3 (5.9.6, CI completata)
+Menu > Nuovo 3v3: Grise, Isagi e Bachira contro Rin, Barou e Nagi, con Blue Lock Man ausiliario del motore. Sei situazioni alternate attacco/difesa; intercetti e contrasti consentono contropiede nella stessa scena, intercetti rivali e pressing fallito possono portare a un tiro rivale da difendere. Gol reali, blocchi e tiri fuori senza punti automatici. Conferma registra il turno, Riprova annulla l'esito provvisorio, Continua match ripristina il checkpoint. I vecchi checkpoint 5.9.4 sono leggibili; Nuovo 3v3 li sostituisce. Partita a situazioni, non 90 minuti continui: reset delle posizioni tra turni, portiere non controllabile, marcatura collettiva e bilanciamento ancora aperti. Nessuna modifica artistica.
+
+## Match Engine storico (5.9.4, CI completata)
+La modalità storica (checkpoint 5.9.4): sei azioni offensive (finalizzazione, piazzato, effetto, triangolazione, uno contro uno e Chemical Reaction). Un obiettivo completato vale un gol Grise; errore, uscita o gol senza obiettivo vale un punto rivale simulato. Non è ancora una partita 3v3 con difesa giocabile. Conferma registra il risultato e avanza; Riprova/Rewind o Reset annullano il risultato provvisorio. Replay non altera il punteggio. Il match termina con vittoria, pareggio o sconfitta e statistiche di passaggi e calci. Menu > Continua match ripristina il checkpoint dell'ultimo turno confermato (`user://match_v594.json`); un nuovo match sostituisce il precedente. Allenamento torna al percorso indipendente. Difficoltà fissa per il match. Il salvataggio non ripristina un calcio in corso.
+
+## Controlli attuali
+- Disegnare dal pallone: un unico gesto, senza selettori passaggio/pallonetto/tiro né slider di forza. Distanza, destinazione e curva determinano il calcio; il motore approssima il tratto con una traiettoria fisicamente possibile. Un gesto rapido alla ricezione permette il calcio di prima.
+- Mouse: trascinare fuori dal pallone per orbitare, tasto destro orbita, rotella zoom, centrale pan; doppio clic su un giocatore per avvicinarsi. Q/E ruota, C cambia vista, F Flow, Spazio centra, R rewind, Esc pausa.
+- Touch: un dito dal pallone disegna, altrove orbita, due dita zoom/pan, doppio tocco vicino a un giocatore per avvicinarsi.
+- HUD: Flow, camera, replay, rewind, avanti. Menu pausa: scenario, difficoltà, regia, centra, reset, Scenario Lab, audio. Replay: tre angoli, 0,25x/0,5x/1x, riparti/esci. Rewind ripristina lo stato pre-calcio.
+- Character Lab: aprire `gameplay/CharacterShowcase.tscn`, F6; frecce per personaggi/clip, Q/E rotazione, Z/X zoom, F ritratto, P pausa, V espressione.
+- Scenario Lab: Menu > Scenario Lab; trascinare sette giocatori, impostare possessore, passaggi, destinatario, gol, difficoltà; salvare o provare. Non garantisce vincibilità dei custom e non altera i record standard.
+- Flow: parte a 100% in allenamento, si consuma al prossimo calcio valido, +25% per passaggio riuscito. Grise, Isagi e Bachira hanno bonus/indicazioni; Rin, Barou e Nagi reagiscono ai livelli alti. Valori da bilanciare.
+- Audio: Menu > Audio e volumi, quattro controlli persistenti, due anteprime, effetti spaziali e musica originale ambient/tensione; replay riproduce i cue registrati.
+
+## Architettura e stato
+| Componente | File / stato |
+|---|---|
+| Fisica deterministica, contatti, IA e Flow | engine/football.gd — 60 Hz, gesto unificato, rewind; ancora solo situazioni isolate |
+| Camera e regia | engine/camera_rig.gd — quattro modalità, composizioni per azioni |
+| Arena | engine/arena.gd, shader arena e turf — indoor modulare, schermi e reti dinamiche |
+| Replay | engine/replay_tape.gd — snapshot visivi fino a 12 s, non modifica il motore |
+| Scenario Lab | gameplay/scenario_library.gd, interface/scenario_editor.gd, scenario_pitch.gd — JSON, massimo 100 azioni |
+| Flow | engine/football.gd, flow_aura.gd — bonus provvisori e aure procedurali |
+| UI | gameplay/training.gd, interface/ego_theme.gd — HUD, menu, esiti, ritratti provvisori |
+| Audio | engine/audio_director.gd, tools/generate_audio.py — 24 WAV sintetizzati |
+| Personaggi | tools/generate_characters.py, skin_character.py, character_art.py — sette modelli pesati, sei clip e cinque blend shapes; non definitivi |
+| Salvataggi | user://training_51.json, custom_scenarios_v1.json, audio_v593.cfg — non sono salvataggi della campagna |
+
+## Collaudo
+Run 159 completato: 7 GLB, import, 154 rig/volti, 21 camera, 20 arena, 18 replay, 25 editor, 27 Flow, 13 HUD, 16 audio, regressioni football (soglia CI >=1095), ricerca automatica 48/48 combinazioni risolte, smoke test, 21 ritratti e 20 catture, export Windows e APK Android firmato debug. Ricerca di vincibilità con motore standard, non certificazione di divertimento o bilanciamento Flow.
+```bash
+python3 tests/validate_assets.py
 godot --headless --path . --editor --import
 godot --headless --path . --script tests/test_football.gd
+godot --headless --path . --script tests/test_scenario_playability.gd
 ```
+Le suite complete e gli export sono definiti in .github/workflows/godot-ci.yml.
 
-Il secondo comando verifica ricezione, intercetto, rewind, determinismo, gravità, effetto e inizializzazione delle 48 combinazioni scenario/difficoltà. Non è un test di completabilità di tutti gli scenari. In caso di errori di importazione o parsing, la console Godot indicherà file e riga.
-
-### Prossimi criteri
-Prima di portare la campagna: test su Android reale, FPS e gesture, raggiungibilità delle 12 prove, precisione dei filtranti e parate, maggiore qualità dei modelli (skinning, volto, acconciature), migliore qualità delle animazioni di ricezione/sprint e nuove animazioni del portiere. Il target grafico definitivo non è ancora raggiunto.
+## Prossimi passi
+Bilanciamento, menu, V5.10.1 skinning di Grise e verifica asset, V5.11 animazioni, V6.0 vertical slice, V6.1–7.0 campagna. Vedere [ROADMAP.md](ROADMAP.md) per criteri e backlog, [CHANGELOG.md](CHANGELOG.md) per cronologia. Lavorare su branch versionati, non sovrascrivere main.

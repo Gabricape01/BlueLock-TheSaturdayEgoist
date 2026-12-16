@@ -1,0 +1,147 @@
+[
+  {
+    "id": "munchen",
+    "name": "Bastard München",
+    "style": "Finalizzazione razionale",
+    "description": "Potenza, efficienza e decisioni misurabili.",
+    "master": "Noel Noa",
+    "background": "sala_video",
+    "scenario": 2,
+    "accent": "d85843",
+    "opening": "Il tuo destro è potente, Grise. Non mi interessa il rumore del tiro: voglio sapere perché scegli quel preciso istante.",
+    "question": "Quale principio porterai in campo?",
+    "choices": [
+      "Cerco il tiro più efficiente.",
+      "Attacco lo spazio prima del tiro."
+    ],
+    "replies": [
+      "Allora valuta la posizione del portiere. Un tiro preciso fatto presto può valere più di uno spettacolare.",
+      "Crea la finestra prima che arrivi il pallone. Misureremo quanto spazio hai guadagnato, non quanto forte hai corso."
+    ],
+    "focus": [
+      "Efficienza del tiro",
+      "Smarcamento utile"
+    ],
+    "code": "BM",
+    "verdict": [
+      "Hai scelto il momento giusto per calciare.",
+      "Guarda il portiere prima di caricare il destro."
+    ]
+  },
+  {
+    "id": "manshine",
+    "name": "Manshine City",
+    "style": "Preparazione atletica",
+    "description": "Equilibrio, accelerazione e resistenza alla pressione.",
+    "master": "Chris Prince",
+    "background": "palestra",
+    "scenario": 8,
+    "accent": "73c9ed",
+    "opening": "Hai già la potenza. Ma il primo passo ti costa tempo e il sinistro ti limita. Il fisico deve servire la tua idea di gioco.",
+    "question": "Su quale limite vuoi lavorare?",
+    "choices": [
+      "Miglioro il primo passo.",
+      "Rendo stabile il tiro col sinistro."
+    ],
+    "replies": [
+      "Cercheremo una partenza corta e controllata. Se vinci il primo metro, non devi vincere tutti gli altri.",
+      "Prima equilibrio, poi forza. Il piede debole diventa un'opzione vera soltanto quando puoi usarlo sotto pressione."
+    ],
+    "focus": [
+      "Accelerazione iniziale",
+      "Equilibrio e sinistro"
+    ],
+    "code": "MC",
+    "verdict": [
+      "Sei rimasto in equilibrio anche sotto pressione.",
+      "Riparti dal piede di appoggio."
+    ]
+  },
+  {
+    "id": "barcha",
+    "name": "FC Barcha",
+    "style": "Creatività tecnica",
+    "description": "Imprevedibilità, controllo e traiettorie alternative.",
+    "master": "Lavinho",
+    "background": "campo",
+    "scenario": 4,
+    "accent": "f2b64f",
+    "opening": "Quando prepari sempre lo stesso tiro, il difensore conosce già il finale. Voglio vedere una soluzione che nasca davanti a lui.",
+    "question": "Come sorprenderai il marcatore?",
+    "choices": [
+      "Cambio la traiettoria.",
+      "Uso una finta prima del tiro."
+    ],
+    "replies": [
+      "Leggi il corpo del portiere, poi disegna la curva. La fantasia serve a trovare una porta che sembrava chiusa.",
+      "Non fare la finta per bellezza. Aspetta che il difensore sposti il peso e usa subito il varco."
+    ],
+    "focus": [
+      "Traiettoria creativa",
+      "Finta e tempismo"
+    ],
+    "code": "FCB",
+    "verdict": [
+      "Hai nascosto la traiettoria fino al contatto.",
+      "Cambia ritmo prima del gesto."
+    ]
+  },
+  {
+    "id": "ubers",
+    "name": "Ubers",
+    "style": "Organizzazione tattica",
+    "description": "Lettura degli spazi, combinazioni e tempi collettivi.",
+    "master": "Marc Snuffy",
+    "background": "sala_video",
+    "scenario": 5,
+    "accent": "c1cbd9",
+    "opening": "Una punta non aspetta che la partita diventi semplice. Organizza il movimento che porta al tiro, anche quando non ha il pallone.",
+    "question": "Come costruirai l'occasione?",
+    "choices": [
+      "Leggo prima le linee difensive.",
+      "Cerco una combinazione a due."
+    ],
+    "replies": [
+      "Individua il difensore che deve scegliere tra te e il compagno. È lì che puoi rompere la struttura.",
+      "La sponda deve avere un seguito. Decidi già dove ricevere il ritorno prima di liberarti del pallone."
+    ],
+    "focus": [
+      "Lettura difensiva",
+      "Combinazione a due"
+    ],
+    "code": "UB",
+    "verdict": [
+      "Hai letto la linea prima che si aprisse.",
+      "Individua il secondo movimento."
+    ]
+  },
+  {
+    "id": "paris",
+    "name": "Paris X Gen",
+    "style": "Talento e competizione",
+    "description": "Anticipa i rivali e conquista il tuo spazio.",
+    "master": "Julian Loki",
+    "background": "arena",
+    "scenario": 7,
+    "accent": "b49afb",
+    "opening": "Non devi essere il più veloce su trenta metri. Devi capire dove finirà l'azione prima del giocatore che ti marca.",
+    "question": "Dove vuoi guadagnare tempo?",
+    "choices": [
+      "Decido prima di ricevere.",
+      "Parto sul punto cieco."
+    ],
+    "replies": [
+      "Controlla la posizione dei compagni prima del passaggio. Quando arriva la palla, la decisione deve essere pronta.",
+      "Studia la spalla del difensore. Parti mentre guarda il pallone e non quando ti ha già visto."
+    ],
+    "focus": [
+      "Decisione anticipata",
+      "Attacco del punto cieco"
+    ],
+    "code": "PXG",
+    "verdict": [
+      "Hai guadagnato tempo prima di ricevere.",
+      "Anticipa la scelta di un passo."
+    ]
+  }
+]

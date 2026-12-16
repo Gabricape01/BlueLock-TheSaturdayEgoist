@@ -1,0 +1,215 @@
+# Changelog
+
+## V9.7.2 · Revisione locale del capitolo 06
+Aprire project.godot, premere F5 e scegliere Test capitoli → 06 → Capitolo completo. Solo selezione salta le tre scene. Zoom + mostra la tavola. Le scelte di prova sono isolate dalla campagna.
+Sei tavole narrative attive, Noa con capelli chiari, incontro con Kaiser, Kaiser Impact, consiglio di Noa, cinque colloqui e verdetti per club ed esito. Shader monocromatico sulle tavole del capitolo 06. Grise viene composto con gli sprite della campagna nei colloqui. Gli stemmi dell’interfaccia sono monogrammi originali. Revisione 2. Gli scudetti sono sovrapposti alle quattro divise con ricamo e alla maglia di Noa anche nello zoom. La giacca di Loki è priva di ricamo. Le decorazioni a parete e le immagini sorgente sono invariate. Esportazione locale bloccata dai template mancanti e dalla configurazione Android incompleta.
+Il salvataggio 9.7.1 riparte dall’inizio della scena parlata riscritta, mantenendo le scelte confermate. Modelli animati ripristinati dalla build validata V9.6.1. Nessuna modifica al motore.
+Godot 4.8 locale, 32/32 suite superate, 822 controlli capitolo 06, 1095 PASS football. Il test degli input ripristina il gioco dopo il tocco su Pausa prima di simulare il mouse. Tutti i controlli originali restano attivi. Catture software 1280×720 mediante tests/render_nel_review.gd e tests/render_review_story.gd, rispettivamente user://review e user://reviewstory. Esiti controllati. Avviso cache shader non scrivibile durante il rendering. Nessuna verifica su dispositivo o build esportata. Per compilare seguire la sezione Avvio. CI di riferimento [V9.7.1](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49762698035).
+
+## 9.7.1 • Neo Egoist League
+
+- Aggiunta selezione esplicita dei cinque club, colloqui originali per ruolo del Master, due risposte per ciascuno, focus di crescita persistente e accesso QA al capitolo 06 (anche diretto alla selezione).
+- Ripresa del colloquio e della risposta; aggiornamento del nome del club nei checkpoint legacy senza ripetere lo scouting già avviato. Conservati indice e prove di scouting e isolamento dei salvataggi QA.
+- Riutilizzo esclusivo di asset locali; nessuna modifica al motore calcistico o ai dati narrativi dei capitoli 00–05 e 07. Nessuna nuova abilità associata al focus.
+- Locale Godot 4.8: sette GLB validati, import e smoke test riusciti; 31/32 suite headless superate, 646 controlli del capitolo 06 e 1095 PASS football. Test visuale: sei errori di input sintetico riprodotti identici sulla baseline V9.6.1; nessuna regressione nota in questo confronto.
+- CI ufficiale Godot 4.6: aggiunti test capitolo 06 su sorgente e pacchetti Windows/Android e 11 screenshot controllati. Risultato, export e rendering da verificare. Test su dispositivo fisico, asta, nuove illustrazioni e nuove prove ancora aperti.
+
+## 8.0.0 • build offline di prova
+
+- Allineati titolo e versioni. Conservati identificativo Android e cartella dei salvataggi. Escluso il laboratorio di movimento dai pacchetti.
+- Godot 4.6 in locale, 24 suite superate, 1952 controlli PASS, copertura scenari 48/48. Alcune suite producono avvisi ObjectDB alla chiusura. Firma Android v2 e v3 verificata.
+- Test di campagna sui dati estratti da APK e incorporati in EXE fino al ricaricamento del finale. Aggiunto alla CI. Rendering e funzionamento nativo su telefono e Windows ancora da verificare.
+
+## 7.4.0 • Espressioni e ritmo
+
+- 32 battute, 16 richiami alle scelte e migrazione delle seconde scene. Nove ritratti e transizione continua tra battute.
+- Tema originale di 40 secondi in loop, volume variabile, preferenza persistente ed effetti sulle scelte e sui risultati.
+- Lettura della finta ai livelli superiori. Su 40 ingressi per livello verso il marcatore, il possesso resta a Grise 14, 8, 6 e 2 volte contro 14, 8, 8 e 8 nella V7.3. In direzione opposta resta a Grise 40 volte su 40 in ciascun livello. Campione sintetico definito in tests/test_balance.gd.
+
+## 7.3.0 • Immersion
+- Scatto con finta e taglio senza palla nella simulazione. Rilevamento dei contrasti durante l’azione, limiti del campo, snapshot, replay, pannelli manga.
+- Camminata nelle stanze, postazioni, prove di potenza e precisione, ricordi. Separata la schermata di conversazione per evitare di aggiornare un avatar già rimosso.
+- Firma persistente, contratto e carta PNG. Regalo accessibile dopo la firma. Test di integrazione headless Godot 4.7.2. Verifica visiva ed export grafici su dispositivo ancora aperti.
+
+
+## 7.2.0 • Visual
+- Due atlanti WebP e un inserto dalla roadmap. Interfaccia manga, scelte dinamiche, camera offensiva dedicata e riepilogo XP. Nessuna modifica ai dati di salvataggio.
+- Test headless Godot 4.7.2 a 1280×720. Corretto il margine fra palla e comandi inferiori. Catture di scena e collaudo grafico su dispositivo da verificare.
+
+
+## 7.1.0 • Story
+- Sami e Nico rimangono nel prologo esterno. Le scene interne e le indicazioni in campo usano i personaggi del progetto.
+- 211 battute di scena, 52 risposte, 6 incarichi, salvataggi per scena e migrazione V7.0. Verifiche headless delle risposte, dell’archivio e delle ricompense uniche. Immagini e verifica su telefono ancora aperte.
+
+
+## 7.0.0 • Adventure
+- Prima campagna giocabile con menu, dialoghi JSON, archivio, inventario, bonus, blocco e prove brevi. Storia originale per Marco.
+- Aggancio ai turni 3v3 e 4v4, ripresa dagli ultimi turni confermati, prova offensiva 2v2 con portiere. Corretto il caricamento numerico del timer e invertita la disposizione iniziale quando parte il compagno.
+- Test headless Godot 4.7.2 per percorso e salvataggi con esiti controllati, più quattro sequenze fisiche 2v2. Da provare su dispositivo e con rendering. Dialoghi e grafica provvisori, niente nuove animazioni.
+
+
+## 5.10.0 • Motion Lab
+- Scena debug isolata, confronto con i rig di partita, otto GLB forniti, shader toon, espressioni, pesi e proiezioni delle caviglie. Tangenti automatiche disattivate per i GLB senza UV.
+- Timeline a 30 fps e campioni di rilascio a 100/290 ms. Misura dei vertici di scarpa, suola e tacchetti rispetto a una palla fissa. Con Grise il tiro di prima mostra un distacco di circa 82 cm, il tiro normale una compenetrazione di circa 8 cm nel riferimento statico. Le clip di partita e la fisica rimangono invariate.
+- Godot 4.7.2 locale, headless. Import e smoke test, 131 verifiche del laboratorio, 1095 verifiche football. Avviso di risorse audio residue alla chiusura. Da verificare rendering, prestazioni Android e contatto effettivo della scarpa. Le catture CI sono dimostrazioni controllate.
+
+## 5.9.8.3 (Tactical Memory — CI success 48973682905)
+- Record actual allied pass/lob lane after 2 m of uncontested travel; commit only confirmed turns, retaining last eight observations.
+- Bounded one-defender lateral adaptation (1.2 m) when sufficient dominant-lane evidence exists. No input prediction, no physical stat boost.
+- Preserve rewind, checkpoint compatibility, training isolation and reset on new match. Add 41 assertions for 3v3/4v4.
+- Memory is lane-only and match-local; thresholds provisional. 2v2, balance, advanced dribbling, device playtest remain open. No artistic changes.
+
+## 5.9.8.2 (Autonomous Opponents — CI success 48973161460)
+- Add visible-state utility ranking of legal pass, carry and shot candidates, with character action preferences in both integrated formats.
+- Chain physically completed rival actions in the same scene; commit before the human gesture, cap at four opponent decisions per situation without synthetic goals.
+- Resolve allied swept contacts, intended rival receptions and goal-line crossing order; allow counterattack with the actual recovering ally. Preserve guided defense drills.
+- Add 36 assertions; memory, 2v2, advanced dribbling and balance remain open. No artistic changes.
+
+## 5.9.8.1 (Individual AI — CI success 48972218879)
+- Add individual utility profiles, bounded off-ball lane refinement for both teams, contextual rival pass ranking and follow-up shot placement. Preserve scripted drill action types and human defensive intervention.
+- Add 15 dedicated assertions, keep the 46 shared-team/roster checks and previous regression suites. No changes to art, physical attributes, or difficulty parameters.
+- Autonomous rival pass/carry/shoot selection, 2v2 integration, tactical adaptation and balancing remain open.
+
+## 5.9.8 (Unified team AI)
+- Shared globally optimized unique marking, role stability and defensive support in 3v3/4v4.
+- First CI 48971687192 passed all 46 roster/team assertions but failed a stale expected count; corrected in f8eb9d4. Full rerun 48971983565.
+
+## 5.9.7 (4v4 — CI da verificare)
+- Add 4v4 format with four outfield players per team and auxiliary Blue Lock Man; two generic slots reuse existing models, no art changes.
+- Extend offensive AI, reception, contact, coverage, camera, replay, checkpoints, and Scenario Lab to variable 7/9 entities. Initial collective support during defense; Grise still makes the intervention.
+- Preserve 3v3, legacy checkpoint and training behavior. Add 26 integration assertions and CI exports. First CI 48970614375 failed in Scenario Lab: typed player ID assignment and unassigned animations on hidden actors. Fix both; rerun 48970791693 pending verification.
+- Prepare V5.9.8 tactical AI/balance plan. No final tuning, new character art or physical Android playtest claimed.
+
+## 5.9.6 (Full Match 3v3 — CI completata)
+- Add six alternating attacking and defending situations with fixed teams Grise/Isagi/Bachira and Rin/Barou/Nagi.
+- Confirm actual goals or neutral turns; keep checkpoint, replay isolation, retry and legacy checkpoint support.
+- Recover into counterattack; rival interceptions and failed pressing can lead to a defendable shot without resetting positions.
+- Add match tests and update CI artifact labels. CI 48969895954 passed all suites and both exports. Not a continuous free-roaming match; collective defense, playable goalkeeper, balance and physical Android testing remain open. No artistic changes.
+
+## 5.9.5 (Defensive Gameplay — CI completata)
+- Add isolated deterministic defense module: Grise follows drawn ground waypoints with finite acceleration; rival pass, carry and shot; swept contact and distinct failed/recovered/blocked results.
+- Three selectable drills, four difficulties, live counterattack after recovery, pause/rewind and replay isolation. No changes to character assets, arena or offensive physics.
+- Add defense tests to full CI. Match-integrated defense, collective marking and player goalkeeper remain open.
+- V5.9.4 CI run 48966880949 completed successfully; V5.9.5 CI run 48967975055 passed all suites, 48/48 standard scenarios and both exports. Physical device testing remains open.
+
+## 5.9.4 (Match Engine — verifica pendente)
+- Add six-turn offensive match mode using existing scenarios, provisional/confirmed scores, win/draw/loss, pass and kick totals, and isolated JSON checkpoint.
+- Rewind/reset discard provisional outcomes; replay never confirms points. Resume restarts the last unconfirmed turn. Training and custom editor remain independent.
+- Rivals receive simulated points for failed objectives; interactive defending and real 3v3/4v4 remain future work.
+- Add match state and HUD regression suite to CI. No claim of successful new CI or Android device test yet.
+
+## Verification update — 2026-12-12
+- [V5.9.3 CI run 159](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/48964540882) completed successfully including all regression suites, 48/48 standard scenario coverage, 20 gameplay captures, 21 portrait renders, Windows and signed Android debug exports.
+- V5.9.2 and V5.9.1 full CI runs also confirmed successful. Historical entries below retain the implementation history; "pending" refers to their original checkpoint, not the current baseline. Physical device and campaign testing remain open.
+- README and ROADMAP synchronized with actual controls, current scope and remaining original campaign requirements. Next: V5.9.4 Match Engine. No gameplay changes in this documentation update.
+
+## 5.9.3 (Audio and Sound Design)
+- Generate 24 original WAVs offline, bounded spatial audio pool, dynamic music, individual Flow cues, contact/step/goal/UI sounds and replay event playback.
+- Persistent four-channel volume settings with previews. Restore camera explicitly before result-screen captures; no simulation change.
+- Add 16 audio checks, audio settings screenshot, package WAV assets. V5.9.2 full CI succeeded; V5.9.3 full CI succeeded (run 159).
+
+## 5.9.2 (UI and UX)
+- Compact sports HUD, touch targets, holder portrait and Flow card, unified dark-blue theme, modal pause menu and animated success/failure panels.
+- Preserve scenario selection, difficulty, editor, replay, camera and rewind. Add UI checks and actual screenshots. V5.9.1 and V5.9.2 CI completed successfully.
+
+## 5.9.1 (Flow and abilities)
+- Deterministic Flow gauge, arm/cancel, one-action consumption and pass-based recharge. Grise shot speed, Isagi lane guidance and direct shot, Bachira run speed and curved delivery. Higher difficulty enemy rotation: Rin reaction, Barou press, Nagi aerial control. Rewind restores charge and rival rotation.
+- Character-colored aura, HUD and recorded replay effects; 27 new checks and three real in-game captures. Existing normal engine behavior unchanged when Flow disabled; training starts with full gauge. V5.9 CI passed both exports.
+
+## 5.9 (Scenario Lab)
+- Tactical visual editor with drag placement, 0.25 m grid, initial holder, required receiver, goal/pass objective and difficulty. Twelve built-in templates, local validated JSON library and live custom playtest.
+- Custom tests never overwrite standard progress. Existing replay, camera and engine preserved.
+- Add 25 validation/persistence/integration checks and three real editor/playtest captures. V5.8.1 passed all CI steps; new editor CI pending.
+
+## 5.8.1 (replay)
+- Record bounded visual snapshots of the last kick; interpolate ball, actors, clip positions and facial weights. Three camera angles, three rates, restart and exit. Auto replay after a goal with cinematic direction enabled.
+- Freeze simulation during playback; restore camera, live visuals and UI on exit. Clear recording on reset and rewind. No changes to football engine or global time scale.
+- Add 18 replay checks and three real recorded-shot replay screenshots. V5.8 CI passed 48/48 scenarios and both exports.
+
+## 5.8 (cinematic camera)
+- Optional auto framing of passes, shots, curved shots and goals; smooth transitions back to Hero with manual view and aiming precedence.
+- Eight camera checks, seven real Godot captures including actual simulated pass and shot, controlled goal demonstrations. Retain arena polish and existing football mechanics.
+- Replay and slow motion deferred to 5.8.1. CI/device validation pending.
+
+## 5.7.1 (arena polish)
+- Add procedural metallic seams/rivets, structural braces, richer turf and lighting pools, animated screens and 2x MSAA.
+- Goal-state driven cosmetic net ripple and display status; reset effects on rewind and scenario reset. Physics unchanged.
+- Six additional arena tests and four actual Godot screenshots, including a controlled goal-effect demonstration. Device performance pending.
+
+## 5.7 (arena base)
+- Procedural turf, batched markings and sloped goal nets, modular indoor walls, LED strips, access doors, signs and camera-aware roof.
+- Rebalance field lighting with cool fill, keep deterministic football and provisional facial character models unchanged.
+- Add 14 arena assertions and three actual gameplay captures. CI and mobile visual performance pending.
+
+## 5.6.1 facial polish (CI pending)
+- Five blend shapes and visual-only automatic blink, focus, joy, effort and surprise linked to play state. Character Lab supports expression selection.
+- 49 additional runtime checks, exported morph target validation and a 21-frame real Godot portrait render suite. Gameplay untouched.
+
+## 5.6.1 (character art, CI pending)
+- Replace shared recolored hair locks with individually authored swept geometry and scalp caps, distinctive eye openings, eyeliner, irises, eyebrows and jaw proportions. Add synthetic keeper face plate and visor.
+- Add portrait framing and animation pause to Character Lab; verify facial/hair components and preserve skin and clip tests.
+- Keep gameplay unchanged. V5.6 CI run 75 passed, 48/48 configurations and both exports; new art needs visual approval.
+
+## 5.6 (character overhaul, CI pending)
+- Generate seven individually proportioned characters with signature hair locks, facial and kit detail, material-batched geometry and 15-joint weighted skin.
+- Preserve six authored animations, add three-band toon lighting, selective ink outlines and bone-attached shirt numbers.
+- Add separate CharacterShowcase scene; validate normalized joint weights and imported rigs/animations. CI packages regenerated source assets; raw branch archive requires regeneration.
+- Final artistic likeness, facial rig, refined deformation and motion quality require further review. V5.5.4 CI run 62 passed, 48/48 scenarios and both exports.
+
+## 5.5.4 (control and spin, CI pending)
+- Improve friendly first-touch control for high-speed passes (42 + 6 × individual control in m/s relative speed), retaining actual contact height/radius, opponent interceptions, and contested balls.
+- Increase automatic kick spin with speed/distance and solve initial heading against the target, reducing spin only when the requested bend is not physically reachable. Compare the raw stroke and projected arc in both directions. No in-flight steering.
+- Add 33 regression checks for actual fast receptions, rival deflections, and visible left/right curved passes and shots. V5.5.3 corrected CI run 57 passed, including 48/48 configurations and both exports.
+
+## 5.5.3 (advanced gameplay, CI pending)
+- Add catch/parry distinction from impact speed, reach and height, dissipative live rebounds and contact event feedback.
+- Allow an optional quick gesture within 450 ms of reception to strike the ball from the actual impact point, including elevated contacts. Keep direct reception state in rewind. Visual first-time and keeper animations are provisional.
+- Refine endpoint-aware curve fitting and replace the giant range outline with a compact directional guide. No manual kick modes or predicted replacement strokes.
+- Add 63 regression assertions; repeat scenario search. V5.5.2 CI run 49 passed, including 48/48 configurations and both debug exports.
+
+## 5.5.2 (unified gesture, CI pending)
+- Remove kick type and power selectors from the HUD. Display only the original drawn stroke and a directional range outline.
+- Fit the signed bend by minimizing screen-space distance between the stroke and simulated free flight on release. Power and loft depend on distance; goal target elevation is derived from the gesture endpoint.
+- Initial range: 38 m, 110 degrees either side of holder facing. Extreme or contradictory strokes remain approximations; no in-flight steering.
+- Add 21 automatic-kick checks and run scenario search using only the unified kick. V5.5.1 CI run 42 passed with 48/48 configurations.
+
+## 5.5.1 (CI pending)
+- Detect first ball contact against moving players continuously, including ball height, and resolve contacts chronologically. Deflections start at the actual contact point.
+- Smooth the visual first touch over 180 ms, pause aiming during that transition, ease actor turns and update animation speed continuously.
+- Add 51 contact geometry checks; rerun the full scenario search. V5.5 baseline CI run 38 passed, including 48/48 scenario configurations and both debug exports.
+
+## 5.5 (gesture physics, CI pending)
+- Fit a single signed arc from the drawn gesture and use inverse fixed-step simulation to aim towards the endpoint. No in-flight steering or endpoint snapping.
+- Show a single blue physically realizable path instead of separate raw and yellow preview paths. Extreme or contradictory gestures are approximated, not reproduced literally.
+- Add 90 shot endpoint and curvature regression checks. V5.4.1 completed CI and bounded search found a solution for 48/48 configurations; new mechanics must be revalidated.
+
+## 5.4.1 (CI pending)
+- Update chase assignments at 0.20 s intervals with incumbent hysteresis; retain unique goal-side cover assignments with a continuity preference.
+- Add bounded separation steering using a shared position snapshot, without teleportation or guaranteed reception.
+- Add 144 regression assertions and a bounded winning-sequence search for 12 scenarios at 4 difficulty levels. Unresolved search cases are reported, not treated as proof of impossibility.
+- Device playtesting and subjective quality assessment remain outstanding.
+
+## 5.4
+- Introduce differentiated character roles, primary chasers and off-ball runs; 144 tactical tests added. CI run 28 succeeded including both debug exports.
+
+## 5.3 (partial, CI pending)
+- Reject unsupported kick types and non-finite gesture inputs before mutating state.
+- Clear transient launch and timing state on reset and rewind.
+- Add 350 parameterized checks (100 rolling, 100 mirrored spin, 144 launch/rewind, 6 invalid inputs) to the existing football regression script. These do not replace full match, UI or device tests.
+- No Android device validation or campaign integration yet. Existing camera and asset checks remain unchanged.
+
+## 5.2 (in development)
+- Elevated Hero camera with adjustable orbit, zoom and pan; smooth interpolation for preset transitions and receiving decisions.
+- Automatic tracking is limited to Hero mode. Tactical, free and close-up modes preserve manual framing.
+- Lock the camera projection while drawing a pass or shot; release it when the gesture ends or is cancelled.
+- Add 13 headless camera assertions to CI. Visual framing, touch behavior and performance still need real-device testing.
+
+## 5.1.1 (in development)
+- Added Godot 4.6 CI workflow: GLB validation, project import, football regression, main-scene smoke check and debug exports.
+- Added ignore rules for generated builds, signing keys and logs.
+- Added trace diagnostics for short-pass reception and replay state comparison. First CI baseline: 52/54 football assertions passed; short-pass reception and the original replay assertion failed. Final results pending.
+- Added development instructions and roadmap.
+
+## 5.1
+- Initial Godot football training prototype with 12 scenarios, 4 difficulty levels, 7 procedural characters and 42 animation clips.
+- Android export configured locally by the project owner. Campaign and final visual quality remain outside this prototype.
