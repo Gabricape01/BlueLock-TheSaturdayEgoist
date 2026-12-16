@@ -330,6 +330,7 @@ func test_chapters():
 	remove_field()
 	test_mode=false
 	archive=false
+	state=read_slot("auto")
 	screen("test_chapters","TEST CAPITOLI   /   V9.6.1")
 	txt("Seleziona un capitolo senza avanzare nella storia.",64,100,1150,40,23,PALE)
 	for i in 6:
@@ -365,7 +366,7 @@ func chapter()->Dictionary:
 	return BOOK.data[state.ch]
 
 func _notification(what):
-	if what==NOTIFICATION_APPLICATION_PAUSED and not archive and not state.is_empty() and page not in ["home","extras","settings","confirm"]:
+	if what==NOTIFICATION_APPLICATION_PAUSED and not archive and not state.is_empty() and page not in ["home","extras","settings","confirm","test_chapters","sprites","touch_probe"]:
 		write_slot()
 
 func route():
