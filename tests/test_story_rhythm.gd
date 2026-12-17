@@ -18,6 +18,18 @@ func make(id: String, lvl: int, ego: Array = []):
 	r.setup(a.minigame_data("rhythm", id), false, 0.0, lvl)
 	return r
 
+# Legacy call-and-response chart (no story track uses it any more).
+func calls_chart():
+	var r = RHYTHM.new()
+	var notes := []
+	for k in 6:
+		notes.append({"b": 4.0 + k * 4.0, "side": "L" if k % 2 == 0 else "R", "type": "call"})
+		notes.append({"b": 4.5 + k * 4.0, "side": "R", "type": "call"})
+		notes.append({"b": 6.0 + k * 4.0, "side": "L" if k % 2 == 0 else "R"})
+		notes.append({"b": 6.5 + k * 4.0, "side": "R"})
+	r.setup({"id": "t_calls", "bpm": 120, "rival": "bachira", "notes": notes, "phases": [{"b": 0, "name": "Botta e risposta", "intro": "", "scroll": 1.6}]}, false, 0.0, 1)
+	return r
+
 func first(r, type: String) -> Dictionary:
 	for n in r.notes:
 		if n.type == type: return n
@@ -81,7 +93,7 @@ func run() -> void:
 	check(goals.contains("★★★") and goals.contains("92%") and goals.contains("Zero errori") and goals.contains("servono ★★"), "pause lists the star goals")
 	pz.queue_free()
 	# Bachira's call: tapping the gold rings is an error.
-	var cr = make("ch02_terzo_uomo", 1)
+	var cr = calls_chart()
 	cr.pressure_on = false
 	var call: Dictionary = cr.calls[0]
 	cr.advance(call.t - cr.t)
@@ -91,11 +103,11 @@ func run() -> void:
 	cr.press(cr.thumb_for(call.side, call.t))
 	check(cr.stats.calls_hit == 1, "a call is punished once")
 	cr.free()
-	var spam = make("ch02_terzo_uomo", 1)
+	var spam = calls_chart()
 	spam.autoplay()
 	var clean_acc: float = spam.accuracy()
 	spam.free()
-	var spam2 = make("ch02_terzo_uomo", 1)
+	var spam2 = calls_chart()
 	spam2.pressure_on = false
 	for c in spam2.calls:
 		if c.t > spam2.t: spam2.advance(c.t - spam2.t)

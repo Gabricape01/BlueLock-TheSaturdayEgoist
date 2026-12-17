@@ -6,6 +6,10 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 ## V9.9.3-match · Partita a ritmo (sperimentale, CI da verificare)
 Brano = partita: azioni attacco/difesa, gol a soglia, contropiede, gol in Flow, rigori. Solo nel menu Minigiochi. Gate: test_rhythm_match 68 PASS, 9 catture, APK in CI. Da decidere dopo prova su Android: tenerla e collegarla alle partite dei cap. 02, 05, 06, 07 nella storia, taratura soglie.
 
+## V9.9.8 · Dribbling e tiro caricato (sviluppata, CI da verificare)
+- Fatto: note drib (scia da seguire col pollice) e charge (rilascio giudicato) in rhythm.gd; finte e frasi da ripetere tolte dai brani.
+- Da verificare su telefono: tolleranza della scia e finestra del rilascio.
+
 ## V9.9.5 · Musica epica e capitoli più vari (sviluppata, CI da verificare)
 Stile orchestrale con tensione crescente su tutti i brani, generatore a frasi con vocabolario per capitolo, fasi firma per ogni capitolo e club, brani più lunghi. Da fare: ascolto e prova su Android, eventuale sostituzione con brani CC-BY reali (ambiente con opengameart.org creato per le prossime sessioni).
 

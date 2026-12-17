@@ -77,7 +77,7 @@ func play_until(r, time: float, skip: int) -> void:
 		if n.type == "swipe": events.append([n.t, 2, thumb])
 		else:
 			events.append([n.t, 0, thumb])
-			var up: float = n.t + (n.len if n.type == "hold" else 0.03)
+			var up: float = n.t + (n.len if n.type in r.LONG else 0.03)
 			if up <= time: events.append([up, 1, thumb])
 	events.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] == 1 and b[1] != 1))
 	for e in events:

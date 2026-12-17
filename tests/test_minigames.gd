@@ -33,7 +33,7 @@ func perfect(r) -> void:
 			events.append([n.t, 2, thumb])
 			continue
 		events.append([n.t, 0, thumb])
-		events.append([n.t + (n.len if n.type == "hold" else 0.03), 1, thumb])
+		events.append([n.t + (n.len if n.type in RHYTHM.LONG else 0.03), 1, thumb])
 	events.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] == 1 and b[1] != 1))
 	for e in events:
 		step_to(r, e[0] + r.latency)
@@ -52,6 +52,84 @@ func first(r, type: String) -> Dictionary:
 	for n in r.notes:
 		if n.type == type: return n
 	return {}
+
+const STORY_IDS := ["ch00_replay", "ch02_terzo_uomo", "ch04_punto_cieco", "ch06_munchen", "ch06_kaiser", "ch07_settimo"]
+
+func charge_and_dribble_tests() -> void:
+	# Charged shot: press starts the charge, the release is what is judged.
+	var r = make(chart("ch05_tunnel"))
+	var c: Dictionary = first(r, "charge")
+	check(not c.is_empty(), "ch05 has charged shots")
+	step_to(r, c.t)
+	r.press(c.side)
+	check(c.state == "charging" and r.stats.perfect + r.stats.good == 0, "charge starts on press, not graded yet")
+	step_to(r, c.t + c.len)
+	r.release(c.side)
+	check(c.state == "hit" and c.grade == "perfetto" and r.stats.goals == 1, "release on the beat: GOL")
+	r.free()
+	r = make(chart("ch05_tunnel"))
+	c = first(r, "charge")
+	step_to(r, c.t)
+	r.press(c.side)
+	step_to(r, c.t + c.len - 0.3)
+	r.release(c.side)
+	check(c.state == "miss" and r.stats.shots_out == 1 and r.stats.combo == 0, "early release: weak shot")
+	r.free()
+	r = make(chart("ch05_tunnel"))
+	c = first(r, "charge")
+	step_to(r, c.t)
+	r.press(c.side)
+	step_to(r, c.t + c.len + 0.4)
+	check(c.state == "miss" and r.stats.shots_out == 1, "never released: out")
+	r.free()
+	r = make(chart("ch05_tunnel"))
+	c = first(r, "charge")
+	step_to(r, c.t)
+	r.press(c.side)
+	step_to(r, c.t + c.len + r.window() * 0.8)
+	r.release(c.side)
+	check(c.state == "hit" and c.grade == "buono", "slightly late release: scrappy goal")
+	r.free()
+	# Dribbling: keep pressed and follow the trail with the thumb.
+	r = make(chart("ch01_varchi"))
+	var d: Dictionary = first(r, "drib")
+	check(not d.is_empty() and d.path.size() >= 3 and d.path.max() != d.path.min(), "dribbling trail changes lane")
+	var thumb: int = r.thumb_for(d.side, d.t)
+	step_to(r, d.t)
+	r.steer(thumb, RHYTHM.LANE_X[thumb] + r.drib_offset(d, d.t) * RHYTHM.DRIB_SHIFT)
+	r.press(thumb)
+	check(d.state == "holding", "dribbling starts on press")
+	var time: float = d.t
+	while time < d.t + d.len - 0.02:
+		time += 1.0 / 60.0
+		r.steer(thumb, RHYTHM.LANE_X[thumb] + r.drib_offset(d, time) * RHYTHM.DRIB_SHIFT)
+		step_to(r, time)
+	step_to(r, d.t + d.len + 0.02)
+	check(d.state == "hit" and r.stats.dribbles == 1, "following the trail completes the dribbling")
+	r.release(thumb)
+	r.free()
+	r = make(chart("ch01_varchi"))
+	d = first(r, "drib")
+	thumb = r.thumb_for(d.side, d.t)
+	step_to(r, d.t)
+	r.steer(thumb, RHYTHM.LANE_X[thumb] + r.drib_offset(d, d.t) * RHYTHM.DRIB_SHIFT)
+	r.press(thumb)
+	var away: float = -1.0 if d.path.max() > 0 else 1.0
+	r.steer(thumb, RHYTHM.LANE_X[thumb] + away * RHYTHM.DRIB_SHIFT * 1.6)
+	step_to(r, d.t + RHYTHM.DRIB_GRACE * 0.5)
+	check(d.state == "holding", "a brief slip is forgiven")
+	step_to(r, d.t + RHYTHM.DRIB_GRACE + 0.1)
+	check(d.state == "miss" and r.stats.balls_lost == 1, "off the trail: ball lost")
+	r.free()
+	r = make(chart("ch01_varchi"))
+	d = first(r, "drib")
+	thumb = r.thumb_for(d.side, d.t)
+	step_to(r, d.t)
+	r.press(thumb)
+	step_to(r, d.t + d.len * 0.4)
+	r.release(thumb)
+	check(d.state == "miss" and r.stats.balls_lost == 1, "lifting the thumb loses the ball")
+	r.free()
 
 func rhythm_tests() -> void:
 	for id in CHARTS:
@@ -135,12 +213,14 @@ func rhythm_tests() -> void:
 	r.release(n.side)
 	r.free()
 	r = make(data)
-	var fake: Dictionary = first(r, "fake")
-	step_to(r, fake.t)
-	r.press(fake.side)
-	check(fake.state == "fake_hit" and r.stats.fake_hit == 1 and r.stats.combo == 0, "touching a fake breaks the combo")
-	r.release(fake.side)
+	var fouls := 0
+	for id in CHARTS + STORY_IDS:
+		for raw in chart(id).notes:
+			if raw.type in ["fake", "call"]: check(false, "%s has no feints or calls" % id)
+			if raw.type == "foul": fouls += 1
+	check(fouls > 0, "fouls stay as the do-not-touch note")
 	r.free()
+	charge_and_dribble_tests()
 	r = make(data)
 	var hold: Dictionary = first(r, "hold")
 	step_to(r, hold.t)

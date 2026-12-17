@@ -2,7 +2,10 @@ extends Control
 # Two-thumb rhythm minigame (landscape). Left half of the screen = left foot,
 # right half = right foot. Judgement depends only on chart time and input time,
 # so headless tests can drive it with advance()/press()/release()/swipe().
-# Note types: tap, hold (keep pressed), fake (do not touch), double (both
+# Note types: tap, hold (keep pressed), drib (dribbling: keep pressed and
+# slide the thumb left/right to follow the snaking trail, "path" = offsets
+# -1..1 per beat), charge (charged shot: keep pressed, release exactly on the
+# end beat), fake (do not touch, legacy), double (both
 # thumbs together), swipe (flick up), shot (final double strike). Marked notes ("late") appear only in
 # the last part of the lane; "inverts" beat ranges swap the thumbs. Levels: 0 Facile,
 # 1 Normale, 2 Egoist (narrower windows, faster scroll, extra notes), 3 World
@@ -49,7 +52,13 @@ const VIOLET := Color("8f6bff")
 const PALE := Color("afc8dc")
 const INK := Color("061325")
 const RATE := 22050
-const PRESSABLE := ["tap", "hold", "fake", "double", "shot", "foul"]
+const PRESSABLE := ["tap", "hold", "drib", "charge", "fake", "double", "shot", "foul"]
+const LONG := ["hold", "drib", "charge"]
+# Dribbling: lateral shift of the trail at the hit line (px), how far the
+# thumb may stray per level, and for how long before the ball is lost.
+const DRIB_SHIFT := 110.0
+const DRIB_TOL := [90.0, 72.0, 64.0, 56.0]
+const DRIB_GRACE := 0.25
 const LEVEL_NAMES := ["Facile", "Normale", "Egoist", "World Class"]
 const PERFECT_W := [0.075, 0.05, 0.04, 0.032]
 const GOOD_W := [0.165, 0.11, 0.09, 0.075]
@@ -105,6 +114,8 @@ var running := false
 var paused := false
 var done := false
 var held: Array[bool] = [false, false]
+# Thumb x on screen per half (NAN = keyboard / autoplay: no steering check).
+var finger_x: Array[float] = [NAN, NAN]
 var touches := {}
 var stats := {}
 var canvas: Control
@@ -149,6 +160,7 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 	notes.clear()
 	calls.clear()
 	held = [false, false]
+	finger_x = [NAN, NAN]
 	touches.clear()
 	for raw in chart.get("notes", []):
 		if int(raw.get("min", 0)) > level: continue
@@ -166,6 +178,8 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 			"late": bool(raw.get("late", false)),
 			"chain": int(raw.get("chain", -1)),
 			"jump": bool(raw.get("jump", false)),
+			"path": raw.get("path", []),
+			"off": 0.0,
 		})
 	notes.sort_custom(func(a, b): return a.t < b.t)
 	phases.clear()
@@ -175,7 +189,7 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 	meta_used = false
 	foul_free = ego.has("corpo")
 	stats = {"calls_hit": 0, "perfect": 0, "good": 0, "miss": 0, "fake_hit": 0, "dodged": 0, "combo": 0, "max_combo": 0, "phrases": 0, "flows": 0, "notes": notes.size(), "score": 0, "level": LEVEL_NAMES[level], "knocked": false,
-		"fouls": 0, "chains": 0, "chains_broken": 0, "steals": 0, "recovered": 0, "challenge": false}
+		"fouls": 0, "goals": 0, "shots_out": 0, "dribbles": 0, "balls_lost": 0, "chains": 0, "chains_broken": 0, "steals": 0, "recovered": 0, "challenge": false}
 	bosses.clear()
 	for raw in chart.get("boss", []):
 		bosses.append([beat_time(float(raw[0])), beat_time(float(raw[1]))])
@@ -561,9 +575,17 @@ func advance(dt: float) -> void:
 				n.state = "miss"
 				if n.chain >= 0: break_chain(n.chain)
 				else: fail("MANCATO")
+		elif n.state == "holding" and n.type == "drib" and not steer_ok(n, now, dt): continue
 		elif n.state == "holding" and now >= n.t + n.len:
 			n.state = "hit"
-			success(n.grade.to_upper(), CYAN, 200)
+			if n.type == "drib":
+				stats.dribbles += 1
+				success("DRIBBLING!", VIOLET, 400)
+			else: success(n.grade.to_upper(), CYAN, 200)
+		elif n.state == "charging" and now > n.t + n.len + late_window():
+			n.state = "miss"
+			stats.shots_out += 1
+			fail("FUORI! TROPPO TARDI")
 	if canvas != null: canvas.queue_redraw()
 	if under != null: under.queue_redraw()
 	if not done and t >= song_length(): complete()
@@ -623,10 +645,16 @@ func press(side: int) -> void:
 	var off := absf(best.t - now)
 	best.grade = "perfetto" if off <= perfect_window() else "buono"
 	feint(lane)
-	if best.type == "hold":
+	if best.type == "hold" or best.type == "drib":
 		best.state = "holding"
+		best.off = 0.0
 		count_grade(best.grade)
-		show_grade("TIENI!", GOLD)
+		show_grade("DRIBBLA!" if best.type == "drib" else "TIENI!", VIOLET if best.type == "drib" else GOLD)
+		return
+	if best.type == "charge":
+		# graded at release: the press only starts the charge
+		best.state = "charging"
+		show_grade("CARICA...", GOLD)
 		return
 	best.state = "hit"
 	count_grade(best.grade)
@@ -700,15 +728,70 @@ func release(side: int) -> void:
 	var now := t - latency
 	var lane := lane_for(side, now)
 	for n in notes:
-		if n.side == lane and n.state == "holding":
+		if n.side == lane and n.state == "charging":
+			release_shot(n, now)
+		elif n.side == lane and n.state == "holding":
 			if now >= n.t + n.len - HOLD_GRACE:
 				n.state = "hit"
-				success(n.grade.to_upper() + "!", CYAN, 300)
-			else:
-				n.state = "miss"
-				if n.grade == "perfetto": stats.perfect -= 1
-				else: stats.good -= 1
-				fail("RILASCIATO")
+				if n.type == "drib":
+					stats.dribbles += 1
+					success("DRIBBLING!", VIOLET, 400)
+				else: success(n.grade.to_upper() + "!", CYAN, 300)
+			else: lose_hold(n, "PALLA PERSA" if n.type == "drib" else "RILASCIATO")
+
+func lose_hold(n: Dictionary, text: String) -> void:
+	n.state = "miss"
+	if n.grade == "perfetto": stats.perfect -= 1
+	else: stats.good -= 1
+	if n.type == "drib": stats.balls_lost += 1
+	fail(text)
+
+# Charged shot: the release is the judged moment (end of the note).
+func release_shot(n: Dictionary, now: float) -> void:
+	var off: float = now - (n.t + n.len)
+	if absf(off) > window():
+		n.state = "miss"
+		stats.shots_out += 1
+		fail("TIRO DEBOLE" if off < 0.0 else "FUORI!")
+		return
+	n.state = "hit"
+	n.grade = "perfetto" if absf(off) <= perfect_window() else "buono"
+	count_grade(n.grade)
+	stats.goals += 1
+	flash[n.side] = 1.0
+	push_duel(0.25 if n.grade == "perfetto" else 0.12)
+	success("GOL!" if n.grade == "perfetto" else "GOL SPORCO", GOLD if n.grade == "perfetto" else Color.WHITE, 700 if n.grade == "perfetto" else 350)
+
+# Trail offset (-1..1) of a dribbling note at a given time: still on each beat,
+# then a quick slide to the next offset.
+func drib_offset(n: Dictionary, time: float) -> float:
+	var path: Array = n.get("path", [])
+	if path.is_empty() or n.len <= 0.0: return 0.0
+	if path.size() == 1: return float(path[0])
+	var u := clampf((time - n.t) / n.len, 0.0, 1.0) * float(path.size() - 1)
+	var i := mini(int(u), path.size() - 2)
+	return lerpf(float(path[i]), float(path[i + 1]), smoothstep(0.35, 0.85, u - float(i)))
+
+func drib_tolerance() -> float:
+	return DRIB_TOL[level]
+
+# Steering check while dribbling: false when the ball was just lost.
+func steer_ok(n: Dictionary, now: float, dt: float) -> bool:
+	var thumb := thumb_for(n.side, now)
+	var fx: float = finger_x[thumb]
+	if is_nan(fx): return true
+	var want: float = LANE_X[thumb] + drib_offset(n, now) * DRIB_SHIFT
+	if absf(fx - want) <= drib_tolerance():
+		n.off = 0.0
+		return true
+	n.off += dt
+	if n.off < DRIB_GRACE: return true
+	lose_hold(n, "PALLA PERSA")
+	return false
+
+# Tests and keyboard: put a thumb at a horizontal position (NAN = no check).
+func steer(side: int, x: float) -> void:
+	finger_x[side] = x
 
 func push_duel(amount: float) -> void:
 	duel = clampf(duel + amount, 0.0, 1.0)
@@ -820,7 +903,7 @@ func accuracy_so_far() -> float:
 	var total := 0.0
 	var seen := 0
 	for n in notes:
-		if n.state in ["wait", "holding"]: continue
+		if n.state in ["wait", "holding", "charging"]: continue
 		seen += 1
 		if n.state == "hit": total += 1.0 if n.grade == "perfetto" else 0.65
 		elif n.state == "dodged": total += 1.0
@@ -858,7 +941,7 @@ func autoplay() -> void:
 			events.append([n.t, 2, thumb])
 			continue
 		events.append([n.t, 0, thumb])
-		events.append([n.t + (n.len if n.type == "hold" else 0.03), 1, thumb])
+		events.append([n.t + (n.len if n.type in LONG else 0.03), 1, thumb])
 	events.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] == 1 and b[1] != 1))
 	for e in events:
 		var at: float = e[0] + latency
@@ -876,6 +959,7 @@ func complete() -> void:
 	for n in notes:
 		if n.state == "wait": n.state = "dodged" if n.type == "fake" else "miss"
 		elif n.state == "holding": n.state = "hit"
+		elif n.state == "charging": n.state = "miss"
 	if player != null: player.stop()
 	stats.accuracy = accuracy()
 	stats.score = points
@@ -925,7 +1009,7 @@ func show_end(stars: int) -> void:
 	var total := label(format_points(points), 300, 92, 300, 60, 44, Color.WHITE, end_panel)
 	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	label("Precisione %d%%     Combo max %d     Flow ×%d" % [roundi(stats.accuracy * 100.0), stats.max_combo, stats.flows], 40, 164, 600, 30, 18, Color.WHITE, end_panel)
-	label("Perfetti %d   Buoni %d   Mancati %d   Finte %d   Falli %d" % [stats.perfect, stats.good, stats.miss, stats.fake_hit, stats.fouls], 40, 196, 600, 30, 18, PALE, end_panel)
+	label("Perfetti %d   Buoni %d   Mancati %d   Gol %d   Dribbling %d   Falli %d" % [stats.perfect, stats.good, stats.miss, stats.goals, stats.dribbles, stats.fouls], 40, 196, 600, 30, 18, PALE, end_panel)
 	label("Catene %d (spezzate %d)   %s ×%d   Livello %s" % [stats.chains, stats.chains_broken, str(chart.get("duel_label", "Duelli")), stats.phrases, LEVEL_NAMES[level]], 40, 228, 600, 30, 18, PALE, end_panel)
 	if challenge_text() != "":
 		var met: bool = stats.challenge
@@ -1038,10 +1122,12 @@ func begin_touch(id: int, pos: Vector2) -> void:
 	if pos.y < 96.0: return
 	var side := side_of(pos.x)
 	touches[id] = {"side": side, "y": pos.y, "swiped": false}
+	finger_x[side] = pos.x
 	press(side)
 
 func move_touch(id: int, pos: Vector2) -> void:
 	if not touches.has(id): return
+	finger_x[touches[id].side] = pos.x
 	if touches[id].swiped: return
 	if touches[id].y - pos.y >= SWIPE_DISTANCE:
 		touches[id].swiped = true
@@ -1050,6 +1136,7 @@ func move_touch(id: int, pos: Vector2) -> void:
 func end_touch(id: int) -> void:
 	if not touches.has(id): return
 	release(touches[id].side)
+	finger_x[touches[id].side] = NAN
 	touches.erase(id)
 
 func _input(raw: InputEvent) -> void:
@@ -1168,7 +1255,7 @@ func paint() -> void:
 		if p < -0.02: continue
 		if n.late and p < LATE_SHOW: continue
 		var y := y_at(p)
-		if y > HIT_Y + 110.0 and n.state != "holding": continue
+		if y > HIT_Y + 110.0 and not n.state in ["holding", "charging"]: continue
 		var x: float = note_x(n, p)
 		var scale := lerpf(0.55, 1.0, clampf(p, 0.0, 1.0))
 		var r := RADIUS * scale
@@ -1183,6 +1270,12 @@ func paint() -> void:
 		if n.chain >= 0: canvas.draw_arc(Vector2(x, y), r + 9.0 * scale, 0, TAU, 40, GOLD, 5.0)
 		var fade := clampf((p - LATE_SHOW) / 0.08, 0.0, 1.0) if n.late else 1.0
 		if n.late: canvas.draw_circle(Vector2(x, y), r + 16.0 * scale, Color(RED, 0.35 * fade))
+		if n.type == "drib":
+			paint_drib(n, p, r, c)
+			continue
+		if n.type == "charge":
+			paint_charge(n, p, r)
+			continue
 		if n.type == "hold":
 			var tail := y_at(progress_of(n.t + n.len))
 			var head := HIT_Y if n.state == "holding" else y
@@ -1225,6 +1318,64 @@ func paint() -> void:
 					var dir := -1.0 if thumb_for(n.side, n.t) == 0 else 1.0
 					var a := r * 0.42
 					canvas.draw_colored_polygon(PackedVector2Array([Vector2(x + dir * a, y), Vector2(x - dir * a * 0.7, y - a), Vector2(x - dir * a * 0.7, y + a)]), INK)
+
+# Dribbling: a snaking violet trail; the ball rides its head, and a guide ring
+# on the hit line shows where the thumb must be.
+func paint_drib(n: Dictionary, p: float, r: float, c: Color) -> void:
+	var now := t - latency
+	var from: float = maxf(n.t, now) if n.state == "holding" else n.t
+	var pts := PackedVector2Array()
+	for k in 25:
+		var time := lerpf(from, n.t + n.len, float(k) / 24.0)
+		var q := progress_of(time)
+		if q < -0.02: break
+		var y := y_at(minf(q, 1.0)) if n.state == "holding" else y_at(q)
+		pts.append(Vector2(LANE_X[n.side] + drib_offset(n, time) * DRIB_SHIFT * half_width(y) / half_width(HIT_Y), y))
+	if pts.size() >= 2:
+		canvas.draw_polyline(pts, Color(INK, 0.7), r * 1.3 + 8.0)
+		canvas.draw_polyline(pts, Color(VIOLET, 0.75), r * 1.3)
+		canvas.draw_polyline(pts, Color(1, 1, 1, 0.8), 3.0)
+	var hx: float = LANE_X[n.side] + drib_offset(n, from) * DRIB_SHIFT
+	var hy: float = HIT_Y if n.state == "holding" else y_at(p)
+	if n.state != "holding": hx = LANE_X[n.side] + drib_offset(n, n.t) * DRIB_SHIFT * half_width(hy) / half_width(HIT_Y)
+	var lost: bool = n.state == "holding" and n.off > 0.0
+	canvas.draw_circle(Vector2(hx, hy), r * 0.8, Color.WHITE)
+	canvas.draw_arc(Vector2(hx, hy), r * 0.8, 0, TAU, 32, INK, 3.0)
+	canvas.draw_arc(Vector2(hx, hy), r * 0.36, 0, TAU, 5, INK, 3.0)
+	if n.state == "holding":
+		canvas.draw_arc(Vector2(hx, HIT_Y), drib_tolerance(), 0, TAU, 48, RED if lost else GREEN, 5.0)
+		var thumb := thumb_for(n.side, now)
+		if not is_nan(finger_x[thumb]):
+			var fx: float = LANE_X[n.side] + finger_x[thumb] - LANE_X[thumb]
+			canvas.draw_circle(Vector2(fx, HIT_Y + 64.0), 10.0, RED if lost else c)
+	else:
+		canvas.draw_string(ThemeDB.fallback_font, Vector2(hx - 90, hy + r + 22), "DRIBBLING", HORIZONTAL_ALIGNMENT_CENTER, 180, int(18 * clampf(p, 0.55, 1.0)), VIOLET)
+
+# Charged shot: a gold bar ending in a target; while charging, a ring fills up
+# around the hit circle and turns green when it is time to let go.
+func paint_charge(n: Dictionary, p: float, r: float) -> void:
+	var font := ThemeDB.fallback_font
+	var now := t - latency
+	var x: float = LANE_X[n.side]
+	var tail := y_at(progress_of(n.t + n.len))
+	var head := HIT_Y if n.state == "charging" else y_at(p)
+	var w := r * 0.5
+	if head > tail:
+		canvas.draw_rect(Rect2(x - w, tail, w * 2.0, head - tail), Color(GOLD, 0.45 if n.state == "charging" else 0.3))
+		canvas.draw_rect(Rect2(x - w, tail, w * 2.0, head - tail), Color.WHITE, false, 2.0)
+	if progress_of(n.t + n.len) > -0.02 and n.state != "charging":
+		canvas.draw_arc(Vector2(x, tail), r * 0.9, 0, TAU, 40, GOLD, 6.0)
+		canvas.draw_arc(Vector2(x, tail), r * 0.45, 0, TAU, 32, GOLD, 4.0)
+		canvas.draw_string(font, Vector2(x - 80, tail - r - 6), "LASCIA!", HORIZONTAL_ALIGNMENT_CENTER, 160, 20, GOLD)
+	if n.state == "charging":
+		var k := clampf((now - n.t) / maxf(0.01, n.len), 0.0, 1.0)
+		var ready := absf(now - (n.t + n.len)) <= window()
+		canvas.draw_arc(Vector2(x, HIT_Y), HIT_RADIUS + 8.0, -PI / 2.0, -PI / 2.0 + TAU * k, 48, GREEN if ready else GOLD, 10.0)
+		canvas.draw_string(font, Vector2(x - 100, HIT_Y - HIT_RADIUS - 22), "TIRA!" if ready else "CARICA", HORIZONTAL_ALIGNMENT_CENTER, 200, 26, GREEN if ready else GOLD)
+		return
+	canvas.draw_circle(Vector2(x, head), r, GOLD)
+	canvas.draw_arc(Vector2(x, head), r, 0, TAU, 40, Color.WHITE, 4.0)
+	canvas.draw_string(font, Vector2(x - r, head + 8), "TIENI", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(20 * clampf(p, 0.55, 1.0)), INK)
 
 # Lane x of a note; a "jump" note slides to its real lane when the wall appears.
 func note_x(n: Dictionary, p: float) -> float:

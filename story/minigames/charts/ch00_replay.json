@@ -38,7 +38,7 @@
   {
    "b": 48.0,
    "name": "Sinistro",
-   "intro": "Il gol del sabato: chiudi tenendo premuto il sinistro.",
+   "intro": "Il gol del sabato: carica il sinistro tenendo premuto e lascia sul cerchio d'oro.",
    "scroll": 1.7
   }
  ],
@@ -452,7 +452,7 @@
   {
    "b": 72.0,
    "side": "L",
-   "type": "hold",
+   "type": "charge",
    "len": 2.0
   }
  ]

@@ -39,7 +39,7 @@ func play(m, list: Array, offset: float = 0.0) -> void:
 			events.append([n.t + offset, 2, thumb])
 			continue
 		events.append([n.t + offset, 0, thumb])
-		events.append([n.t + offset + (n.len if n.type == "hold" else 0.03), 1, thumb])
+		events.append([n.t + offset + (n.len if n.type in m.LONG else 0.03), 1, thumb])
 	events.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] == 1 and b[1] != 1))
 	for e in events:
 		if m.done: return
@@ -117,18 +117,19 @@ func hard_tests() -> void:
 	var data := chart("ch05_tunnel")
 	var plain = make(data)
 	var m = make(data, 1, HARD)
-	var in_attack := 0
+	var late_attack := 0
 	var late_defence := 0
-	for a in m.actions:
-		for n in a.notes:
-			if n.get("added", false) and a.role != "defend": in_attack += 1
-			if a.role == "defend" and n.late and not n.get("added", false): late_defence += 1
-	check(m.fakes_added > 0 and in_attack == 0 and m.notes.size() == plain.notes.size() + m.fakes_added, "pressing: %d fakes, only in defence" % m.fakes_added)
-	check(late_defence > 0, "pressing: defence notes appear late (%d)" % late_defence)
+	for i in m.actions.size():
+		for k in m.actions[i].notes.size():
+			if m.actions[i].notes[k].late != plain.actions[i].notes[k].late:
+				if m.actions[i].role == "defend": late_defence += 1
+				else: late_attack += 1
+	check(m.late_added > 0 and late_defence == m.late_added and late_attack == 0 and m.notes.size() == plain.notes.size(), "pressing: %d extra marked notes, only in defence, no notes added" % m.late_added)
 	var covered := 0
 	for a in m.actions: covered += a.notes.size()
 	check(covered == m.notes.size(), "pressing notes belong to their action")
 	check(is_equal_approx(m.scroll_at(1.0), plain.scroll_at(1.0)), "no extra lane speed: difficulty from patterns")
+	check(m.notes.filter(func(n): return n.type == "fake").is_empty(), "no fakes in a match")
 	var d: Dictionary = m.actions[1]
 	var base: float = m.need(d)
 	m.goals[0] = 2

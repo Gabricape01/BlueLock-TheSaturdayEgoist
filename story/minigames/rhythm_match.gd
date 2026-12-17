@@ -10,7 +10,7 @@ extends "res://story/minigames/rhythm.gd"
 # still come from accuracy, as in the rhythm game. No Pressione: misses in a
 # row never end a match, only goals decide.
 # Per-match options in matches.json (chapters 02 and 05 use them):
-#   "pressing": defence actions get late (marked) notes and extra fakes;
+#   "pressing": defence actions get extra late (marked) notes;
 #   "comeback": each goal of lead makes defence 5% harder;
 #   "second_half": song speed from the 45th minute (1.08 = +8%);
 #   "scroll": lane scroll factor (below 1 = notes travel faster).
@@ -34,7 +34,6 @@ const FULL_TIME := 90
 const COMEBACK_STEP := 0.05
 const DEFEND_CAP := 0.9
 const PRESS_LATE_EVERY := [5, 3, 3, 2]   # every Nth defence note is marked
-const PRESS_FAKE_EVERY := [0, 5, 4, 3]   # one fake per N defence notes (0 = none)
 
 var match_info: Dictionary = {}
 var actions: Array = []
@@ -46,7 +45,7 @@ var pen_score: Array[int] = [0, 0]
 var pen_rng := RandomNumberGenerator.new()
 var won := false
 var second_half := false
-var fakes_added := 0
+var late_added := 0
 var match_log: Array = []  # [result, minute] per judged action or kick
 var scoreboard: Label
 var action_tag: Label
@@ -80,39 +79,18 @@ func speed() -> float:
 func scroll_at(time: float) -> float:
 	return super(time) * float(match_info.get("scroll", 1.0))
 
-# Pressing: in their attacks some notes appear late and fakes come in the gaps.
+# Pressing: in their attacks some notes are marked and appear late. (Fakes
+# were dropped from the rhythm game: dribbling and charged shots replace them.)
 func apply_pressing() -> void:
-	fakes_added = 0
+	late_added = 0
 	var late_every: int = PRESS_LATE_EVERY[level]
-	var fake_every: int = PRESS_FAKE_EVERY[level]
 	for a in actions:
 		if a.role != "defend": continue
-		var list: Array = a.notes
-		var extra: Array = []
-		for i in list.size():
-			var n: Dictionary = list[i]
-			if n.type == "tap" and i % late_every == late_every - 1: n.late = true
-			if fake_every == 0 or i % fake_every != fake_every - 1 or i + 1 >= list.size(): continue
-			var at: float = (float(n.t) + float(list[i + 1].t)) * 0.5
-			if float(list[i + 1].t) - float(n.t) < spb * 0.9: continue
-			var side: int = 1 - int(n.side)
-			if lane_busy(side, at): continue
-			var fake: Dictionary = n.duplicate()
-			fake.merge({"t": at, "side": side, "type": "fake", "len": 0.0, "state": "wait", "grade": "", "late": false, "chain": -1, "jump": false, "added": true}, true)
-			extra.append(fake)
-		for fake in extra:
-			list.append(fake)
-			notes.append(fake)
-			fakes_added += 1
-		list.sort_custom(func(x, y): return x.t < y.t)
-	notes.sort_custom(func(x, y): return x.t < y.t)
-	stats.notes = notes.size()
-
-func lane_busy(side: int, at: float) -> bool:
-	for m in notes:
-		if int(m.side) != side: continue
-		if absf(float(m.t) - at) < 0.3 or (float(m.t) <= at and at <= float(m.t) + float(m.len) + 0.2): return true
-	return false
+		for i in a.notes.size():
+			var n: Dictionary = a.notes[i]
+			if n.type == "tap" and not n.late and i % late_every == late_every - 1:
+				n.late = true
+				late_added += 1
 
 # ---------------- actions ----------------
 func build_actions() -> void:
