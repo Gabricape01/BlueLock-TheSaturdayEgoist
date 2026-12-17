@@ -22,6 +22,8 @@ func run():
 		a.choose(0)
 		if scene_id==1: await shot("06_insert")
 		a.next_line()
+	a.minigame.autoplay()
+	a.rhythm_continue()
 	for scene_id in 3:
 		a.skip_lines()
 		a.choose(1)
@@ -33,6 +35,7 @@ func run():
 	await shot("10_power")
 	a.begin()
 	await shot("04_trial")
+	a.remove_minigame()
 	a.finish(true,"Tre varchi superati")
 	await shot("08_result")
 	a.state.ch=2

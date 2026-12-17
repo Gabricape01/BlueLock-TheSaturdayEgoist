@@ -820,6 +820,8 @@ func star_count() -> int:
 # Deterministic perfect run used by tests and QA: taps on time, holds to the
 # end, swipes, skips fakes and fouls. Ends with finished emitted.
 func autoplay() -> void:
+	use_audio = false
+	if player != null: player.stop()
 	var events: Array = []
 	for n in notes:
 		if n.type == "fake" or n.type == "foul": continue
