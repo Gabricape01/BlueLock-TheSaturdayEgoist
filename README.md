@@ -1,6 +1,9 @@
 # BLUE LOCK — The Saturday Egoist
-**Versione in sviluppo: V9.9.0 — minigiochi nella storia; V9.7.4 — scouting, asta e sfida conclusiva del capitolo 06; base V9.7.3 — Capitolo 06 Neo Egoist League. Baseline verificata: V9.6.1 ([CI #258](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49755603077)).**  
+**Versione in sviluppo: V9.9.3 — storia tutta a Ritmo; V9.9.0 — minigiochi nella storia; V9.7.4 — scouting, asta e sfida conclusiva del capitolo 06; base V9.7.3 — Capitolo 06 Neo Egoist League. Baseline verificata: V9.6.1 ([CI #258](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49755603077)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
+
+## V9.9.3 · Storia a Ritmo
+Ogni capitolo finisce con un brano Ritmo. Per andare avanti servono **★★**. Dal cap. 04 niente Facile; il finale del cap. 07 è solo World Class. Nel riepilogo **Abilità Ego** equipaggia le abilità sbloccate con gli XP (una, due dal cap. 05). Metavisione: pulsante **META** in alto a destra (tasto S su Windows). Minigiochi → Ritmo: ◀ ▶ scorrono tutti i 13 brani.
 
 ## V9.9.2 · Ritmo: nuove regole
 **Catena** (note legate in oro): prendile tutte. **Fallo** (rosso con X): non toccarlo. **Muro**: la nota cambia corsia all'ultimo, colpisci quella vera. In alto a destra c'è la sfida per la terza stella. A fine brano trovi la classifica personale (top 5 per livello).

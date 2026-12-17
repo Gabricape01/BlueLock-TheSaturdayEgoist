@@ -407,5 +407,5 @@ def render(path, spec, phases, end_beat, tempo=()):
         with wave.open(wav_path, "wb") as w:
             w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
             w.writeframes(pcm.tobytes())
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", wav_path, "-c:a", "libvorbis", "-q:a", "5", path], check=True)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", wav_path, "-c:a", "libvorbis", "-q:a", "4", path], check=True)
     return len(out) / SR

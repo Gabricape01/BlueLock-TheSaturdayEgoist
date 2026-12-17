@@ -1,5 +1,17 @@
 # Changelog
 
+## V9.9.3 · Tutta la storia a Ritmo, sblocco con 2 stelle, abilità Ego
+
+- **Ogni prova della storia è un brano Ritmo**, dialoghi e panel invariati prima e dopo. Cap. 00 "Il replay" (tutorial, chiusura col sinistro). Cap. 01 "Tre varchi" contro Rin. Cap. 02 "Il terzo uomo": botta e risposta con Bachira (le sue frasi sono cerchi vuoti, poi le ripeti). Cap. 03 "Quattro cambi di lato". Cap. 04 "Punto cieco": note che compaiono tardi e muro. Cap. 05: intro manga, poi "Il tunnel" (battito, respiro, partita). Cap. 06: un brano per club (München, Manshine, Barcha, Ubers, Paris X Gen) per il provino, poi "Kaiser" con boss per tutto il brano e tempo che sale 120 → 144 BPM. Cap. 07 "Il settimo": tutte le meccaniche, prima del contratto.
+- Ego Striker esce dalla storia (resta nel menu Minigiochi). Partite 3v3/4v4, Smarcamento e 2v2 non sono più usati nella campagna; il codice resta.
+- **Sblocco con 2 stelle**: senza ★★ il risultato mostra solo Riprova ed Esci. Il capitolo successivo si apre solo dopo.
+- **Livello minimo crescente**: cap. 00–03 da Facile, cap. 04–06 da Normale, finale cap. 07 solo World Class. Nel riepilogo il pulsante Livello salta i livelli non ammessi.
+- **Abilità Ego** sbloccate con gli XP della campagna (non si spendono): Seconda vita (40 XP, un errore in più), Istinto da bomber (80 XP, Flow più rapido), Metavisione (140 XP, 3 s al 75% una volta per brano, pulsante META o tasto S), Corpo a corpo (200 XP, primo fallo gratis). Uno slot, due dal cap. 05. Si equipaggiano dal riepilogo della prova.
+- **Menu Minigiochi**: selettore ◀ ▶ con tutti i 13 brani, stelle totali.
+- Compiti dei cap. 01–05 riscritti per il Ritmo. Le stelle di Kaiser contano nel cap. 06.
+- Musica: 10 brani segnaposto nuovi generati (sostituibili: file, BPM, offset e mappa del tempo nella traccia).
+Test headless: test_story_rhythm 56 PASS (nuovo), test_minigames 148, test_adventure 105, test_immersion 60, test_hero 100, test_polish 34, test_ch00–06 e test_ch06_market superati. 11 catture storia + 14 minigiochi controllate. Nessuna prova su dispositivo.
+
 ## V9.9.2 · Ritmo: catene, falli, muro, cambio di tempo, boss, sfide, classifica
 
 - **Catene** (note legate in oro): vanno prese tutte, se ne manchi una si perde l'intera catena, colpi compresi. Bonus se completa.

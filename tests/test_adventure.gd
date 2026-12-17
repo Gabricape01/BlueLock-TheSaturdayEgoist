@@ -22,7 +22,12 @@ func journey():
 			a.skip_lines()
 			a.choose(1)
 			a.next_line()
-		if i in [0,7]: continue
+		if i in [0,7]:
+			check(a.page=="rhythm" and a.minigame.chart.id==a.story_track() and a.minigame.level==a.story_level(),"chapter track "+str(i))
+			if i==7: check(a.minigame.level==3,"chapter 07 finale only in World Class")
+			a.minigame.autoplay()
+			a.rhythm_continue()
+			continue
 		if i==6:
 			check(a.page=="master","club interview")
 			a.choose_master(1)
@@ -59,70 +64,19 @@ func journey():
 			check(a.page=="u20_intro","U-20 resume unfinished intro")
 			a.u20_skip()
 			check(a.page=="rhythm" and a.state.flags.get("u20_intro_seen",false),"U-20 skip persists and opens the tunnel Rhythm")
-		if a.page=="rhythm":
-			a.minigame.complete()
-			a.home()
-			a.resume("auto")
-			check(a.page=="rhythm","resume reopens unfinished Rhythm")
-			a.minigame.complete()
-			a.rhythm_continue()
-			check(a.page=="pitch","Rhythm continues to the chapter game")
-		if a.page=="trial":
-			for j in 4:
-				if a.page!="trial": break
-				if i==4:
-					a.tap_lane(a.blocked())
-					continue
-				if i==3: a.clock=9.5
-				for k in 3:
-					if k!=a.blocked() and not a.layer.get_node("Lane"+str(k)).disabled:
-						a.tap_lane(k)
-						break
-		if i==4:
-			a.field.toggle_pause()
-			a.confirm_concede()
-			a.cancel_concede()
-			check(not a.field.paused,"cancel withdrawal")
-		if i in [1,3]:
-			var g=a.field
-			check(g.story_hero and not g.adventure,"Ego Striker finisher attached")
-			g.hero_state="result"
-			g.story_hero_stars=3
-			g.hero_next()
-			await process_frame
-			await process_frame
-		else:
-			var g=a.field
-			check(g.adventure,"training scene attached")
-			if i in [2,5]:
-				check(g.sim.team_ids(0).size()==(3 if i==2 else 4),"match size")
-				for n in 6:
-					# Fixture at the simulation boundary, testing the orchestration.
-					g.sim.phase="goal" if n%2==0 else "defended"
-					g.check_objective()
-					g.next_scenario()
-					if n==1:
-						a.abort_task()
-						a.resume("auto")
-						a.begin()
-						if i==5: check(a.page=="pitch","U-20 resume bypasses cinematic")
-						g=a.field
-						check(g.match_model.results.size()==2,"resume two confirmed turns")
-			else:
-				if i==4:
-					check(g.sim.team_ids(0)==[0,1] and g.sim.team_ids(1)==[3,4],"2v2")
-					check(g.sim.kick(Vector3(-4,0,-9),"pass"),"2v2 pass")
-					for tick in 90: g.sim.tick()
-					check(g.sim.players[2].pos.x==80 and g.sim.players[5].pos.x==80,"benched actors excluded")
-				g.sim.passes=3
-				g.sim.phase="goal"
-				g.check_objective()
-				g.next_scenario()
-			await process_frame
-			await process_frame
+		check(a.page=="rhythm" and a.minigame.chart.id==a.story_track() and a.minigame.level==a.story_level(),"chapter track "+str(i))
+		check(a.minigame.level>=a.MIN_LEVEL[i],"minimum level "+str(i))
+		a.minigame.autoplay()
+		a.home()
+		a.resume("auto")
+		check(a.page=="rhythm","resume reopens unfinished Rhythm")
+		a.minigame.autoplay()
+		check(a.state.flags.get(a.story_stars_key(),0)==3,"stars kept "+str(i))
+		a.rhythm_continue()
+		await process_frame
 		check(a.page=="result" and a.state.won,"result "+str(i))
 		a.advance()
-	check(a.page=="final" and a.state.wins==6 and a.state.club=="Manshine City","signed contract")
+	check(a.page=="final" and a.state.wins==6 and a.state.club=="Manshine City" and a.state.flags.get("rhythm7",false),"signed contract")
 	a.home()
 	a.resume("auto")
 	check(a.page=="final","reload final")
@@ -154,8 +108,7 @@ func journey():
 		check(a.page in ["rhythm","trial","pitch","u20_intro"],"QA direct gameplay "+str(i))
 		if i==5:
 			a.u20_skip()
-			a.rhythm_continue()
-			check(a.page=="pitch" and a.field.sim.team_ids(0).size()==4,"QA 4v4 playable")
+			check(a.page=="rhythm" and a.minigame.chart.id=="ch05_tunnel","QA tunnel Rhythm playable")
 		a.home()
 	a.start_test_chapter(0,false)
 	a.advance()

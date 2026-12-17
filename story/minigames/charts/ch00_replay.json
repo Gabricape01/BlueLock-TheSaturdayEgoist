@@ -1,0 +1,493 @@
+{
+ "id": "ch00_replay",
+ "chapter": 0,
+ "title": "Cap. 00 · Il replay",
+ "place": "campetto",
+ "rival": "isagi",
+ "rival_pose": "focused",
+ "bpm": 92,
+ "duel_label": "Azione rivista",
+ "subtitle": "Rivedi l'ultimo gol del sabato, a tempo.",
+ "win_text": "Il gol è tuo",
+ "lose_text": "Riguarda il replay",
+ "challenge": {
+  "type": "combo",
+  "value": 30
+ },
+ "music": "res://story/minigames/music/ch00_replay.ogg",
+ "lead_in": 2.0,
+ "offset": 0.0,
+ "stars": [
+  0.6,
+  0.8,
+  0.92
+ ],
+ "phases": [
+  {
+   "b": 0.0,
+   "name": "Tocco",
+   "intro": "Tocca la metà sinistra o destra quando la nota arriva nel cerchio.",
+   "scroll": 2.0
+  },
+  {
+   "b": 20.0,
+   "name": "Ritmo",
+   "intro": "Ora a ogni battito. Combo e Flow salgono se non sbagli.",
+   "scroll": 1.8
+  },
+  {
+   "b": 44.0,
+   "name": "Sinistro",
+   "intro": "Il gol del sabato: chiudi tenendo premuto il sinistro.",
+   "scroll": 1.7
+  }
+ ],
+ "inverts": [],
+ "boss": [],
+ "tempo": [],
+ "notes": [
+  {
+   "b": 4.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 6.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 8.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 10.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 12.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 14.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 16.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 18.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 24.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 24.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 25.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 25.5,
+   "side": "L",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 26.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 26.5,
+   "side": "L",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 27.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 27.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 28.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 28.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 29.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 29.5,
+   "side": "L",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 30.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 30.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 31.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 31.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 32.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 33.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 33.5,
+   "side": "L",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 34.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 34.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 35.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 35.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 36.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 36.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 37.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 37.5,
+   "side": "L",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 38.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 38.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 39.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 39.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 40.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 40.5,
+   "side": "L",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 41.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 41.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 42.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 42.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 43.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 43.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 48.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 48.5,
+   "side": "L",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 49.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 49.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 50.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 50.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 50.5,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 52.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 52.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 53.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 53.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 54.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 54.5,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 56.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 56.5,
+   "side": "L",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 57.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 57.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 58.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 58.5,
+   "side": "L",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 58.5,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 60.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 60.5,
+   "side": "L",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 61.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 61.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 62.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 62.5,
+   "side": "L",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 62.5,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 64.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 64.5,
+   "side": "L",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 65.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 66.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 66.5,
+   "side": "L",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 66.5,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 68.0,
+   "side": "L",
+   "type": "hold",
+   "len": 2.0
+  }
+ ]
+}

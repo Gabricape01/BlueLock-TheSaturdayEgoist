@@ -20,6 +20,12 @@ signal exit_requested
 ## Story mode only: the end panel offers "Continua" instead of the menu.
 signal continue_requested
 var story_mode := false
+var ego: Array = []
+var meta_left := 0.0
+var meta_used := false
+var foul_free := false
+# Stars needed to go on in the story (the next chapter opens only with these).
+var pass_stars := 1
 
 const Art = preload("res://story/art.gd")
 const Sprites = preload("res://story/sprites.gd")
@@ -54,6 +60,15 @@ const LATE_SHOW := 0.5
 const JUMP_AT := 0.6
 const RECOVER := 8
 const FOUL_PRESSURE := 2
+# Ego abilities, bought with campaign XP and equipped from the briefing.
+const EGO := [
+	{"id": "vita", "name": "Seconda vita", "text": "Un errore in più prima di essere pressato.", "xp": 40},
+	{"id": "bomber", "name": "Istinto da bomber", "text": "Il Flow si carica il 50% più in fretta.", "xp": 80},
+	{"id": "meta", "name": "Metavisione", "text": "Una volta per brano: 3 secondi al rallentatore (tasto META).", "xp": 140},
+	{"id": "corpo", "name": "Corpo a corpo", "text": "Il primo fallo non ti costa Pressione.", "xp": 200},
+]
+const META_TIME := 3.0
+const META_SPEED := 0.75
 const BOARD_SIZE := 5
 
 var chart: Dictionary = {}
@@ -73,6 +88,7 @@ var hints: Array = []
 var inverts: Array = []  # [start, end] seconds with SX/DX swapped
 var was_inverted := false
 var tempo: Array = []  # [beat, bpm, start seconds]
+var calls: Array = []  # call-and-response: the rival's phrase, shown but not judged
 var tempo_index := 0
 var bosses: Array = []  # [start, end] seconds
 var stolen := 0
@@ -129,11 +145,15 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 		tempo.append([float(segs[k].b), float(segs[k].bpm), start])
 	tempo_index = 0
 	notes.clear()
+	calls.clear()
 	held = [false, false]
 	touches.clear()
 	for raw in chart.get("notes", []):
 		if int(raw.get("min", 0)) > level: continue
 		var b := float(raw.get("b", 0.0))
+		if str(raw.get("type", "")) == "call":
+			calls.append({"t": beat_time(b), "side": 0 if str(raw.get("side", "L")) == "L" else 1})
+			continue
 		notes.append({
 			"t": beat_time(b),
 			"side": 0 if str(raw.get("side", "L")) == "L" else 1,
@@ -149,6 +169,9 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 	phases.clear()
 	for raw in chart.get("phases", [{"b": 0.0, "name": "Ritmo", "intro": "", "scroll": chart.get("scroll", 1.6)}]):
 		phases.append({"t": beat_time(float(raw.get("b", 0.0))), "name": str(raw.get("name", "")), "intro": str(raw.get("intro", "")), "scroll": float(raw.get("scroll", 1.6)), "invert": bool(raw.get("invert", false))})
+	meta_left = 0.0
+	meta_used = false
+	foul_free = ego.has("corpo")
 	stats = {"perfect": 0, "good": 0, "miss": 0, "fake_hit": 0, "dodged": 0, "combo": 0, "max_combo": 0, "phrases": 0, "flows": 0, "notes": notes.size(), "score": 0, "level": LEVEL_NAMES[level], "knocked": false,
 		"fouls": 0, "chains": 0, "chains_broken": 0, "steals": 0, "recovered": 0, "challenge": false}
 	bosses.clear()
@@ -324,6 +347,9 @@ func build() -> void:
 	score_label = label("0", 820, 4, 260, 48, 34, Color.WHITE)
 	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	outline(score_label, 6)
+	if ego.has("meta"):
+		var meta := button("META", 1130, 96, 110, use_meta)
+		meta.name = "Meta"
 	var pause_button := button("II", 1150, 18, 90, toggle_pause)
 	pause_button.name = "Pause"
 	pause_button.add_theme_font_size_override("font_size", 26)
@@ -335,7 +361,7 @@ func build() -> void:
 	challenge_label = label(("★3 · " + challenge_text()) if challenge_text() != "" else "", 760, 72, 320, 22, 13, GOLD)
 	challenge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	challenge_label.name = "Challenge"
-	boss_tag = label("BOSS", 810, 112, 100, 26, 18, RED)
+	boss_tag = label("BOSS", 922, 146, 70, 26, 18, RED)
 	boss_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	outline(boss_tag, 5)
 	boss_tag.visible = false
@@ -482,6 +508,13 @@ func _process(dt: float) -> void:
 
 func advance(dt: float) -> void:
 	if done or paused: return
+	if meta_left > 0.0:
+		var slowed := minf(dt, meta_left)
+		meta_left -= slowed
+		dt = slowed * META_SPEED + (dt - slowed)
+		if meta_left <= 0.0:
+			meta_left = 0.0
+			end_meta()
 	t += dt
 	if use_audio and player != null and player.playing:
 		var heard := player.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency() - lead_in
@@ -575,6 +608,11 @@ func press(side: int) -> void:
 	if best.type == "foul":
 		best.state = "foul_hit"
 		stats.fouls += 1
+		if foul_free:
+			foul_free = false
+			stats.combo = 0
+			show_grade("CORPO A CORPO!", GOLD)
+			return
 		pressure += FOUL_PRESSURE - 1
 		fail("FALLO!")
 		return
@@ -694,7 +732,7 @@ func success(text: String, color: Color, base: int) -> void:
 	points += gained
 	stats.score = points
 	if flow_time <= 0.0:
-		flow = minf(1.0, flow + 0.035)
+		flow = minf(1.0, flow + (0.0525 if ego.has("bomber") else 0.035))
 		if flow >= 1.0:
 			flow_time = 8.0
 			stats.flows += 1
@@ -723,7 +761,7 @@ func fail(text: String) -> void:
 	show_plus("")
 	pose(grise, "surprised")
 	pose(rival, str(chart.get("rival_pose", "focused")))
-	if pressure_on and pressure >= PRESSURE_LIMIT[level] and not done:
+	if pressure_on and pressure >= pressure_limit() and not done:
 		knocked = true
 		stats.knocked = true
 		complete()
@@ -778,6 +816,28 @@ func star_count() -> int:
 		if acc >= float(threshold): count += 1
 	if count == 3 and not challenge_met(): count = 2
 	return count
+
+# Deterministic perfect run used by tests and QA: taps on time, holds to the
+# end, swipes, skips fakes and fouls. Ends with finished emitted.
+func autoplay() -> void:
+	var events: Array = []
+	for n in notes:
+		if n.type == "fake" or n.type == "foul": continue
+		var thumb := thumb_for(n.side, n.t)
+		if n.type == "swipe":
+			events.append([n.t, 2, thumb])
+			continue
+		events.append([n.t, 0, thumb])
+		events.append([n.t + (n.len if n.type == "hold" else 0.03), 1, thumb])
+	events.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] == 1 and b[1] != 1))
+	for e in events:
+		var at: float = e[0] + latency
+		if at > t: advance(at - t)
+		if e[1] == 0: press(e[2])
+		elif e[1] == 2: swipe(e[2])
+		else: release(e[2])
+	if song_length() + 0.1 > t: advance(song_length() + 0.1 - t)
+	complete()
 
 func complete() -> void:
 	if done: return
@@ -849,7 +909,11 @@ func show_end(stars: int) -> void:
 		if board_rank == 0 and board.size() > 1: label("NUOVO RECORD!", 660, 300, 360, 30, 20, GOLD, end_panel)
 	button("Riprova", 40, 370, 220, restart, end_panel, true).name = "Retry"
 	if story_mode:
-		button("Continua  →" if ok else "Continua senza stelle", 280, 370, 300, func(): continue_requested.emit(), end_panel, ok).name = "Continue"
+		if stars >= pass_stars:
+			button("Continua  →", 280, 370, 300, func(): continue_requested.emit(), end_panel, true).name = "Continue"
+		else:
+			button("Esci", 280, 370, 300, func(): exit_requested.emit(), end_panel).name = "Exit"
+			label("Servono %s per andare avanti" % "★".repeat(pass_stars), 600, 380, 420, 40, 20, GOLD, end_panel).name = "Gate"
 	else:
 		button("Menu minigiochi", 280, 370, 300, func(): exit_requested.emit(), end_panel).name = "Exit"
 
@@ -870,6 +934,9 @@ func restart() -> void:
 	if is_instance_valid(end_panel): end_panel.queue_free()
 	if is_instance_valid(pause_panel): pause_panel.queue_free()
 	setup(chart, assist, latency * 1000.0, level)
+	end_meta()
+	var meta := find_child("Meta", true, false)
+	if meta is Button: meta.disabled = false
 	announce_hints_reset()
 	set_boss_visual(false)
 	set_flow_visual(false)
@@ -887,6 +954,25 @@ func announce_hints_reset() -> void:
 		hints[side][0].text = ["SX", "DX"][side]
 		hints[side][0].add_theme_color_override("font_color", Color.WHITE)
 		hints[side][1].text = ["pollice sinistro", "pollice destro"][side]
+
+func pressure_limit() -> int:
+	return PRESSURE_LIMIT[level] + (1 if ego.has("vita") else 0)
+
+# Metavisione: once per song, three seconds at three quarters speed. The
+# music slows with the notes, so the audio clock stays in sync.
+func use_meta() -> bool:
+	if not ego.has("meta") or meta_used or done or not running or paused: return false
+	meta_used = true
+	meta_left = META_TIME
+	stats["meta"] = true
+	if player != null: player.pitch_scale = META_SPEED
+	show_grade("METAVISIONE", CYAN)
+	var b := find_child("Meta", true, false)
+	if b is Button: b.disabled = true
+	return true
+
+func end_meta() -> void:
+	if player != null: player.pitch_scale = 1.0
 
 func toggle_pause() -> void:
 	if done: return
@@ -951,6 +1037,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif event.pressed and event.keycode == KEY_W: swipe(0)
 	elif event.pressed and event.keycode == KEY_UP: swipe(1)
 	elif event.keycode in [KEY_ESCAPE, KEY_P] and event.pressed: toggle_pause()
+	elif event.keycode == KEY_S and event.pressed: use_meta()
 	if side < 0: return
 	if event.pressed: press(side)
 	else: release(side)
@@ -971,7 +1058,7 @@ func lane_color(side: int) -> Color:
 func paint_lanes() -> void:
 	under.draw_rect(Rect2(470, 112, 300, 12), Color("12263d"))
 	under.draw_rect(Rect2(470, 112, 300 * flow, 12), CYAN if flow_time > 0.0 else Color("3b7cff"))
-	var limit: int = PRESSURE_LIMIT[level]
+	var limit: int = pressure_limit()
 	for k in limit:
 		var pip := Vector2(796.0 + k * 110.0 / limit, 118.0)
 		var pr := minf(8.0, 50.0 / limit)
@@ -1022,6 +1109,15 @@ func paint() -> void:
 		canvas.draw_string(font, mid + Vector2(-200, -40), "⇄  INVERSIONE  ⇄", HORIZONTAL_ALIGNMENT_CENTER, 400, 30, GOLD)
 		canvas.draw_string(font, mid + Vector2(-200, -6), "corsia SX = pollice destro", HORIZONTAL_ALIGNMENT_CENTER, 400, 18, Color.WHITE)
 	paint_chains()
+	for c in calls:
+		var cp := progress_of(c.t)
+		if cp < -0.02 or cp > 1.08: continue
+		var cy := y_at(cp)
+		var cx: float = LANE_X[c.side]
+		var cr := RADIUS * lerpf(0.55, 1.0, clampf(cp, 0.0, 1.0))
+		canvas.draw_arc(Vector2(cx, cy), cr, 0, TAU, 40, Color(GOLD, 0.85), 4.0)
+		canvas.draw_arc(Vector2(cx, cy), cr * 0.55, 0, TAU, 32, Color(GOLD, 0.5), 3.0)
+		if cp > 0.92: canvas.draw_string(font, Vector2(cx - 120, HIT_Y - HIT_RADIUS - 14), str(chart.get("rival", "")).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 240, 20, GOLD)
 	for n in notes:
 		if n.state in ["hit", "miss", "dodged", "fake_hit", "foul_hit", "broken"]: continue
 		var p := progress_of(n.t)

@@ -1,0 +1,768 @@
+{
+ "id": "ch06_munchen",
+ "chapter": 6,
+ "title": "Cap. 06 · Provino Bastard München",
+ "place": "stadio",
+ "rival": "noa",
+ "rival_pose": "neutral",
+ "bpm": 120,
+ "duel_label": "Finalizzazione razionale",
+ "subtitle": "Noa vuole precisione: ogni colpo al momento giusto.",
+ "win_text": "Provino superato",
+ "lose_text": "Noa scuote la testa",
+ "challenge": {
+  "type": "perfect",
+  "value": 0.9
+ },
+ "music": "res://story/minigames/music/ch06_munchen.ogg",
+ "lead_in": 2.0,
+ "offset": 0.0,
+ "stars": [
+  0.6,
+  0.8,
+  0.92
+ ],
+ "phases": [
+  {
+   "b": 0.0,
+   "name": "Tocco",
+   "intro": "Precisione prima di tutto.",
+   "scroll": 1.5
+  },
+  {
+   "b": 20.0,
+   "name": "Finte",
+   "intro": "Leggi le finte, colpisci solo quello che serve.",
+   "scroll": 1.42
+  },
+  {
+   "b": 48.0,
+   "name": "Catene",
+   "intro": "Combinazioni razionali: prendi tutta la catena.",
+   "scroll": 1.36
+  },
+  {
+   "b": 76.0,
+   "name": "Finalizzazione",
+   "intro": "Tutto insieme. Chiudi con il tiro.",
+   "scroll": 1.26
+  }
+ ],
+ "inverts": [],
+ "boss": [],
+ "tempo": [],
+ "notes": [
+  {
+   "b": 4.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 5.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 6.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 7.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 8.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 9.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 10.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 11.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 12.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 13.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 14.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 15.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 16.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 17.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 18.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 19.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 24.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 25.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 25.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 26.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 26.5,
+   "side": "L",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 27.0,
+   "side": "R",
+   "type": "fake"
+  },
+  {
+   "b": 28.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 28.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 29.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 29.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 30.0,
+   "side": "L",
+   "type": "fake"
+  },
+  {
+   "b": 31.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 31.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 32.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 33.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 33.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 34.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 34.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 35.0,
+   "side": "L",
+   "type": "fake"
+  },
+  {
+   "b": 36.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 36.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 37.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 37.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 38.0,
+   "side": "R",
+   "type": "fake"
+  },
+  {
+   "b": 39.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 39.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 40.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 41.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 41.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 42.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 43.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 43.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 44.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 45.0,
+   "side": "R",
+   "type": "fake"
+  },
+  {
+   "b": 46.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 46.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 47.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 52.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 0
+  },
+  {
+   "b": 52.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 0
+  },
+  {
+   "b": 53.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 0
+  },
+  {
+   "b": 53.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 0
+  },
+  {
+   "b": 56.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 1
+  },
+  {
+   "b": 56.5,
+   "side": "L",
+   "type": "tap",
+   "chain": 1
+  },
+  {
+   "b": 57.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 1
+  },
+  {
+   "b": 57.5,
+   "side": "L",
+   "type": "tap",
+   "chain": 1
+  },
+  {
+   "b": 58.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 1
+  },
+  {
+   "b": 58.5,
+   "side": "L",
+   "type": "tap",
+   "chain": 1
+  },
+  {
+   "b": 60.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 2
+  },
+  {
+   "b": 60.5,
+   "side": "L",
+   "type": "tap",
+   "chain": 2
+  },
+  {
+   "b": 61.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 2
+  },
+  {
+   "b": 61.5,
+   "side": "L",
+   "type": "tap",
+   "chain": 2
+  },
+  {
+   "b": 62.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 2
+  },
+  {
+   "b": 64.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 3
+  },
+  {
+   "b": 64.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 3
+  },
+  {
+   "b": 65.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 3
+  },
+  {
+   "b": 65.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 3
+  },
+  {
+   "b": 68.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 4
+  },
+  {
+   "b": 68.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 4
+  },
+  {
+   "b": 69.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 4
+  },
+  {
+   "b": 69.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 4
+  },
+  {
+   "b": 70.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 4
+  },
+  {
+   "b": 70.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 4
+  },
+  {
+   "b": 72.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 5
+  },
+  {
+   "b": 72.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 5
+  },
+  {
+   "b": 73.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 5
+  },
+  {
+   "b": 73.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 5
+  },
+  {
+   "b": 80.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 80.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 81.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 81.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 82.0,
+   "side": "L",
+   "type": "fake"
+  },
+  {
+   "b": 83.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 83.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 84.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 6
+  },
+  {
+   "b": 84.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 6
+  },
+  {
+   "b": 85.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 6
+  },
+  {
+   "b": 85.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 6
+  },
+  {
+   "b": 86.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 6
+  },
+  {
+   "b": 86.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 6
+  },
+  {
+   "b": 88.0,
+   "side": "L",
+   "type": "double"
+  },
+  {
+   "b": 88.0,
+   "side": "R",
+   "type": "double"
+  },
+  {
+   "b": 89.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 90.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 90.5,
+   "side": "L",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 91.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 91.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 92.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 92.5,
+   "side": "L",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 93.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 93.5,
+   "side": "L",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 94.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 94.5,
+   "side": "L",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 95.5,
+   "side": "R",
+   "type": "fake"
+  },
+  {
+   "b": 96.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 7
+  },
+  {
+   "b": 96.5,
+   "side": "L",
+   "type": "tap",
+   "chain": 7
+  },
+  {
+   "b": 97.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 7
+  },
+  {
+   "b": 97.5,
+   "side": "L",
+   "type": "tap",
+   "chain": 7
+  },
+  {
+   "b": 100.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 100.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 101.0,
+   "side": "L",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 101.333,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 101.667,
+   "side": "L",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 102.5,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 103.0,
+   "side": "L",
+   "type": "fake"
+  },
+  {
+   "b": 104.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 104.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 105.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 105.5,
+   "side": "L",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 106.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 106.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 107.0,
+   "side": "R",
+   "type": "fake"
+  },
+  {
+   "b": 110.0,
+   "side": "L",
+   "type": "shot"
+  },
+  {
+   "b": 110.0,
+   "side": "R",
+   "type": "shot"
+  }
+ ]
+}

@@ -50,9 +50,10 @@ func run():
 	check(a.layer.get_node("SpriteStage").get_node("StageBackground").texture.resource_path=="res://art/ch05/04_partita.webp","action illustration in cinematic")
 	a.u20_skip()
 	check(a.page=="rhythm","tunnel Rhythm after the cinematic")
+	a.minigame.autoplay()
 	a.rhythm_continue()
-	check(a.page=="pitch" and a.field.sim.team_ids(0).size()==4 and a.field.sim.team_ids(1).size()==4,"original 4v4 handoff")
-	a.remove_field()
+	await process_frame
+	check(a.page=="result" and a.state.won and a.state.match.is_empty(),"tunnel Rhythm decides the match")
 	for outcome in ["win","draw","loss"]:
 		a.finish(outcome=="win","VITTORIA 3 – 2" if outcome=="win" else ("PAREGGIO 2 – 2" if outcome=="draw" else "SCONFITTA 1 – 2"))
 		var before:Dictionary=a.state.duplicate(true)

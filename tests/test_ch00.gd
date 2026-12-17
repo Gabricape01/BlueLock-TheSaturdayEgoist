@@ -56,6 +56,9 @@ func run():
 	check(spoken_count==30,"all dialogue beats use sprites")
 	for path in a.Art.CH00_PANELS:
 		check(ResourceLoader.exists(path),"retained panel "+path)
+	check(a.page=="rhythm" and a.minigame.chart.id=="ch00_replay","chapter 00 replay Rhythm")
+	a.minigame.autoplay()
+	a.rhythm_continue()
 	check(a.state.ch==1 and a.state.part==0 and a.page=="talk","handoff to original chapter 01")
 	var before:Dictionary=a.read_slot("auto")
 	a.read_chapter(0)

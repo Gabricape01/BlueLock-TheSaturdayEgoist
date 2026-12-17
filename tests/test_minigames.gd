@@ -396,7 +396,12 @@ func menu_tests() -> void:
 	a.home()
 	check(a.layer.find_child("Minigames", true, false) != null, "home has the Minigiochi entry")
 	a.minigames()
-	check(a.page == "minigames" and a.layer.find_child("Shot", true, false) != null and a.layer.find_child("Rhythm2", true, false) != null and a.layer.find_child("Qte4", true, false) != null, "menu lists shot, 3 rhythm and 5 QTE")
+	check(a.page == "minigames" and a.layer.find_child("Shot", true, false) != null and a.layer.find_child("RhythmPlay", true, false) != null and a.layer.find_child("Qte4", true, false) != null, "menu lists shot, rhythm tracks and 5 QTE")
+	a.shift_rhythm_pick(-1)
+	check(a.layer.find_child("RhythmTrack", true, false).text.contains("replay"), "track selector reaches chapter 00")
+	a.shift_rhythm_pick(-1)
+	check(a.layer.find_child("RhythmTrack", true, false).text.contains("settimo"), "track selector wraps to chapter 07")
+	a.shift_rhythm_pick(2)
 	for id in CHARTS:
 		a.start_minigame("rhythm", id)
 		check(a.page == "minigame" and is_instance_valid(a.minigame) and a.minigame.is_inside_tree(), "rhythm %s opens" % id)
@@ -418,7 +423,9 @@ func menu_tests() -> void:
 	check(a.minigame_best("ch03_cambi") == 3, "best stars saved outside the campaign")
 	r.exit_requested.emit()
 	await process_frame
-	check(a.page == "minigames" and a.layer.find_child("Rhythm1", true, false).text.contains("★★★"), "exit returns to the menu with stars")
+	a.rhythm_pick = 3
+	a.minigames()
+	check(a.page == "minigames" and a.layer.find_child("RhythmPlay", true, false).text.contains("★★★"), "exit returns to the menu with stars")
 	for id in PACKS:
 		a.start_minigame("qte", id)
 		check(is_instance_valid(a.minigame) and a.minigame.is_inside_tree() and a.minigame.find_child("Option0", true, false) != null, "QTE %s opens with options" % id)
