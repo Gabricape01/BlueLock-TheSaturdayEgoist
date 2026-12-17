@@ -1,5 +1,36 @@
 # Changelog
 
+## V9.8.2 · Ego Striker: niente rallentatore, pressing, piazzati
+
+Su richiesta: rallentatore tolto, gioco sempre a velocità reale.
+- **Feedback forti**: scritta grande che compare e sfuma (GOL!, PARATA!, RESPINTA!, INTERCETTO!, SCIVOLATA!, USCITA BASSA!), vibrazione su Android (gol, contatti, ricezione).
+- **Pressing**: quando un compagno riceve, i difensori entro 7 m lo attaccano dopo il loro tempo di reazione e, se aspetti troppo, entrano in scivolata (azione persa, si può riavvolgere). Il portiere esce basso sul portatore dentro l'area. Il giocatore che scivola si abbassa e si inclina.
+- **Compagni**: dopo il passaggio chi ha passato va a prendersi il ritorno (dai-e-vai), chi è largo si sovrappone sulla fascia, chi è centrale taglia verso il primo palo.
+- **Portiere**: tiri forti o lontani dal corpo vengono respinti (non bloccati) e la palla resta giocabile per la ribattuta.
+- **Calci piazzati**: livello 11 Punizione (barriera di 3 a 9 m che salta sul tiro) e livello 12 Calcio d'angolo (il primo pallone parte sempre alto). Mappa a 12 livelli (36 stelle).
+Test: test_hero 100 PASS (pressing e scivolata, uscita bassa, dai-e-vai, sovrapposizione, barriera, angolo alto, nessun rallentatore, 15/15 momenti vincibili), test_football, minigames 121, adventure, hud, replay, defense, 4v4, flow, camera, capitoli 00-06 ok. 10 catture controllate. Nessuna prova su dispositivo.
+
+## V9.8.1 · Ego Striker: lunghezza del tratto, tiro solo verso porta, AI
+
+Su richiesta: la velocità del dito non conta più.
+- **Passaggio o tiro** dipende da dove finisce la linea: su un compagno o nello spazio = passaggio; nello specchio = tiro, solo entro 25 m e con la porta davanti (entro 70°), altrimenti "FUORI TIRO" in rosso e non parte nulla. Conta solo dove si alza il dito: una linea che attraversa la porta verso l'angolo finisce nell'angolo.
+- **Potenza dalla lunghezza** del tratto; **palla alta automatica** se la linea passa sopra un difensore o supera 22 m.
+- **Fisica plausibile**: la linea diventa una sola curva (arco con rigonfiamento massimo 30% della distanza, effetto massimo 45, mai invertito). Cerchi e zig-zag non vengono seguiti.
+- **AI**: il portiere esce sulla linea palla-porta per chiudere l'angolo e in tuffo copre 1,3 m sotto 1,9 m di altezza (para i tiri centrali, gli angoli lo battono); dopo un passaggio i compagni attaccano primo palo, secondo palo, dischetto e lati dell'area. Solo in Ego Striker.
+- h06: Barou in mezzo al cross (palla alta automatica); testi dei livelli aggiornati.
+Test: test_hero 85 PASS (linea e curva unica, potenza da lunghezza, palla alta automatica, tiri fuori portata rifiutati, portiere, inserimenti, 13/13 momenti vincibili con l'AI nuova), test_football 1095, test_minigames 121 (Ritmo V9.7.8 unito), adventure 80, hud 13, smoke ok. Catture controllate rigenerate. Nessuna prova su dispositivo.
+
+## V9.8.0 · Ego Striker: tiro disegnato stile Score! Hero
+
+Nuova modalità **Ego Striker** (Minigiochi → Ego Striker) che riprende il ciclo di gioco di Score! Hero con nomi, grafica e storia nostri. Codice e documenti di Score! Hero non sono pubblici: meccaniche ricavate da recensioni e gameplay.
+- **La palla segue la linea disegnata**: il tratto viene proiettato sul campo e trasformato, prima del calcio, in un programma di effetto per ogni passo (inseguimento della linea con lo stesso integratore del gioco). In volo nessuna correzione; qualsiasi contatto annulla il programma, quindi difensori e portiere possono sempre intercettare. Se la linea è troppo stretta per la velocità, il tiro rallenta finché la palla riesce a seguirla.
+- **Velocità dello swipe = forza**: lento rasoterra morbido, veloce più forte; sui passaggi uno swipe molto veloce alza la palla (scavalca la linea). Linea che finisce nello specchio = tiro all'altezza disegnata. Barra forza e indicazioni RASOTERRA / PALLA ALTA / TIRO mentre disegni.
+- **Aggancio morbido**: se la linea finisce entro 2,6 m da un compagno, la coda piega sui suoi piedi. Cerchio di arrivo e cerchi rossi sui difensori che toccherebbero la palla.
+- **Ricezione e colpi di prima**: chi riceve si gira verso la porta; finestra di 1,5 s con indicatore DI PRIMA / AL VOLO / DI TESTA. Rallentatore quando la palla arriva al compagno e sul tiro in porta (passi fissi a 60 Hz, solo il tempo reale si allunga: fisica deterministica).
+- **Livelli**: mappa con 10 livelli del cap. 01 (gameplay/hero_levels.json), sbloccati in fila; scheda pre-livello con contesto e obiettivi; livelli a 1-3 momenti; 3 stelle (completa + 2 obiettivi tra tiro a giro, senza riavvolgere, assist, di prima, di testa, al volo, da fuori area, passaggio alto, numero di passaggi, marcatore). 2 riavvolgimenti per livello; azione fallita → Riavvolgi o Riprova; gol → replay, stelle, Avanti. Progressi offline in user://hero_progress_v1.json. Niente energia, monete o pubblicità.
+- Allenamento libero e campagna invariati: il nuovo percorso si attiva solo in Ego Striker.
+Test: nuova suite tests/test_hero.gd (75 PASS headless, Godot 4.6 locale): linea seguita entro 0,45 m, tiro a giro nell'angolo disegnato, determinismo, forza da swipe, palla alta che scavalca, rewind, layout dei 10 livelli, tutti i 13 momenti vincibili con una linea disegnata, cross di h06 colpibile di testa (1,28 m), stelle e salvataggio, scena e menu. Regressioni locali: test_football 1095, test_minigames 92, adventure 80, hud, replay, defense, 4v4, match, editor, AI, camera, flow, capitoli 00–06 superati; smoke test ok. test_audio fallisce anche sulla base (audio non generato in locale). Sette catture controllate (tests/render_hero.gd, simulazione avanzata dallo script, linee sintetiche). Nessuna prova su dispositivo: feeling dello swipe e soglie di velocità da tarare su Android.
+
 ## V9.7.8 · Ritmo: niente Cambio lato, finale con tutte le meccaniche
 
 - Rimosso il Cambio lato (nota da trascinare) da gioco, tracce e test, su richiesta.
