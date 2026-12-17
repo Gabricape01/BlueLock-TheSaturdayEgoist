@@ -56,8 +56,8 @@ const GOOD_W := [0.165, 0.11, 0.09, 0.075]
 const LATE_W := [0.24, 0.16, 0.13, 0.11]
 const SCROLL_K := [1.25, 1.0, 0.82, 0.7]
 const PRESSURE_LIMIT := [8, 5, 5, 3]
-const LATE_SHOW := 0.5
-const JUMP_AT := 0.6
+const LATE_SHOW := 0.25
+const JUMP_AT := 0.3
 const RECOVER := 8
 const FOUL_PRESSURE := 2
 # Ego abilities, bought with campaign XP and equipped from the briefing.
