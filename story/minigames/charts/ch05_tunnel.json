@@ -10,6 +10,8 @@
  "subtitle": "Il pubblico rumoreggia. Segui il battito e respira.",
  "win_text": "Il pubblico sparisce",
  "lose_text": "Il battito è ancora alto",
+ "music": "res://story/minigames/music/ch05_tunnel.ogg",
+ "lead_in": 2.0,
  "offset": 0.0,
  "stars": [
   0.6,
@@ -24,22 +26,29 @@
    "scroll": 1.8
   },
   {
-   "b": 28.0,
+   "b": 24.0,
    "name": "Respiro",
    "intro": "Note lunghe: inspira tenendo premuto, lascia alla fine.",
    "scroll": 1.7
   },
   {
-   "b": 56.0,
+   "b": 52.0,
    "name": "Pressione",
    "intro": "I flash del pubblico sono FINTE: non toccarle.",
-   "scroll": 1.5
+   "scroll": 1.55
   },
   {
-   "b": 84.0,
+   "b": 80.0,
+   "name": "Inversione",
+   "intro": "Il rumore ti confonde: SX e DX si scambiano. Corsia sinistra = pollice destro.",
+   "scroll": 1.5,
+   "invert": true
+  },
+  {
+   "b": 108.0,
    "name": "In campo",
-   "intro": "Due pollici insieme e swipe per entrare in campo.",
-   "scroll": 1.4
+   "intro": "Due pollici insieme, raffiche e swipe per entrare in campo.",
+   "scroll": 1.35
   }
  ],
  "notes": [
@@ -144,30 +153,34 @@
    "type": "tap"
   },
   {
-   "b": 24.0,
+   "b": 28.0,
    "side": "L",
-   "type": "tap"
+   "type": "hold",
+   "len": 2.0
   },
   {
-   "b": 24.5,
+   "b": 29.0,
    "side": "R",
-   "type": "tap"
+   "type": "tap",
+   "min": 1
   },
   {
-   "b": 26.0,
-   "side": "L",
-   "type": "tap"
-  },
-  {
-   "b": 26.5,
+   "b": 30.5,
    "side": "R",
-   "type": "tap"
+   "type": "hold",
+   "len": 1.0
   },
   {
    "b": 32.0,
    "side": "L",
    "type": "hold",
    "len": 2.0
+  },
+  {
+   "b": 33.0,
+   "side": "R",
+   "type": "tap",
+   "min": 1
   },
   {
    "b": 34.5,
@@ -182,6 +195,12 @@
    "len": 2.0
   },
   {
+   "b": 37.0,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
    "b": 38.5,
    "side": "R",
    "type": "hold",
@@ -192,6 +211,12 @@
    "side": "L",
    "type": "hold",
    "len": 2.0
+  },
+  {
+   "b": 41.0,
+   "side": "R",
+   "type": "tap",
+   "min": 1
   },
   {
    "b": 42.5,
@@ -206,6 +231,12 @@
    "len": 2.0
   },
   {
+   "b": 45.0,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
    "b": 46.5,
    "side": "R",
    "type": "hold",
@@ -218,22 +249,48 @@
    "len": 2.0
   },
   {
+   "b": 49.0,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
    "b": 50.5,
    "side": "R",
    "type": "hold",
    "len": 1.0
   },
   {
-   "b": 52.0,
+   "b": 56.0,
    "side": "L",
-   "type": "hold",
-   "len": 2.0
+   "type": "tap"
   },
   {
-   "b": 54.5,
+   "b": 57.0,
    "side": "R",
-   "type": "hold",
-   "len": 1.0
+   "type": "tap"
+  },
+  {
+   "b": 57.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 58.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 59.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 59.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
   },
   {
    "b": 60.0,
@@ -246,14 +303,26 @@
    "type": "tap"
   },
   {
+   "b": 61.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
    "b": 62.0,
    "side": "R",
    "type": "tap"
   },
   {
-   "b": 63.0,
+   "b": 62.5,
    "side": "L",
-   "type": "tap"
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 63.0,
+   "side": "R",
+   "type": "fake"
   },
   {
    "b": 64.0,
@@ -271,6 +340,12 @@
    "type": "tap"
   },
   {
+   "b": 66.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
    "b": 67.0,
    "side": "R",
    "type": "fake"
@@ -282,52 +357,70 @@
   },
   {
    "b": 69.0,
-   "side": "R",
+   "side": "L",
    "type": "tap"
   },
   {
-   "b": 70.0,
+   "b": 69.5,
    "side": "R",
-   "type": "tap"
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 70.0,
+   "side": "L",
+   "type": "fake"
   },
   {
    "b": 71.0,
    "side": "R",
-   "type": "fake"
+   "type": "tap"
   },
   {
    "b": 72.0,
-   "side": "L",
+   "side": "R",
    "type": "tap"
   },
   {
-   "b": 73.0,
+   "b": 72.5,
    "side": "L",
-   "type": "tap"
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 73.0,
+   "side": "R",
+   "type": "fake"
   },
   {
    "b": 74.0,
    "side": "L",
-   "type": "fake"
+   "type": "tap"
   },
   {
    "b": 75.0,
-   "side": "R",
+   "side": "L",
    "type": "tap"
   },
   {
    "b": 76.0,
-   "side": "R",
-   "type": "tap"
+   "side": "L",
+   "type": "fake"
   },
   {
    "b": 77.0,
    "side": "R",
-   "type": "fake"
+   "type": "tap"
+  },
+  {
+   "b": 77.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
   },
   {
    "b": 78.0,
-   "side": "L",
+   "side": "R",
    "type": "tap"
   },
   {
@@ -336,44 +429,52 @@
    "type": "tap"
   },
   {
-   "b": 80.0,
-   "side": "L",
-   "type": "fake"
+   "b": 79.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
   },
   {
-   "b": 81.0,
+   "b": 84.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 85.0,
    "side": "R",
    "type": "tap"
   },
   {
-   "b": 82.0,
-   "side": "R",
+   "b": 86.0,
+   "side": "L",
    "type": "tap"
   },
   {
-   "b": 83.0,
+   "b": 87.0,
    "side": "L",
    "type": "tap"
+  },
+  {
+   "b": 87.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
   },
   {
    "b": 88.0,
    "side": "L",
-   "type": "double"
-  },
-  {
-   "b": 88.0,
-   "side": "R",
-   "type": "double"
+   "type": "tap"
   },
   {
    "b": 89.0,
-   "side": "R",
+   "side": "L",
    "type": "tap"
   },
   {
    "b": 89.5,
-   "side": "L",
-   "type": "tap"
+   "side": "R",
+   "type": "tap",
+   "min": 2
   },
   {
    "b": 90.0,
@@ -382,8 +483,14 @@
   },
   {
    "b": 91.0,
-   "side": "R",
+   "side": "L",
    "type": "tap"
+  },
+  {
+   "b": 91.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
   },
   {
    "b": 92.0,
@@ -391,14 +498,15 @@
    "type": "tap"
   },
   {
-   "b": 92.5,
-   "side": "R",
+   "b": 93.0,
+   "side": "L",
    "type": "tap"
   },
   {
-   "b": 93.0,
+   "b": 93.5,
    "side": "R",
-   "type": "fake"
+   "type": "tap",
+   "min": 2
   },
   {
    "b": 94.0,
@@ -406,29 +514,37 @@
    "type": "tap"
   },
   {
-   "b": 94.5,
-   "side": "L",
+   "b": 95.0,
+   "side": "R",
    "type": "tap"
   },
   {
-   "b": 95.0,
-   "side": "R",
-   "type": "swipe"
-  },
-  {
-   "b": 96.0,
+   "b": 95.5,
    "side": "L",
-   "type": "double"
+   "type": "tap",
+   "min": 2
   },
   {
    "b": 96.0,
    "side": "R",
-   "type": "double"
+   "type": "tap"
+  },
+  {
+   "b": 96.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
   },
   {
    "b": 97.0,
    "side": "L",
    "type": "tap"
+  },
+  {
+   "b": 97.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
   },
   {
    "b": 98.0,
@@ -437,7 +553,7 @@
   },
   {
    "b": 99.0,
-   "side": "R",
+   "side": "L",
    "type": "tap"
   },
   {
@@ -447,13 +563,14 @@
   },
   {
    "b": 100.5,
-   "side": "R",
-   "type": "tap"
+   "side": "L",
+   "type": "tap",
+   "min": 2
   },
   {
    "b": 101.0,
-   "side": "L",
-   "type": "fake"
+   "side": "R",
+   "type": "tap"
   },
   {
    "b": 102.0,
@@ -462,23 +579,25 @@
   },
   {
    "b": 102.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 103.0,
    "side": "R",
    "type": "tap"
   },
   {
-   "b": 103.0,
+   "b": 103.5,
    "side": "L",
-   "type": "swipe"
-  },
-  {
-   "b": 104.0,
-   "side": "L",
-   "type": "double"
+   "type": "tap",
+   "min": 2
   },
   {
    "b": 104.0,
    "side": "R",
-   "type": "double"
+   "type": "tap"
   },
   {
    "b": 105.0,
@@ -493,20 +612,224 @@
   {
    "b": 106.5,
    "side": "R",
-   "type": "tap"
+   "type": "tap",
+   "min": 2
   },
   {
    "b": 107.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 112.0,
+   "side": "L",
+   "type": "double"
+  },
+  {
+   "b": 112.0,
+   "side": "R",
+   "type": "double"
+  },
+  {
+   "b": 113.0,
    "side": "L",
    "type": "tap"
   },
   {
-   "b": 110.0,
+   "b": 114.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 114.5,
+   "side": "L",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 115.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 116.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 116.5,
+   "side": "L",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 117.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 117.5,
+   "side": "L",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 118.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 118.5,
+   "side": "L",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 119.5,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 120.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 120.5,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 121.0,
+   "side": "L",
+   "type": "fake"
+  },
+  {
+   "b": 122.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 122.5,
+   "side": "L",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 123.0,
+   "side": "R",
+   "type": "swipe"
+  },
+  {
+   "b": 124.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 125.0,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 125.333,
+   "side": "L",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 125.667,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 126.5,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 127.0,
+   "side": "R",
+   "type": "fake"
+  },
+  {
+   "b": 128.0,
+   "side": "L",
+   "type": "double"
+  },
+  {
+   "b": 128.0,
+   "side": "R",
+   "type": "double"
+  },
+  {
+   "b": 129.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 130.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 130.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 131.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 132.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 132.5,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 133.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 133.5,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 134.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 134.5,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 135.5,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 138.0,
    "side": "L",
    "type": "shot"
   },
   {
-   "b": 110.0,
+   "b": 138.0,
    "side": "R",
    "type": "shot"
   }

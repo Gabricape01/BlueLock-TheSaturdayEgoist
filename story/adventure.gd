@@ -38,6 +38,7 @@ var layer: Control
 var field
 var slow := false
 var assist := false
+var rhythm_level := 1
 var line_label: Label
 var hero := Vector2(640,350)
 var target := hero
@@ -89,6 +90,7 @@ func _ready():
 		score.enabled=cfg.get_value("play","theme",true)
 		slow=cfg.get_value("play","instant",false)
 		assist=cfg.get_value("play","assist",false)
+		rhythm_level=clampi(int(cfg.get_value("play","rhythm_level",1)),0,2)
 		latency_ms=int(cfg.get_value("play","latency_ms",0))
 	resized.connect(center)
 	home()
@@ -345,6 +347,7 @@ func save_prefs():
 	cfg.set_value("play","instant",slow)
 	cfg.set_value("play","assist",assist)
 	cfg.set_value("play","latency_ms",latency_ms)
+	cfg.set_value("play","rhythm_level",rhythm_level)
 	save_error=cfg.save(prefix+"prefs.cfg")!=OK
 
 # Minigame test area: each minigame alone, outside the story and its saves.
@@ -396,18 +399,25 @@ func minigames():
 	for i in RHYTHM_CHARTS.size():
 		var data:=minigame_data("rhythm",RHYTHM_CHARTS[i])
 		btn(str(data.get("title","?")).replace("Cap. ","")+stars_text(RHYTHM_CHARTS[i]),470,270+i*66,338,start_minigame.bind("rhythm",RHYTHM_CHARTS[i]),i==1).name="Rhythm"+str(i)
+	btn("Livello   ·   "+RHYTHM.LEVEL_NAMES[rhythm_level],470,478,338,cycle_rhythm_level).name="RhythmLevel"
+	txt(["Più tempo, meno note, 8 errori concessi.","5 errori di fila = duello perso.","Finestre strette, note più fitte."][rhythm_level],470,540,338,40,15,PALE)
 	for i in QTE_PACKS.size():
 		var data:=minigame_data("qte",QTE_PACKS[i])
 		btn(str(data.get("title","?")).replace("Cap. ","")+stars_text(QTE_PACKS[i]),860,256+i*62,338,start_minigame.bind("qte",QTE_PACKS[i]),i==3).name="Qte"+str(i)
 	txt("Ritardo audio  %+d ms"%latency_ms,64,598,300,50,20)
 	btn("−",330,596,70,shift_latency.bind(-10)).name="LatencyDown"
 	btn("+",410,596,70,shift_latency.bind(10)).name="LatencyUp"
-	btn("Assistita   ·   "+("ON" if assist else "OFF"),510,596,300,toggle_minigame_assist).name="Assist"
+	btn("QTE assistito   ·   "+("ON" if assist else "OFF"),510,596,330,toggle_minigame_assist).name="Assist"
 	btn("Menu principale",885,648,330,home)
 	txt("Se le note sembrano in ritardo rispetto al suono, alza il ritardo audio.",64,652,800,40,16,PALE)
 
 func shift_latency(step:int):
 	latency_ms=clampi(latency_ms+step,-200,200)
+	save_prefs()
+	minigames()
+
+func cycle_rhythm_level():
+	rhythm_level=(rhythm_level+1)%3
 	save_prefs()
 	minigames()
 
@@ -457,7 +467,7 @@ func start_minigame(kind:String,id:String):
 	var node:Control
 	if kind=="rhythm":
 		node=RHYTHM.new()
-		node.setup(data,assist,latency_ms)
+		node.setup(data,false,latency_ms,rhythm_level)
 	else:
 		node=QTE.new()
 		node.setup(data,assist)
