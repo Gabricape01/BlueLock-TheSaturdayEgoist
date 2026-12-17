@@ -115,12 +115,20 @@ func rhythm_tests() -> void:
 	r.press(n.side)
 	check(n.state == "hit" and n.grade == "perfetto", "inside 50 ms is perfect")
 	r.release(n.side)
-	n = r.notes[1]
+	var t0: float = n.t
+	for m in r.notes:
+		if m.type == "tap" and m.t > t0 + 0.4:
+			n = m
+			break
 	step_to(r, n.t + 0.10)
 	r.press(n.side)
 	check(n.state == "hit" and n.grade == "buono", "inside 110 ms is good")
 	r.release(n.side)
-	n = r.notes[2]
+	t0 = n.t
+	for m in r.notes:
+		if m.type == "tap" and m.t > t0 + 0.4:
+			n = m
+			break
 	step_to(r, n.t + 0.13)
 	r.press(n.side)
 	check(n.state != "hit", "past 110 ms does not count")
@@ -274,7 +282,7 @@ func rhythm_tests() -> void:
 	var tb: float = float(d3.tempo[0].b)
 	var before_change: float = r.beat_time(tb) - r.beat_time(tb - 1.0)
 	var after_change: float = r.beat_time(tb + 1.0) - r.beat_time(tb)
-	check(absf(before_change - 60.0 / 116.0) < 0.001 and absf(after_change - 60.0 / 124.0) < 0.001, "BPM change speeds up the beat grid")
+	check(absf(before_change - 60.0 / float(d3.bpm)) < 0.001 and absf(after_change - 60.0 / float(d3.tempo[0].bpm)) < 0.001 and d3.tempo.size() >= 4, "BPM changes move the beat grid (change of pace)")
 	r.free()
 	# boss: Rin steals the combo, 8 hits in a row take it back
 	r = make(d1c)

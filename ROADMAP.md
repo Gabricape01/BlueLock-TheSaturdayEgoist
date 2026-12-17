@@ -6,6 +6,9 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 ## V9.9.3-match · Partita a ritmo (sperimentale, CI da verificare)
 Brano = partita: azioni attacco/difesa, gol a soglia, contropiede, gol in Flow, rigori. Solo nel menu Minigiochi. Gate: test_rhythm_match 68 PASS, 9 catture, APK in CI. Da decidere dopo prova su Android: tenerla e collegarla alle partite dei cap. 02, 05, 06, 07 nella storia, taratura soglie.
 
+## V9.9.5 · Musica epica e capitoli più vari (sviluppata, CI da verificare)
+Stile orchestrale con tensione crescente su tutti i brani, generatore a frasi con vocabolario per capitolo, fasi firma per ogni capitolo e club, brani più lunghi. Da fare: ascolto e prova su Android, eventuale sostituzione con brani CC-BY reali (ambiente con opengameart.org creato per le prossime sessioni).
+
 ## V9.9.3 · Storia tutta a Ritmo (sviluppata, CI da verificare)
 Brani per cap. 00–07 (5 club + Kaiser nel 06), sblocco con 2 stelle, livello minimo crescente (Normale dal 04, World Class nel finale), abilità Ego con XP, selettore brani. Gate: test_story_rhythm 56 PASS, test_adventure 105, 11 catture storia. Da fare: brani scelti da Gabri al posto dei segnaposto, prova su Android, bilanciamento soglie XP delle abilità, QTE da rifare.
 

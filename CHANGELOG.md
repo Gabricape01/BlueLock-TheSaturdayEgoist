@@ -12,6 +12,14 @@ Prova separata, solo nel menu Minigiochi (non nella storia). Da tenere solo se f
 - Quattro partite sui brani dei cap. 02, 05, 06 (Kaiser) e 07: story/minigames/matches.json. Voce "Partita a ritmo · prova" in Minigiochi. Il livello scelto vale anche qui.
 Test: tests/test_rhythm_match.gd 68 PASS headless (Godot 4.6 locale, sopra V9.9.3); test_minigames 148, test_adventure 105, test_story_rhythm 56 invariati. 9 catture controllate (tests/render_rhythm_match.gd; il pareggio dei rigori è impostato dallo script). Nessuna prova su dispositivo.
 
+## V9.9.5 · Musica epica orchestrale e capitoli più vari
+
+- **Musica**: tutti i 13 brani rigenerati nello stile orchestrale epico approvato (archi, coro, tamburi da guerra, ottoni). La tensione sale per capitolo: dal replay calmo del cap. 00 al finale del cap. 07, con ostinati in sedicesimi, ottoni bassi e accordi di tritono nei capitoli più pericolosi. Nuovo stile "orchestral" in tools/minigames/gen_music.py (parametro danger). Brani originali, sostituibili.
+- **Pattern nuovi**: generatore a frasi di 8 battute (motivo, risposta, variazione, chiusura) con un vocabolario ritmico per capitolo: base, spinta, controtempo, veloce, terzine. Battute uniche dal 71–88% al 93–100%; ritmi unici dal 16–44% al 56–82%.
+- **Ogni capitolo ha la sua identità**: niente più fase "Tocco" uguale per tutti (resta solo nel tutorial). Cap. 01 Gabbia; cap. 02 Frase lunga (una battuta intera da ricordare) e Specchio (risposta con lati invertiti); cap. 03 Conduzione con note lunghe e Cambi di ritmo (104/128/110/132 BPM); cap. 04 Lettura in controtempo; cap. 05 Cuore a mille (accelera da 92 a 124 BPM); club del cap. 06 diversi (München controtempi, Manshine sprint che accelera, Barcha terzine, Ubers sistema che si inverte ogni 4 battute, Paris falli e catene); Kaiser Impact che sale fino a 160 BPM; cap. 07 richiama Bachira e accelera fino a 152 BPM.
+- **Un po' più lunghi**: cap. 01 99 → 114 s, cap. 02 79 → 93 s, cap. 04 75 → 87 s, cap. 05 102 → 126 s, Kaiser 53 → 61 s, cap. 07 67 → 91 s. Facile salta le note fuori griglia (sedicesimi e sincopi).
+Test headless: test_minigames 148, test_story_rhythm 60, test_adventure 105, test_immersion 60, test_hero 100, test_ch00–06 e market superati; catture 14 + 12 + 14. Nessun ascolto né prova su dispositivo da parte mia.
+
 ## V9.9.4 · Ritmo: obiettivi in pausa, frasi di Bachira punite
 
 - **Pausa**: mostra gli obiettivi delle stelle (precisione per ★, ★★, ★★★, sfida della terza stella), la precisione finora e, nella storia, le ★★ necessarie per andare avanti.
