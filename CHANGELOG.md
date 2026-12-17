@@ -1,5 +1,16 @@
 # Changelog
 
+## V9.9.1-match · Partita a ritmo (sperimentale)
+
+Prova separata, solo nel menu Minigiochi (non nella storia). Da tenere solo se funziona sul telefono.
+- **Partita a ritmo**: stesso motore del Ritmo (story/minigames/rhythm.gd, comportamento invariato), estesa in story/minigames/rhythm_match.gd. Il brano è diviso in azioni di 8-16 note, alternate attacco/difesa. Attacco: precisione ≥85% = GOL, sotto = azione sfumata. Difesa: sotto il 70% = gol subito. Le ultime due azioni chiedono +5%.
+- **Contropiede**: difesa ≥95% trasforma l'azione successiva in attacco (basta l'80%). **Flow**: attacco giocato in Flow senza errori = gol sicuro.
+- **Rigori** se pari a fine brano: 5 note singole, segna solo il PERFETTO. Il rigorista avversario è un'estrazione con seme fisso (50/60/70/80% per livello), poi morte improvvisa; dopo 10 tiri l'avversario non segna più, dopo 15 ancora pari = sconfitta.
+- **Vittoria** necessaria per salvare le stelle; le stelle misurano la precisione del brano (rigori esclusi). Pressione (errori di fila) resta: pressato = partita persa.
+- Interfaccia: tabellone con minuto e risultato, striscia delle azioni (azzurro attacco, rosso difesa, oro gol/contropiede, verde difesa riuscita), riga live con precisione e soglia, GOL! grande con palla in volo.
+- Tre partite su brani esistenti (contro Rin, Barou, Isagi): story/minigames/matches.json. Voce "Partita a ritmo · prova" in Minigiochi.
+Test: tests/test_rhythm_match.gd 48 PASS headless (Godot 4.6 locale); test_minigames 129 e test_adventure 99 invariati. 9 catture controllate (tests/render_rhythm_match.gd; il pareggio dei rigori è impostato dallo script). Nessuna prova su dispositivo.
+
 ## V9.9.1 · Ritmo: musiche nuove e livello World Class
 
 - **Musiche nuove**, una per capitolo. Le scrive da zero tools/minigames/gen_music.py (numpy + scipy, Ogg Vorbis). Cap. 01: elettronica dark con accordi supersaw in sidechain, arpeggio in sedicesimi e melodia. Cap. 03: electro-rock con power chord stoppati, backbeat e doppia chitarra solista. Cap. 05: cinematico, dal battito del cuore con pianoforte agli archi, ai tom e all'inno finale. Ogni fase apre uno strato. Prima di ogni fase ci sono rullata, riser e impatto, poi un piatto all'ingresso. Effetti: delay ping-pong e riverbero. Griglia e durata invariate.

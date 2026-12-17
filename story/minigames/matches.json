@@ -1,0 +1,8 @@
+{
+	"note": "Rhythm match (experimental): each entry plays a rhythm chart as a match. Only in the Minigiochi menu, not in the story.",
+	"matches": [
+		{"id": "match_ch01", "chart": "ch01_varchi", "title": "Partita · Grise contro Rin", "away": "Rin", "intro": "Ritmo regolare, tre varchi. Buona per imparare la regola del gol."},
+		{"id": "match_ch03", "chart": "ch03_cambi", "title": "Partita · Grise contro Barou", "away": "Barou", "intro": "Brano veloce, tanti cambi di lato. Le difese sono lunghe."},
+		{"id": "match_ch05", "chart": "ch05_tunnel", "title": "Partita · Grise contro Isagi", "away": "Isagi", "intro": "Note lunghe, finte e inversioni. Il finale vale doppio."}
+	]
+}

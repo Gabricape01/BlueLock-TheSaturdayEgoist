@@ -2,6 +2,9 @@
 **Versione in sviluppo: V9.9.0 — minigiochi nella storia; V9.7.4 — scouting, asta e sfida conclusiva del capitolo 06; base V9.7.3 — Capitolo 06 Neo Egoist League. Baseline verificata: V9.6.1 ([CI #258](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49755603077)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
 
+## V9.9.1-match · Partita a ritmo (prova)
+Minigiochi → **Partita a ritmo · prova**: scegli una delle 3 partite e il livello. In attacco chiudi l'azione con l'85% di precisione per segnare; in difesa resta sopra il 70% o segnano loro. Difesa quasi perfetta = contropiede; in Flow senza errori = gol sicuro. Pareggio = rigori, segna solo il PERFETTO. Devi vincere per salvare le stelle.
+
 ## V9.9.1 · Ritmo
 Il pulsante **Livello** del Ritmo ora ha quattro voci: Facile, Normale, Egoist e World Class (finestre strettissime, 3 errori di fila). Musiche nuove: `python3 tools/minigames/gen_charts.py` rigenera tracce e brani (richiede numpy, scipy e ffmpeg).
 

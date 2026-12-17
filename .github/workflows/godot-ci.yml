@@ -273,6 +273,23 @@ jobs:
           path: ci-minigames/
           if-no-files-found: error
           retention-days: 7
+      - name: Rhythm match (experimental) logic and menu
+        run: |
+          timeout 90s godot --headless --path . --script tests/test_rhythm_match.gd 2>&1 | tee ci-logs/test_rhythm_match.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/test_rhythm_match.log; then exit 1; fi
+          grep '^PASS rhythm match: actions, goals, counters, Flow, penalties, menu' ci-logs/test_rhythm_match.log
+          test "$(grep -c '^PASS ' ci-logs/test_rhythm_match.log)" -eq 48
+      - name: Capture the 9 rhythm match controlled frames
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_rhythm_match.gd 2>&1 | tee ci-logs/rhythm-match-render.log
+          grep '^PASS captured 9 rhythm match screenshots' ci-logs/rhythm-match-render.log
+          test "$(find ci-rhythm-match -name '*.png' | wc -l)" -eq 9
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Rhythm-Match-Controlled-Screenshots
+          path: ci-rhythm-match/
+          if-no-files-found: error
+          retention-days: 7
       - name: Capture the 10 Ego Striker controlled frames
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_hero.gd 2>&1 | tee ci-logs/hero-render.log
@@ -405,6 +422,8 @@ jobs:
           grep '^PASS chapter 06: five clubs' ci-logs/ch06-pack-android.log
           timeout 90s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_minigames.gd" 2>&1 | tee ci-logs/minigames-pack-android.log
           grep '^PASS minigames: rhythm, QTE and menu' ci-logs/minigames-pack-android.log
+          timeout 90s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_rhythm_match.gd" 2>&1 | tee ci-logs/rhythm-match-pack-android.log
+          grep '^PASS rhythm match: actions, goals, counters, Flow, penalties, menu' ci-logs/rhythm-match-pack-android.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/ch06-pack-android.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/ch05-pack-android.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/ch01-pack-android.log; then exit 1; fi
