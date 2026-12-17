@@ -111,7 +111,7 @@ func full_match_tests() -> void:
 	check(not m.done and not m.knocked and not m.pressure_on and m.pressure_limit() == 0, "no Pressione knock-out in a match")
 	m.free()
 
-const HARD := {"pressing": true, "comeback": true, "second_half": 1.08, "scroll": 0.9}
+const HARD := {"pressing": true, "comeback": true, "second_half": 1.08}
 
 func hard_tests() -> void:
 	var data := chart("ch05_tunnel")
@@ -128,7 +128,7 @@ func hard_tests() -> void:
 	var covered := 0
 	for a in m.actions: covered += a.notes.size()
 	check(covered == m.notes.size(), "pressing notes belong to their action")
-	check(m.scroll_at(1.0) < plain.scroll_at(1.0), "faster lanes (scroll ×0.9)")
+	check(is_equal_approx(m.scroll_at(1.0), plain.scroll_at(1.0)), "no extra lane speed: difficulty from patterns")
 	var d: Dictionary = m.actions[1]
 	var base: float = m.need(d)
 	m.goals[0] = 2
