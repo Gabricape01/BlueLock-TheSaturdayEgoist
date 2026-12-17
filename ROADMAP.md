@@ -21,7 +21,8 @@ Godot 4.8 locale, 32/32 suite superate, 822 controlli capitolo 06, 1095 PASS foo
 
 ## V9.7 • Neo Egoist League
 - **V9.7.1 — implementata, verifica CI in corso:** cinque club selezionabili, dieci rami di colloquio dei Master originali, checkpoint automatico/manuale, ricongiungimento al blocco e provino esistente; Test capitoli 00–06 isolato. Gate: 646 verifiche locali dedicate, regressione capitoli/football, screenshot effettivi e test da pack Windows/Android in CI.
-- **V9.7.2 — revisione locale:** regia e asset specifici del capitolo 06, solo dopo validazione della struttura.
+- **V9.7.2 — completata (in main):** regia e asset specifici del capitolo 06, revisione locale.
+- **V9.7.3 — dialoghi:** dialoghi a strati in stile visual novel per il capitolo 06 e le cinque interviste dei Master; aggiunto art/ch06/nel_cast.png.
 - **V9.7.4 — sviluppata, CI da verificare:** scouting, asta, offerte, firma e sfida conclusiva (UI placeholder, senza arte dedicata). Restano arte/dialoghi dedicati e bilanciamento su dispositivo.
 - **V9.8 — pianificata:** rifinitura del capitolo 07, contratto, regalo e verifica completa.
 - Nessuna modifica alla fisica o ai capitoli 00–05/07 nella V9.7.1. La scelta del Master è una preferenza narrativa persistente, non una nuova abilità di campo. Test Android fisico non eseguito.
