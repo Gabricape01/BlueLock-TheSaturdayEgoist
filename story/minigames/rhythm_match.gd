@@ -287,17 +287,14 @@ func finish() -> void:
 	show_end(stars)
 	finished.emit(won, stars, stats)
 
-# Stars only measure the song itself: penalty notes are left out.
+# Stars only measure the song itself: penalty notes are left out, the rest
+# is the rhythm engine's own accuracy.
 func accuracy() -> float:
-	var total := 0.0
-	var count := 0
-	for n in notes:
-		if n.get("pen", false): continue
-		count += 1
-		match n.state:
-			"hit": total += 1.0 if n.grade == "perfetto" else 0.65
-			"dodged": total += 1.0
-	return total / count if count > 0 else 0.0
+	var all := notes
+	notes = notes.filter(func(n): return not n.get("pen", false))
+	var acc := super()
+	notes = all
+	return acc
 
 # ---------------- penalties ----------------
 func start_penalties() -> void:

@@ -152,7 +152,7 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 		if int(raw.get("min", 0)) > level: continue
 		var b := float(raw.get("b", 0.0))
 		if str(raw.get("type", "")) == "call":
-			calls.append({"t": beat_time(b), "side": 0 if str(raw.get("side", "L")) == "L" else 1})
+			calls.append({"t": beat_time(b), "side": 0 if str(raw.get("side", "L")) == "L" else 1, "touched": false})
 			continue
 		notes.append({
 			"t": beat_time(b),
@@ -172,7 +172,7 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 	meta_left = 0.0
 	meta_used = false
 	foul_free = ego.has("corpo")
-	stats = {"perfect": 0, "good": 0, "miss": 0, "fake_hit": 0, "dodged": 0, "combo": 0, "max_combo": 0, "phrases": 0, "flows": 0, "notes": notes.size(), "score": 0, "level": LEVEL_NAMES[level], "knocked": false,
+	stats = {"calls_hit": 0, "perfect": 0, "good": 0, "miss": 0, "fake_hit": 0, "dodged": 0, "combo": 0, "max_combo": 0, "phrases": 0, "flows": 0, "notes": notes.size(), "score": 0, "level": LEVEL_NAMES[level], "knocked": false,
 		"fouls": 0, "chains": 0, "chains_broken": 0, "steals": 0, "recovered": 0, "challenge": false}
 	bosses.clear()
 	for raw in chart.get("boss", []):
@@ -235,7 +235,7 @@ func challenge_text() -> String:
 func challenge_met() -> bool:
 	var c := challenge()
 	match str(c.get("type", "")):
-		"no_miss": return stats.miss == 0 and stats.fake_hit == 0 and stats.fouls == 0
+		"no_miss": return stats.miss == 0 and stats.fake_hit == 0 and stats.fouls == 0 and stats.calls_hit == 0
 		"combo": return stats.max_combo >= int(c.get("value", 50))
 		"perfect":
 			var hits: int = stats.perfect + stats.good
@@ -599,7 +599,9 @@ func press(side: int) -> void:
 		if absf(n.t - now) <= window():
 			best = n
 			break
-	if best.is_empty(): return
+	if best.is_empty():
+		touch_call(lane, now)
+		return
 	if best.type == "fake":
 		best.state = "fake_hit"
 		stats.fake_hit += 1
@@ -807,7 +809,31 @@ func accuracy() -> float:
 		match n.state:
 			"hit": total += 1.0 if n.grade == "perfetto" else 0.65
 			"dodged": total += 1.0
-	return total / notes.size()
+	# Each rival call tapped cancels a perfect note: spamming is never free.
+	total -= stats.get("calls_hit", 0)
+	return maxf(0.0, total) / notes.size()
+
+# Accuracy over the notes already judged, for the pause menu.
+func accuracy_so_far() -> float:
+	var total := 0.0
+	var seen := 0
+	for n in notes:
+		if n.state in ["wait", "holding"]: continue
+		seen += 1
+		if n.state == "hit": total += 1.0 if n.grade == "perfetto" else 0.65
+		elif n.state == "dodged": total += 1.0
+	if seen == 0: return 1.0
+	return maxf(0.0, total - stats.get("calls_hit", 0)) / seen
+
+# Tapping the rival's phrase (gold rings) instead of waiting to answer it.
+func touch_call(lane: int, now: float) -> void:
+	for c in calls:
+		if c.side != lane or c.touched: continue
+		if absf(c.t - now) <= window():
+			c.touched = true
+			stats.calls_hit += 1
+			fail("ASPETTA %s!" % str(chart.get("rival", "")).to_upper())
+			return
 
 func star_count() -> int:
 	var acc := accuracy()
@@ -976,16 +1002,29 @@ func use_meta() -> bool:
 func end_meta() -> void:
 	if player != null: player.pitch_scale = 1.0
 
+# Star goals, shown again in the pause menu.
+func objectives_text() -> String:
+	var th: Array = chart.get("stars", [0.6, 0.8, 0.92])
+	var lines := ["OBIETTIVI   ·   precisione finora %d%%" % roundi(accuracy_so_far() * 100.0)]
+	for k in th.size():
+		lines.append("%s   precisione %d%%" % ["★".repeat(k + 1), roundi(float(th[k]) * 100.0)])
+	if challenge_text() != "": lines[lines.size() - 1] += "   +   sfida: " + challenge_text()
+	if story_mode and pass_stars > 0: lines.append("Per andare avanti nella storia servono %s" % "★".repeat(pass_stars))
+	return "\n".join(lines)
+
 func toggle_pause() -> void:
 	if done: return
 	paused = not paused
 	if player != null: player.stream_paused = paused
 	if paused:
-		pause_panel = panel(Vector2(800, 260))
-		label("Pausa", 40, 26, 500, 60, 40, Color.WHITE, pause_panel)
-		button("Riprendi", 40, 140, 220, toggle_pause, pause_panel, true)
-		button("Ricomincia", 280, 140, 220, restart, pause_panel)
-		button("Esci", 520, 140, 220, func(): exit_requested.emit(), pause_panel)
+		pause_panel = panel(Vector2(800, 400))
+		label("Pausa", 40, 22, 500, 60, 40, Color.WHITE, pause_panel)
+		var goals := label(objectives_text(), 40, 92, 720, 150, 20, Color.WHITE, pause_panel)
+		goals.name = "Objectives"
+		goals.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button("Riprendi", 40, 290, 220, toggle_pause, pause_panel, true)
+		button("Ricomincia", 280, 290, 220, restart, pause_panel)
+		button("Esci", 520, 290, 220, func(): exit_requested.emit(), pause_panel)
 	elif is_instance_valid(pause_panel):
 		pause_panel.queue_free()
 
@@ -1117,8 +1156,9 @@ func paint() -> void:
 		var cy := y_at(cp)
 		var cx: float = LANE_X[c.side]
 		var cr := RADIUS * lerpf(0.55, 1.0, clampf(cp, 0.0, 1.0))
-		canvas.draw_arc(Vector2(cx, cy), cr, 0, TAU, 40, Color(GOLD, 0.85), 4.0)
-		canvas.draw_arc(Vector2(cx, cy), cr * 0.55, 0, TAU, 32, Color(GOLD, 0.5), 3.0)
+		var ring: Color = RED if c.touched else GOLD
+		canvas.draw_arc(Vector2(cx, cy), cr, 0, TAU, 40, Color(ring, 0.85), 4.0)
+		canvas.draw_arc(Vector2(cx, cy), cr * 0.55, 0, TAU, 32, Color(ring, 0.5), 3.0)
 		if cp > 0.92: canvas.draw_string(font, Vector2(cx - 120, HIT_Y - HIT_RADIUS - 14), str(chart.get("rival", "")).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 240, 20, GOLD)
 	for n in notes:
 		if n.state in ["hit", "miss", "dodged", "fake_hit", "foul_hit", "broken"]: continue
