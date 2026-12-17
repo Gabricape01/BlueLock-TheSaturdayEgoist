@@ -274,7 +274,7 @@ jobs:
       - name: Capture the 10 Ego Striker controlled frames
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_hero.gd 2>&1 | tee ci-logs/hero-render.log
-          grep '^PASS captured 7 Ego Striker screenshots' ci-logs/hero-render.log
+          grep '^PASS captured 10 Ego Striker screenshots' ci-logs/hero-render.log
           test "$(find ci-hero -name '*.png' | wc -l)" -eq 10
       - uses: actions/upload-artifact@v4
         with:
