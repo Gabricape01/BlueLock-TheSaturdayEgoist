@@ -18,6 +18,11 @@ func story_at(a, ch: int, stage: String) -> void:
 	a.state.flags["u20_intro_seen"] = true
 	a.state.flags["ego"] = ["meta", "vita"] if ch >= 5 else ["vita"]
 
+func next_of(r, type: String) -> Dictionary:
+	for n in r.notes:
+		if n.type == type and n.t > r.t: return n
+	return {}
+
 func open_track(a, phase: int):
 	a.play_task()
 	var r = a.minigame
@@ -59,11 +64,18 @@ func run():
 	a.briefing()
 	await shot("07_briefing_ch05")
 	story_at(a, 2, "play")
-	open_track(a, 1)
-	await shot("08_ch02_call_response")
+	var dr = open_track(a, 1)
+	var d: Dictionary = next_of(dr, "drib")
+	play_until(dr, d.t + d.len * 0.45)
+	var thumb: int = dr.thumb_for(d.side, dr.t)
+	dr.steer(thumb, dr.LANE_X[thumb] + dr.drib_offset(d, dr.t) * dr.DRIB_SHIFT + 20.0)
+	await shot("08_ch02_dribbling")
 	a.minigame.toggle_pause()
 	await shot("12_pause_objectives")
 	a.minigame.toggle_pause()
+	var c: Dictionary = next_of(dr, "charge")
+	play_until(dr, c.t + c.len - 0.05)
+	await shot("13_ch02_charged_shot")
 	story_at(a, 4, "play")
 	open_track(a, 1)
 	await shot("09_ch04_blind_side")
@@ -91,7 +103,7 @@ func play_until(r, time: float) -> void:
 		if n.type == "swipe": events.append([n.t, 2, thumb])
 		else:
 			events.append([n.t, 0, thumb])
-			var up: float = n.t + (n.len if n.type == "hold" else 0.03)
+			var up: float = n.t + (n.len if n.type in ["hold", "drib", "charge"] else 0.03)
 			if up <= time: events.append([up, 1, thumb])
 	events.sort_custom(func(x, y): return x[0] < y[0] or (x[0] == y[0] and x[1] == 1 and y[1] != 1))
 	for e in events:

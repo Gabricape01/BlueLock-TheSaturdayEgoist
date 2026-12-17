@@ -3,6 +3,10 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.9.8 · Dribbling e tiro caricato (sviluppata, CI da verificare)
+- Fatto: note drib (scia da seguire col pollice) e charge (rilascio giudicato) in rhythm.gd; finte e frasi da ripetere tolte dai brani.
+- Da verificare su telefono: tolleranza della scia e finestra del rilascio.
+
 ## V9.9.5 · Musica epica e capitoli più vari (sviluppata, CI da verificare)
 Stile orchestrale con tensione crescente su tutti i brani, generatore a frasi con vocabolario per capitolo, fasi firma per ogni capitolo e club, brani più lunghi. Da fare: ascolto e prova su Android, eventuale sostituzione con brani CC-BY reali (ambiente con opengameart.org creato per le prossime sessioni).
 

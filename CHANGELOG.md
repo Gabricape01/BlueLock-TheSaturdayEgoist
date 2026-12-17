@@ -1,5 +1,14 @@
 # Changelog
 
+## V9.9.8 · Dribbling e tiro caricato al posto delle finte
+
+Richiesta di Gabri: le finte (frasi di Bachira da ripetere e note dorate da non toccare) non funzionano, perché le note si vedono arrivare.
+- **Dribbling** (nota viola a serpentina): tieni premuto e trascina il pollice a destra e sinistra nella tua metà dello schermo seguendo la scia. Un anello verde sulla linea di colpo mostra dove stare (rosso se esci). Fuori scia per più di 0,25 s o dito alzato: PALLA PERSA. Tolleranza per livello 90/72/64/56 px. L'altro pollice intanto batte il tempo.
+- **Tiro caricato** (nota d'oro con bersaglio): premi per caricare, l'anello si riempie e diventa verde; il rilascio è il momento giudicato. Perfetto: GOL, buono: GOL SPORCO, presto: TIRO DEBOLE, tardi: FUORI.
+- Finte e frasi da ripetere tolte da tutti i brani; i falli rossi restano come note da non toccare. Cap. 00 chiude col sinistro caricato; cap. 01 e 03 Dribbling; cap. 02 Uno-due, Dribbling di Bachira, Tiro caricato; cap. 04 Tiro nascosto; cap. 05 Sangue freddo; München e Kaiser con tiri caricati anche a metà battuta; cap. 07 Tiri e falli e Bachira a serpentina. Musica invariata (stesse fasi).
+- Fine brano: conteggio Gol e Dribbling al posto di Finte.
+Test headless: test_minigames 160 (nuovi test su carica, rilascio, scia e palla persa), test_story_rhythm 60, test_adventure 105, test_ch01/02/03/05 e market superati; catture storia 13. Nessuna prova su dispositivo.
+
 ## V9.9.7 · Difficoltà dai pattern, non dalla velocità
 
 Regola di Gabri: la difficoltà deve venire dalle combinazioni, non da una velocità impossibile.

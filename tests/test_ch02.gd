@@ -54,7 +54,7 @@ func run():
 	check(a.chapter().task=="Triangola a ritmo con Bachira","rhythm objective")
 	var brief:Dictionary=a.state.duplicate(true)
 	a.begin()
-	check(a.page=="rhythm" and a.minigame.chart.id=="ch02_terzo_uomo" and a.minigame.calls.size()>0,"Bachira call and response track")
+	check(a.page=="rhythm" and a.minigame.chart.id=="ch02_terzo_uomo" and a.minigame.notes.any(func(n): return n.type=="drib"),"Bachira dribbling track")
 	a.remove_minigame()
 	a.state=brief
 	for outcome in ["win","draw","loss"]:
