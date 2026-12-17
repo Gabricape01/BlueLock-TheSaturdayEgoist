@@ -1,5 +1,12 @@
 # Changelog
 
+## V9.7.8 · Ritmo: niente Cambio lato, finale con tutte le meccaniche
+
+- Rimosso il Cambio lato (nota da trascinare) da gioco, tracce e test, su richiesta.
+- Ogni fase introduce un comando. La fase finale li ripete tutti a blocchi e poi insieme nello stesso blocco: cap. 01 finte, marcatura e doppio passo; cap. 03 lunghe, finte, doppio passo e scivolata; cap. 05 battito, respiro, flash e due blocchi di inversione. L'inversione ora è un intervallo di battute ("inverts" nella traccia), non solo una fase intera.
+- Tracce rigenerate: cap. 01 ~84 s, cap. 03 ~94 s, cap. 05 ~105 s. Musica rigenerata sulla nuova griglia.
+Test: tests/test_minigames.gd 121 PASS headless, con un controllo per traccia che il finale contenga ogni meccanica delle fasi precedenti. Undici catture controllate. Nessuna prova su dispositivo.
+
 ## V9.7.7 · Ritmo v3: livelli, musica originale e nuove meccaniche
 
 - **Musica**: tre brani originali generati da tools/minigames/gen_music.py (numpy, Ogg Vorbis in story/minigames/music/). Sono costruiti sulla griglia della traccia: ogni fase aggiunge uno strato (cassa e basso, rullante e accordi, charleston e arpeggio, melodia, finale con sedicesimi). Ci sono un crescendo prima di ogni fase e un piatto sul primo colpo. Le percussioni generate a runtime restano come riserva.

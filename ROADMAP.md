@@ -3,6 +3,9 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.7.8 · Ritmo: finale con tutte le meccaniche (sviluppata, CI da verificare)
+Cambio lato rimosso. Il finale di ogni traccia combina tutti i comandi. Gate: test_minigames 121 PASS, 11 catture.
+
 ## V9.7.7 · Ritmo v3 (sviluppata, CI da verificare)
 Livelli Facile/Normale/Egoist, barra Pressione, musica originale a strati, Marcatura, Cambio lato, Inversione. Gate: test_minigames 118 PASS, 11 catture controllate, APK debug in CI. Da fare: prova su Android reale (latenza musica, trascinamento), ridisegno del QTE.
 

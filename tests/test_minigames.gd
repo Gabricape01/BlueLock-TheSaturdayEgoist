@@ -22,8 +22,8 @@ func pack(id: String) -> Dictionary:
 func step_to(r, time: float) -> void:
 	if time > r.t: r.advance(time - r.t)
 
-# Plays a chart perfectly: taps on time, holds until the end, drags across on
-# a change of side, uses the swapped thumb in an inversion, ignores fakes.
+# Plays a chart perfectly: taps on time, holds until the end, uses the
+# swapped thumb in an inversion, ignores fakes.
 func perfect(r) -> void:
 	var events: Array = []
 	for n in r.notes:
@@ -33,11 +33,7 @@ func perfect(r) -> void:
 			events.append([n.t, 2, thumb])
 			continue
 		events.append([n.t, 0, thumb])
-		if n.type == "slide":
-			var other: int = r.thumb_for(1 - n.side, n.t)
-			events.append([n.t + n.len * 0.6, 0, other])
-			events.append([n.t + n.len * 0.6 + 0.03, 1, other])
-		events.append([n.t + (n.len if n.type in ["hold", "slide"] else 0.03), 1, thumb])
+		events.append([n.t + (n.len if n.type == "hold" else 0.03), 1, thumb])
 	events.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] == 1 and b[1] != 1))
 	for e in events:
 		step_to(r, e[0] + r.latency)
@@ -61,6 +57,25 @@ func rhythm_tests() -> void:
 	for id in CHARTS:
 		var data := chart(id)
 		check(ResourceLoader.exists(str(data.get("music", ""))), id + " has its own backing track")
+		# one new mechanic per phase, then the finale uses all of them together
+		var finale_b: float = float(data.phases[-1].b)
+		var before := {}
+		var last_mix := {}
+		for raw in data.notes:
+			var tags: Array = [str(raw.type)]
+			if raw.get("late", false): tags.append("late")
+			for tag in tags:
+				if tag == "shot": continue
+				if float(raw.b) < finale_b: before[tag] = true
+				else: last_mix[tag] = true
+		for rng in data.get("inverts", []):
+			if float(rng[0]) < finale_b: before["invert"] = true
+			else: last_mix["invert"] = true
+		var missing: Array = before.keys().filter(func(k): return not last_mix.has(k))
+		check(missing.is_empty(), id + " finale mixes every mechanic %s (missing %s)" % [str(before.keys()), str(missing)])
+		var slides := 0
+		for raw in data.notes: if raw.type == "slide": slides += 1
+		check(slides == 0, id + " has no change-of-side notes")
 		var counts: Array = []
 		for lvl in 3:
 			var probe = make(data, lvl)
@@ -190,24 +205,6 @@ func rhythm_tests() -> void:
 	for k in 4: r.fail("MANCATO")
 	check(not r.done and r.pressure == 4, "a hit resets the pressure")
 	r.free()
-	# change of side: press, then drag the thumb to the other half
-	r = make(data)
-	var sl: Dictionary = first(r, "slide")
-	step_to(r, sl.t)
-	r.begin_touch(7, Vector2(300 if sl.side == 0 else 980, 500))
-	check(sl.state == "sliding", "slide starts on press")
-	step_to(r, sl.t + sl.len * 0.5)
-	r.move_touch(7, Vector2(980 if sl.side == 0 else 300, 500))
-	check(sl.state == "hit", "dragging to the other half completes the change of side")
-	r.end_touch(7)
-	r.free()
-	r = make(data)
-	sl = first(r, "slide")
-	step_to(r, sl.t)
-	r.press(sl.side)
-	step_to(r, sl.t + sl.len + 0.5)
-	check(sl.state == "miss", "a change of side without the drag is missed")
-	r.free()
 	# marking: the note shows up only in the last part of the lane
 	var d1 := chart("ch01_varchi")
 	r = make(d1)
@@ -224,13 +221,10 @@ func rhythm_tests() -> void:
 	# inversion: left thumb hits the right lane
 	var d5 := chart("ch05_tunnel")
 	r = make(d5)
-	var inv_phase := -1
-	for k in r.phases.size():
-		if r.phases[k].invert: inv_phase = k
-	check(inv_phase >= 0, "ch05 has an inversion phase")
+	check(r.inverts.size() >= 2, "ch05 has an inversion phase and inverted blocks in the finale")
 	var target: Dictionary = {}
 	for x in r.notes:
-		if x.t > r.phases[inv_phase].t and x.type == "tap": target = x; break
+		if x.t > r.inverts[0][0] + 0.5 and x.type == "tap": target = x; break
 	step_to(r, target.t)
 	r.press(target.side)
 	check(target.state == "wait", "own-side thumb does not count in the inversion")
