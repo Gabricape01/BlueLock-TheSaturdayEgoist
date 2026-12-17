@@ -8,6 +8,9 @@ extends Control
 # 1 Normale, 2 Egoist (narrower windows, faster scroll, extra notes).
 signal finished(ok: bool, stars: int, stats: Dictionary)
 signal exit_requested
+## Story mode only: the end panel offers "Continua" instead of the menu.
+signal continue_requested
+var story_mode := false
 
 const Art = preload("res://story/art.gd")
 const Sprites = preload("res://story/sprites.gd")
@@ -648,7 +651,10 @@ func show_end(stars: int) -> void:
 	label("Precisione %d%%     Combo max %d     %s ×%d     Flow ×%d" % [roundi(stats.accuracy * 100.0), stats.max_combo, str(chart.get("duel_label", "Duelli")), stats.phrases, stats.flows], 40, 168, 720, 34, 19, Color.WHITE, end_panel)
 	label("Perfetti %d     Buoni %d     Mancati %d     Finte prese %d     Livello %s" % [stats.perfect, stats.good, stats.miss, stats.fake_hit, LEVEL_NAMES[level]], 40, 204, 720, 34, 19, PALE, end_panel)
 	button("Riprova", 40, 300, 220, restart, end_panel, true).name = "Retry"
-	button("Menu minigiochi", 280, 300, 300, func(): exit_requested.emit(), end_panel).name = "Exit"
+	if story_mode:
+		button("Continua  →" if ok else "Continua senza stelle", 280, 300, 300, func(): continue_requested.emit(), end_panel, ok).name = "Continue"
+	else:
+		button("Menu minigiochi", 280, 300, 300, func(): exit_requested.emit(), end_panel).name = "Exit"
 
 func panel(dim: Vector2) -> Control:
 	var p := Panel.new()

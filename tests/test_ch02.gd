@@ -50,7 +50,7 @@ func run():
 			a.resume("auto")
 			check(a.line_label.text==c.reply[pick],"saved choice")
 		a.next_line()
-	check(count==22 and a.page=="hub","22 spoken beats and match hub")
+	check(count==22 and a.page=="brief","22 spoken beats and match briefing")
 	check(a.chapter().task=="Gioca il 3 contro 3","unchanged match objective")
 	for outcome in ["win","draw","loss"]:
 		a.finish(outcome=="win",{"win":"VITTORIA 3 – 2","draw":"PAREGGIO 2 – 2","loss":"SCONFITTA 1 – 3"}[outcome])

@@ -56,8 +56,8 @@ func total_stars() -> int:
 	for l in levels(): n += stars(str(l.id))
 	return n
 
-func start(index: int) -> bool:
-	if index < 0 or index >= levels().size() or not unlocked(index): return false
+func start(index: int, force: bool = false) -> bool:
+	if index < 0 or index >= levels().size() or not (force or unlocked(index)): return false
 	level_index = index
 	moment = 0
 	rewinds_left = REWINDS

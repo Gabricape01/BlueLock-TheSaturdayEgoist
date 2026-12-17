@@ -117,7 +117,7 @@ func run():
 			check(a.layer.get_node("VignetteZoom/PanelArt").texture.resource_path==expected_panel,"restored reply art")
 			a.layer.get_node("VignetteZoom").free()
 			a.complete_master()
-			check(a.page=="hub" and a.state.stage=="hub","hub after interview")
+			check(a.page=="brief" and a.state.stage=="brief" and a.layer.has_node("BriefBlock"),"briefing after interview, block optional")
 			a.complete_master()
 			check(a.state.xp==xp and [a.state.bond,a.state.rival,a.state.skill]==stats,"no extra stats")
 			a.manual()

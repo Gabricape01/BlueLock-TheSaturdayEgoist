@@ -1,5 +1,19 @@
 # Changelog
 
+## V9.9.0 · Minigiochi dentro la storia
+
+Su richiesta: Ritmo ed Ego Striker entrano nella campagna. Il QTE resta fuori (da rifare).
+- **Cap. 01**: Ritmo "Tre varchi", poi Ego Striker "Il primo passaggio" come tiro finale. Sostituisce il tocco su 3 corsie.
+- **Cap. 03**: Ritmo "Quattro cambi di lato", poi Ego Striker "Contro Rin" (3 momenti). Sostituisce Dribbling su 3 corsie e lo scenario 8.
+- **Cap. 05**: dopo l'intro manga, Ritmo "Il tunnel", poi la partita 4 contro 4.
+- Cap. 02, 04 e 06 invariati (3v3, Smarcamento + 2v2, provino/mercato/duello).
+- **Stelle → XP e Flow**: migliori stelle per capitolo salvate nel checkpoint; +5 XP per stella a fine capitolo, +2% di Flow iniziale per stella nelle partite (massimo +20%). Mostrate nel risultato e nel dossier.
+- **Corridoio facoltativo**: dopo i dialoghi compare una schermata "Prossima prova" con missione, passi del capitolo, livello del Ritmo, stelle e Flow. "Inizia la prova" parte subito; "Blocco 09 · facoltativo" apre il corridoio come prima.
+- Ritmo in storia: "Continua" a fine traccia, anche dopo una sconfitta (senza stelle). Pausa → Esci torna al blocco. Ego Striker in storia: "Continua" a fine livello, "Blocco" esce, dopo 2 azioni fallite compare "Prosegui con penalità". Il finale usa un salvataggio separato (user://grise_story_hero.json) e non sblocca la mappa dei Minigiochi.
+- Testi: missioni cap. 01 e 05 aggiornate, nota della Sala video corretta (sequenza di quattro tocchi su 3 corsie), versione del menu test non più fissa a V9.7.4.
+- Salvataggi vecchi: le fasi "hub" e "play" restano valide; la nuova fase "brief" è accettata dal caricamento.
+Test (Godot 4.6 headless locale): test_adventure 99 PASS (campagna completa fino al contratto passando da Ritmo ed Ego Striker, ripresa a metà Ritmo), capitoli 00-06, story_pair, story_content, visual (schermata prova senza sovrapposizioni), immersion, polish, balance, minigames 121, hero 100, hud, replay, flow, camera, 4v4, defense, match engine, football. 7 catture controllate (tests/render_story_minigames.gd; il risultato del finale è forzato dallo script). Nessuna prova su dispositivo.
+
 ## V9.8.2 · Ego Striker: niente rallentatore, pressing, piazzati
 
 Su richiesta: rallentatore tolto, gioco sempre a velocità reale.

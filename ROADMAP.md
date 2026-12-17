@@ -3,6 +3,9 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.9.0 · Minigiochi dentro la storia (sviluppata, CI da verificare)
+Ritmo nei cap. 01, 03, 05; Ego Striker come tiro finale nei cap. 01 e 03; stelle → XP e Flow; corridoio facoltativo dietro la schermata "Prossima prova". Gate: test_adventure 99 PASS, 7 catture storia. Da fare: QTE rifatto e inserito (cap. 02, 04, 06), prova su Android, bilanciamento dei livelli Ego Striker scelti per la storia.
+
 ## V9.8.2 · Ego Striker: pressing, movimenti, portiere, piazzati (sviluppata, CI da verificare)
 Rallentatore tolto, scritte e vibrazione su gol e contatti, pressing con scivolata, uscita bassa del portiere, respinte, dai-e-vai/sovrapposizioni/tagli, punizione con barriera e calcio d'angolo. Gate: test_hero 100 PASS, 10 catture, APK in CI. Da fare: prova su Android, inserimento di Ego Striker nei capitoli della storia.
 

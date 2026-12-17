@@ -47,8 +47,25 @@ func run():
 			a.resume("auto")
 			check(a.line_label.text==c.reply[pick],"saved choice")
 		a.next_line()
-	check(count==14 and a.page=="hub","14 spoken beats and exam hub")
-	check(a.chapter().task=="Supera tre varchi","unchanged trial objective")
+	check(count==14 and a.page=="brief","14 spoken beats and trial briefing")
+	check(a.layer.has_node("BriefStart") and a.layer.has_node("BriefBlock"),"block is optional from the briefing")
+	check(a.chapter().task=="Supera tre varchi, poi segna","rhythm then finisher objective")
+	var brief:Dictionary=a.state.duplicate(true)
+	a.begin()
+	check(a.page=="rhythm" and a.minigame!=null and a.minigame.story_mode,"chapter 01 opens with the Rhythm gates")
+	a.minigame.complete()
+	check(a.minigame.end_panel.has_node("Continue"),"rhythm end offers Continua")
+	a.rhythm_continue()
+	check(a.state.flags.get("rhythm1",false) and a.page=="pitch" and a.field.story_hero,"rhythm hands off to Ego Striker")
+	check(a.field.hero.level_index==a.STORY_STRIKER[1],"story finisher level")
+	a.field.hero_state="result"
+	a.field.story_hero_stars=2
+	a.field.hero_next()
+	await process_frame
+	await process_frame
+	check(a.page=="result" and a.state.won and a.state.flags.get("stars_striker1",0)==2,"finisher result keeps stars")
+	check(a.reward_xp()==50+2*a.STAR_XP,"stars add XP")
+	a.state=brief.duplicate(true)
 	for win in [true,false]:
 		a.finish(win,"Tre varchi superati" if win else "Tempo scaduto")
 		var before:Dictionary=a.state.duplicate(true)
