@@ -7,9 +7,10 @@ Prova separata, solo nel menu Minigiochi (non nella storia). Da tenere solo se f
 - **Contropiede**: difesa ≥95% trasforma l'azione successiva in attacco (basta l'80%). **Flow**: attacco giocato in Flow senza errori = gol sicuro.
 - **Rigori** se pari a fine brano: 5 note singole, segna solo il PERFETTO. Il rigorista avversario è un'estrazione con seme fisso (50/60/70/80% per livello), poi morte improvvisa; dopo 10 tiri l'avversario non segna più, dopo 15 ancora pari = sconfitta.
 - **Vittoria** necessaria per salvare le stelle; le stelle misurano la precisione del brano (rigori esclusi). Niente Pressione nelle partite: gli errori di fila non fanno perdere, decidono solo i gol.
+- **Cap. 02 e 05 più difficili** (scelte di Gabri): *Pressing*, cioè in difesa note marcate che compaiono tardi e finte in più nei vuoti (densità per livello); *Rimonta del rivale*, +5% di soglia in difesa per ogni gol di vantaggio (massimo 90%); *Secondo tempo*, dal 45' il brano accelera dell'8% (musica e note insieme); corsie più veloci (scorrimento ×0,9). Opzioni per partita in matches.json; Kaiser e Rin invariate.
 - Interfaccia: tabellone con minuto e risultato, striscia delle azioni (azzurro attacco, rosso difesa, oro gol/contropiede, verde difesa riuscita), riga live con precisione e soglia, GOL! grande con palla in volo.
 - Quattro partite sui brani dei cap. 02, 05, 06 (Kaiser) e 07: story/minigames/matches.json. Voce "Partita a ritmo · prova" in Minigiochi. Il livello scelto vale anche qui.
-Test: tests/test_rhythm_match.gd 57 PASS headless (Godot 4.6 locale, sopra V9.9.3); test_minigames 148, test_adventure 105, test_story_rhythm 56 invariati. 9 catture controllate (tests/render_rhythm_match.gd; il pareggio dei rigori è impostato dallo script). Nessuna prova su dispositivo.
+Test: tests/test_rhythm_match.gd 68 PASS headless (Godot 4.6 locale, sopra V9.9.3); test_minigames 148, test_adventure 105, test_story_rhythm 56 invariati. 9 catture controllate (tests/render_rhythm_match.gd; il pareggio dei rigori è impostato dallo script). Nessuna prova su dispositivo.
 
 ## V9.9.3 · Tutta la storia a Ritmo, sblocco con 2 stelle, abilità Ego
 

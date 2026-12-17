@@ -279,7 +279,7 @@ jobs:
           timeout 90s godot --headless --path . --script tests/test_rhythm_match.gd 2>&1 | tee ci-logs/test_rhythm_match.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/test_rhythm_match.log; then exit 1; fi
           grep '^PASS rhythm match: actions, goals, counters, Flow, penalties, menu' ci-logs/test_rhythm_match.log
-          test "$(grep -c '^PASS ' ci-logs/test_rhythm_match.log)" -eq 57
+          test "$(grep -c '^PASS ' ci-logs/test_rhythm_match.log)" -eq 68
       - name: Capture the 9 rhythm match controlled frames
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_rhythm_match.gd 2>&1 | tee ci-logs/rhythm-match-render.log

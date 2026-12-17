@@ -82,11 +82,16 @@ func play_until(r, time: float, skip: int) -> void:
 	events.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] == 1 and b[1] != 1))
 	for e in events:
 		if r.done: return
-		if e[0] > r.t: r.advance(e[0] - r.t)
+		if e[0] > r.t: step(r, e[0])
 		if e[1] == 0: r.press(e[2])
 		elif e[1] == 2: r.swipe(e[2])
 		else: r.release(e[2])
-	if time > r.t and not r.done: r.advance(time - r.t)
+	if time > r.t and not r.done: step(r, time)
+
+# One real second moves the chart by speed() in the faster second half.
+func step(r, time: float) -> void:
+	var k: float = r.speed() if r.second_half and not r.penalties else 1.0
+	r.advance((time - r.t) / k)
 
 func shot(title: String):
 	for i in 4: await process_frame

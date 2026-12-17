@@ -14,14 +14,20 @@ func _initialize() -> void:
 func chart(id: String) -> Dictionary:
 	return load("res://story/minigames/charts/%s.json" % id).data
 
-func make(data: Dictionary, lvl: int = 1):
+func make(data: Dictionary, lvl: int = 1, extra: Dictionary = {}):
 	var m = MATCH.new()
-	m.setup_match({"id": "test", "title": "Partita test", "away": "Rin"}, data, 0.0, lvl)
+	var info := {"id": "test", "title": "Partita test", "away": "Rin"}
+	info.merge(extra, true)
+	m.setup_match(info, data, 0.0, lvl)
 	m.pressure_on = false
 	return m
 
+# Steps the song clock to a chart time; in the faster second half one real
+# second moves the chart by speed() seconds.
 func step_to(m, time: float) -> void:
-	if time > m.t: m.advance(time - m.t)
+	if time <= m.t: return
+	var k: float = m.speed() if m.second_half and not m.penalties else 1.0
+	m.advance((time - m.t) / k)
 
 # Plays the given notes: offset 0 = perfect, larger = "buono".
 func play(m, list: Array, offset: float = 0.0) -> void:
@@ -105,6 +111,53 @@ func full_match_tests() -> void:
 	check(not m.done and not m.knocked and not m.pressure_on and m.pressure_limit() == 0, "no Pressione knock-out in a match")
 	m.free()
 
+const HARD := {"pressing": true, "comeback": true, "second_half": 1.08, "scroll": 0.9}
+
+func hard_tests() -> void:
+	var data := chart("ch05_tunnel")
+	var plain = make(data)
+	var m = make(data, 1, HARD)
+	var in_attack := 0
+	var late_defence := 0
+	for a in m.actions:
+		for n in a.notes:
+			if n.get("added", false) and a.role != "defend": in_attack += 1
+			if a.role == "defend" and n.late and not n.get("added", false): late_defence += 1
+	check(m.fakes_added > 0 and in_attack == 0 and m.notes.size() == plain.notes.size() + m.fakes_added, "pressing: %d fakes, only in defence" % m.fakes_added)
+	check(late_defence > 0, "pressing: defence notes appear late (%d)" % late_defence)
+	var covered := 0
+	for a in m.actions: covered += a.notes.size()
+	check(covered == m.notes.size(), "pressing notes belong to their action")
+	check(m.scroll_at(1.0) < plain.scroll_at(1.0), "faster lanes (scroll ×0.9)")
+	var d: Dictionary = m.actions[1]
+	var base: float = m.need(d)
+	m.goals[0] = 2
+	check(absf(m.need(d) - base - 0.10) < 0.001, "comeback: 2 goals ahead = defence +10%")
+	m.goals[0] = 0
+	check(absf(plain.need(d) - base) < 0.001 and not plain.match_info.get("comeback", false), "matches without options keep the old rules")
+	# second half: from the 45th minute the clock runs 8% faster
+	step_to(m, m.match_end() * 0.5 + 0.05)
+	check(m.second_half, "second half starts at 45'")
+	var before: float = m.t
+	m.advance(1.0)
+	check(absf(m.t - before - 1.08) < 0.001, "second half runs 8%% faster (%.3f)" % (m.t - before))
+	check(not plain.second_half, "no speed-up without the option")
+	m.free()
+	plain.free()
+	# a perfect run still wins with all the options on
+	m = make(data, 1, HARD)
+	var result := []
+	m.finished.connect(func(ok, stars, stats): result.append(ok))
+	play(m, m.notes)
+	step_to(m, m.song_length() + 0.2)
+	check(m.done and m.won and m.goals[1] == 0 and result == [true], "hard match: perfect play wins %d-%d" % [m.goals[0], m.goals[1]])
+	m.free()
+
+func menu_options_tests() -> void:
+	var all: Array = load("res://story/minigames/matches.json").data.matches
+	var hard := all.filter(func(x): return x.get("pressing", false)).map(func(x): return x.id)
+	check(hard == ["match_ch02", "match_ch05"], "pressing, comeback and second half only on chapters 02 and 05 %s" % str(hard))
+
 # A short two-action chart: score the attack, skip the defence -> 1-1 -> penalties.
 func draw_chart() -> Dictionary:
 	var list: Array = []
@@ -187,6 +240,8 @@ func menu_tests() -> void:
 func run() -> void:
 	structure_tests()
 	full_match_tests()
+	hard_tests()
+	menu_options_tests()
 	penalty_tests()
 	await menu_tests()
 	print("rhythm match errors: %d" % errors)

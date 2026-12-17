@@ -9,6 +9,11 @@ extends "res://story/minigames/rhythm.gd"
 # seeded random draw, so a run is reproducible. Win the match to pass; stars
 # still come from accuracy, as in the rhythm game. No Pressione: misses in a
 # row never end a match, only goals decide.
+# Per-match options in matches.json (chapters 02 and 05 use them):
+#   "pressing": defence actions get late (marked) notes and extra fakes;
+#   "comeback": each goal of lead makes defence 5% harder;
+#   "second_half": song speed from the 45th minute (1.08 = +8%);
+#   "scroll": lane scroll factor (below 1 = notes travel faster).
 
 const ATTACK_NEED := 0.85
 const DEFEND_NEED := 0.70
@@ -26,6 +31,10 @@ const PEN_SUDDEN_CAP := 10  # after this many kicks the rival stops scoring
 const PEN_GIVE_UP := 15     # still level after this many kicks = match lost
 const RIVAL_PEN := [0.5, 0.6, 0.7, 0.8]
 const FULL_TIME := 90
+const COMEBACK_STEP := 0.05
+const DEFEND_CAP := 0.9
+const PRESS_LATE_EVERY := [5, 3, 3, 2]   # every Nth defence note is marked
+const PRESS_FAKE_EVERY := [0, 5, 4, 3]   # one fake per N defence notes (0 = none)
 
 var match_info: Dictionary = {}
 var actions: Array = []
@@ -36,6 +45,8 @@ var pens: Array = []
 var pen_score: Array[int] = [0, 0]
 var pen_rng := RandomNumberGenerator.new()
 var won := false
+var second_half := false
+var fakes_added := 0
 var match_log: Array = []  # [result, minute] per judged action or kick
 var scoreboard: Label
 var action_tag: Label
@@ -53,6 +64,7 @@ func setup_match(info: Dictionary, data: Dictionary, latency_ms: float = 0.0, lv
 func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lvl: int = -1) -> void:
 	super(data, assisted, latency_ms, lvl)
 	pressure_on = false  # in a match only goals decide: no Pressione knock-out
+	second_half = false
 	goals = [0, 0]
 	penalties = false
 	pens.clear()
@@ -60,6 +72,47 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 	won = false
 	match_log.clear()
 	build_actions()
+	if bool(match_info.get("pressing", false)): apply_pressing()
+
+func speed() -> float:
+	return float(match_info.get("second_half", 1.0))
+
+func scroll_at(time: float) -> float:
+	return super(time) * float(match_info.get("scroll", 1.0))
+
+# Pressing: in their attacks some notes appear late and fakes come in the gaps.
+func apply_pressing() -> void:
+	fakes_added = 0
+	var late_every: int = PRESS_LATE_EVERY[level]
+	var fake_every: int = PRESS_FAKE_EVERY[level]
+	for a in actions:
+		if a.role != "defend": continue
+		var list: Array = a.notes
+		var extra: Array = []
+		for i in list.size():
+			var n: Dictionary = list[i]
+			if n.type == "tap" and i % late_every == late_every - 1: n.late = true
+			if fake_every == 0 or i % fake_every != fake_every - 1 or i + 1 >= list.size(): continue
+			var at: float = (float(n.t) + float(list[i + 1].t)) * 0.5
+			if float(list[i + 1].t) - float(n.t) < spb * 0.9: continue
+			var side: int = 1 - int(n.side)
+			if lane_busy(side, at): continue
+			var fake: Dictionary = n.duplicate()
+			fake.merge({"t": at, "side": side, "type": "fake", "len": 0.0, "state": "wait", "grade": "", "late": false, "chain": -1, "jump": false, "added": true}, true)
+			extra.append(fake)
+		for fake in extra:
+			list.append(fake)
+			notes.append(fake)
+			fakes_added += 1
+		list.sort_custom(func(x, y): return x.t < y.t)
+	notes.sort_custom(func(x, y): return x.t < y.t)
+	stats.notes = notes.size()
+
+func lane_busy(side: int, at: float) -> bool:
+	for m in notes:
+		if int(m.side) != side: continue
+		if absf(float(m.t) - at) < 0.3 or (float(m.t) <= at and at <= float(m.t) + float(m.len) + 0.2): return true
+	return false
 
 # ---------------- actions ----------------
 func build_actions() -> void:
@@ -99,7 +152,8 @@ func action_end(group: Array) -> float:
 func need(a: Dictionary) -> float:
 	if a.role == "attack":
 		return COUNTER_NEED if a.counter else ATTACK_NEED + (FINAL_BONUS if a.final else 0.0)
-	return DEFEND_NEED + (FINAL_BONUS if a.final else 0.0)
+	var lead := maxi(0, goals[0] - goals[1]) if bool(match_info.get("comeback", false)) else 0
+	return minf(DEFEND_CAP, DEFEND_NEED + (FINAL_BONUS if a.final else 0.0) + COMEBACK_STEP * lead)
 
 static func resolved(n: Dictionary) -> bool:
 	return not str(n.state) in ["wait", "holding"]
@@ -140,9 +194,14 @@ func current_action() -> Dictionary:
 # ---------------- clock ----------------
 func advance(dt: float) -> void:
 	if done or paused: return
+	if second_half and not penalties and meta_left <= 0.0: dt *= speed()
 	super(dt)
 	if done: return
 	var now := t - latency
+	if not second_half and not penalties and speed() > 1.0 and now >= match_end() * 0.5:
+		second_half = true
+		if player != null: player.pitch_scale = speed()
+		shout("SECONDO TEMPO", GOLD, "Il ritmo accelera: +%d%%" % roundi((speed() - 1.0) * 100.0))
 	if penalties:
 		update_penalties(now)
 	else:
@@ -243,6 +302,7 @@ func accuracy() -> float:
 # ---------------- penalties ----------------
 func start_penalties() -> void:
 	penalties = true
+	if player != null: player.pitch_scale = 1.0
 	pen_rng.seed = hash(str(chart.get("id", "match"))) + level * 977
 	pens.clear()
 	pen_score = [0, 0]
@@ -294,6 +354,10 @@ func shootout_over() -> bool:
 
 func rival_name() -> String:
 	return str(match_info.get("away", chart.get("rival", "rivale"))).to_upper()
+
+func end_meta() -> void:
+	super()
+	if second_half and not penalties and player != null: player.pitch_scale = speed()
 
 # No Pressione pips in a match.
 func pressure_limit() -> int:
