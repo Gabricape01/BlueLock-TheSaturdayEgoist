@@ -152,7 +152,11 @@ func run():
 				a.dialogue()
 				check(a.line_label.get_minimum_size().y<=186,c.lines[n][1])
 				var picture:TextureRect=a.layer.get_node_or_null("DialoguePicture")
-				if i<=5 and c.vn[n]!=null:
+				if i==6 and c.lines[n][0]!="FUORI CAMPO":
+					check(a.layer.has_node("SpriteStage/StageBackground"),"NEL background")
+					check(a.layer.has_node("SpriteStage/Sprite_grise"),"NEL independent Grise")
+					check(a.layer.get_node("DialogueOverlay").color.a<1.0,"NEL caption")
+				elif i<=5 and c.vn[n]!=null:
 					var stage:Control=a.layer.get_node("SpriteStage")
 					var background:Texture2D=stage.get_node("StageBackground").texture
 					if i==5 and not ResourceLoader.exists(c.vn[n].background,"Texture2D"):

@@ -8,13 +8,26 @@ static func roster()->Array:
 	return BOOK.data.characters.keys()
 
 static func has_pose(character:String,pose:String)->bool:
+	if character in BOOK.data.nel_cast: return pose=="neutral"
 	return BOOK.data.characters.has(character) and BOOK.data.characters[character].poses.has(pose)
 
 static func poses(character:String)->Array:
+	if character in BOOK.data.nel_cast: return ["neutral"]
 	if not BOOK.data.characters.has(character): return []
 	return BOOK.data.characters[character].poses.keys()
 
+# Separate NEL cast sheet. These portraits have one pose each.
+
+
 static func texture(character:String,pose:String)->AtlasTexture:
+	var slot:int=BOOK.data.nel_cast.find(character)
+	if slot>=0:
+		if pose!="neutral": return null
+		var portrait:=AtlasTexture.new()
+		portrait.atlas=preload("res://art/ch06/nel_cast.png")
+		portrait.region=Rect2((slot%3)*512,512 if slot>=3 else 0,512,500)
+		portrait.filter_clip=true
+		return portrait
 	if not has_pose(character,pose): return null
 	var record:Dictionary=BOOK.data.characters[character]
 	var coords:Array=record.poses[pose].region
@@ -44,7 +57,7 @@ static func compose(parent:Control,background:Texture2D,area:Rect2,actors:Array)
 		var art:=texture(character,pose)
 		if art==null: continue
 		var height:float=area.size.y*float(actor.get("scale",1.0))
-		var width:float=height*CELL.x/CELL.y
+		var width:float=height*art.get_width()/art.get_height()
 		var x:float=area.size.x*float(actor.get("x",0.5))-width*0.5
 		var y:float=area.size.y-height
 		var target:Control=stage

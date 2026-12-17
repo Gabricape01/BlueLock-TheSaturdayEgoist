@@ -32,7 +32,18 @@ func run():
 			check(opaque and transparent,character+" "+pose+" alpha")
 			total+=1
 	check(total==100,"100 valid sprites")
-	check(Sprites.texture("kaiser","neutral")==null and Sprites.texture("noa","neutral")==null,"pending characters are not placeholders")
+	var regions:Dictionary={}
+	for id in ["kaiser","noa","prince","lavinho","snuffy","loki"]:
+		var portrait:=Sprites.texture(id,"neutral")
+		check(portrait!=null,"missing "+id)
+		if portrait==null: continue
+		check(not regions.has(portrait.region),"unique portrait "+id)
+		regions[portrait.region]=true
+		var pixels:=portrait.atlas.get_image()
+		if pixels.is_compressed(): pixels.decompress()
+		var crop:=pixels.get_region(Rect2i(portrait.region))
+		check(crop.get_pixel(0,0).a<0.1 and crop.get_pixel(256,210).a>0.9,"cutout "+id)
+	check(Sprites.texture("unknown","neutral")==null,"no substitutes")
 	root.size=Vector2i(1280,720)
 	var a=load("res://story/Adventure.tscn").instantiate()
 	a.prefix="user://sprites_test_%d_"%Time.get_ticks_usec()

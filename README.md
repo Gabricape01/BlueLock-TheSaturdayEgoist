@@ -1,6 +1,14 @@
 # BLUE LOCK — The Saturday Egoist
-**Versione in sviluppo: V9.7.2 — Capitolo 06 Neo Egoist League. Baseline verificata: V9.6.1 ([CI #258](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49755603077)).**  
+**Versione in sviluppo: V9.7.4 — scouting, asta e sfida conclusiva del capitolo 06; base V9.7.3 — Capitolo 06 Neo Egoist League. Baseline verificata: V9.6.1 ([CI #258](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49755603077)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
+
+## V9.7.4 · Mercato del capitolo 06
+Dopo il provino, **Mercato →**: scouting, asta (tre round, tre leve), offerte, firma e sfida conclusiva. Dettagli in CHANGELOG.md.
+
+## V9.7.3 · Dialoghi della Neo Egoist League
+
+Test capitoli → 06 → Capitolo completo. Le battute usano lo sfondo e gli sprite separati dei capitoli precedenti. Vignetta + apre la tavola corrispondente. Il Kaiser Impact appare durante la narrazione fuori campo. Solo selezione permette di provare i cinque colloqui. I sei nuovi personaggi hanno una posa ciascuno, separata dalla galleria delle 100 pose.
+Verifica locale con Godot 4.8, 32 suite superate e 943 controlli del capitolo. La CI produce 17 schermate controllate e le build debug Android e Windows. Per la prova su dispositivo resta da verificare la leggibilità dei testi. [CI precedente](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49810652706).
 
 ## V9.7.2 · Revisione locale del capitolo 06
 Aprire project.godot, premere F5 e scegliere Test capitoli → 06 → Capitolo completo. Solo selezione salta le tre scene. Zoom + mostra la tavola. Le scelte di prova sono isolate dalla campagna.

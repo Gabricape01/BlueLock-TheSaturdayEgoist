@@ -3,6 +3,16 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.7.4 · Scouting, asta e sfida conclusiva (capitolo 06)
+
+Dopo il provino la conferma porta al **Mercato**: scouting (interesse dei cinque club in base a esito, prove vinte, intesa, rivalità, controllo e club provato), asta in tre round (si spinge su Ingaggio, Minuti da titolare o Libertà di tiro; i club rilanciano di più dove sono forti), offerte ordinate per valore, scelta del club con cui firmare e sfida conclusiva (Chemical Reaction, scenario 10) con la maglia scelta. Il club firmato compare in contratto e carta giocatore. Logica deterministica e senza casualità in story/nel_market.gd; avanzamento salvato in flags.nel_market e ripreso da autosave e salvataggio manuale. La ricompensa del provino resta assegnata una sola volta; la sfida aggiunge +25 XP (vinta) o +10 XP (persa) e non blocca la storia. Nessuna modifica a fisica, motore o capitoli 00–05/07.
+Test: nuova suite tests/test_ch06_market.gd (274 controlli headless: logica, interfaccia, salvataggio, ripresa, abbandono del duello, QA), test_ch06 943 controlli, test_adventure, test_story_pair, test_story_content, test_visual, test_immersion, test_polish, test_balance e test_ch05 superati con Godot 4.6 locale. Nessuna cattura grafica nuova, nessun test su dispositivo, CI e build Android/Windows da verificare. tests/validate_assets.py termina con KeyError 'skins' anche senza queste modifiche (da indagare). Non implementati: arte dedicata e dialoghi parlati per asta e offerte, bilanciamento su dispositivo.
+
+## V9.7.3 · Dialoghi della Neo Egoist League
+
+Test capitoli → 06 → Capitolo completo. Le battute usano lo sfondo e gli sprite separati dei capitoli precedenti. Vignetta + apre la tavola corrispondente. Il Kaiser Impact appare durante la narrazione fuori campo. Solo selezione permette di provare i cinque colloqui. I sei nuovi personaggi hanno una posa ciascuno, separata dalla galleria delle 100 pose.
+Verifica locale con Godot 4.8, 32 suite superate e 943 controlli del capitolo. La CI produce 17 schermate controllate e le build debug Android e Windows. Per la prova su dispositivo resta da verificare la leggibilità dei testi. [CI precedente](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49810652706).
+
 ## V9.7.2 · Revisione locale del capitolo 06
 Aprire project.godot, premere F5 e scegliere Test capitoli → 06 → Capitolo completo. Solo selezione salta le tre scene. Zoom + mostra la tavola. Le scelte di prova sono isolate dalla campagna.
 Sei tavole narrative attive, Noa con capelli chiari, incontro con Kaiser, Kaiser Impact, consiglio di Noa, cinque colloqui e verdetti per club ed esito. Shader monocromatico sulle tavole del capitolo 06. Grise viene composto con gli sprite della campagna nei colloqui. Gli stemmi dell’interfaccia sono monogrammi originali. Revisione 2. Gli scudetti sono sovrapposti alle quattro divise con ricamo e alla maglia di Noa anche nello zoom. La giacca di Loki è priva di ricamo. Le decorazioni a parete e le immagini sorgente sono invariate. Esportazione locale bloccata dai template mancanti e dalla configurazione Android incompleta.
@@ -11,8 +21,9 @@ Godot 4.8 locale, 32/32 suite superate, 822 controlli capitolo 06, 1095 PASS foo
 
 ## V9.7 • Neo Egoist League
 - **V9.7.1 — implementata, verifica CI in corso:** cinque club selezionabili, dieci rami di colloquio dei Master originali, checkpoint automatico/manuale, ricongiungimento al blocco e provino esistente; Test capitoli 00–06 isolato. Gate: 646 verifiche locali dedicate, regressione capitoli/football, screenshot effettivi e test da pack Windows/Android in CI.
-- **V9.7.2 — revisione locale:** regia e asset specifici del capitolo 06, solo dopo validazione della struttura.
-- **V9.7.3 — pianificata:** scouting esteso, asta, offerte, scelta finale di ingaggio, sfida conclusiva e bilanciamento.
+- **V9.7.2 — completata (in main):** regia e asset specifici del capitolo 06, revisione locale.
+- **V9.7.3 — dialoghi:** dialoghi a strati in stile visual novel per il capitolo 06 e le cinque interviste dei Master; aggiunto art/ch06/nel_cast.png.
+- **V9.7.4 — sviluppata, CI da verificare:** scouting, asta, offerte, firma e sfida conclusiva (UI placeholder, senza arte dedicata). Restano arte/dialoghi dedicati e bilanciamento su dispositivo.
 - **V9.8 — pianificata:** rifinitura del capitolo 07, contratto, regalo e verifica completa.
 - Nessuna modifica alla fisica o ai capitoli 00–05/07 nella V9.7.1. La scelta del Master è una preferenza narrativa persistente, non una nuova abilità di campo. Test Android fisico non eseguito.
 

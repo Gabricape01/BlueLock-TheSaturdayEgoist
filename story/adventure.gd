@@ -8,8 +8,11 @@ var printing:Tween
 const UI = preload("res://interface/ego_theme.gd")
 const BOOK = preload("res://story/chapter.json")
 const NEL = preload("res://story/nel_clubs.json")
+const MARKET = preload("res://story/nel_market.gd")
 const FIELD = preload("res://gameplay/Training.tscn")
 const HERO = preload("res://assets/ui/grise.svg")
+const MARKET_STEPS = ["scout","auction","offers","sign","duel"]
+const DUEL_SCENARIO = 9
 const CYAN = Color("60ecff")
 const GOLD = Color("ffd66b")
 const PALE = Color("afc8dc")
@@ -211,7 +214,7 @@ func read_slot(slot:String)->Dictionary:
 	elif data.get("script_revision",0)<74 and current.has("added_at") and data.line>=current.added_at:
 		data.line+=4
 	if data.line>current.lines.size(): return {}
-	if data.get("stage") not in ["talk","reply","master","master_reply","hub","play","result","final"]: return {}
+	if data.get("stage") not in ["talk","reply","master","master_reply","market","hub","play","result","final"]: return {}
 	if not data.get("log") is Array or not data.get("flags") is Dictionary or not data.get("match") is Dictionary: return {}
 	if data.pick<0 or data.pick>=current.choices.size(): return {}
 	if data.stage in ["hub","play","result"] and data.ch not in [1,2,3,4,5,6]: return {}
@@ -219,10 +222,14 @@ func read_slot(slot:String)->Dictionary:
 	if not data.has_all(["result","club","bonus","won","intro"]): return {}
 	# Preserve the old scouting index and migrate the abbreviated club name.
 	# A completed legacy scouting run is never forced through the new interview.
-	if data.ch==6 and data.part==2 and data.stage!="talk":
+	if data.ch==6 and data.part==2 and data.stage!="talk" and not data.flags.has("nel_signed_id"):
 		var club:Dictionary=NEL.data[data.pick]
 		data.club=club.name
 		data.flags["nel_club_id"]=club.id
+	if data.stage=="market":
+		if data.ch!=6 or data.part!=2 or data.line!=current.lines.size(): return {}
+		var market:Variant=data.flags.get("nel_market")
+		if not market is Dictionary or market.get("step") not in MARKET_STEPS or not market.get("levers") is Array: return {}
 	if data.stage in ["master","master_reply"]:
 		if data.ch!=6 or data.part!=2 or data.line!=current.lines.size(): return {}
 		if data.stage=="master_reply":
@@ -347,7 +354,7 @@ func test_chapters():
 	test_mode=false
 	archive=false
 	state=read_slot("auto")
-	screen("test_chapters","TEST CAPITOLI   /   V9.7.2")
+	screen("test_chapters","TEST CAPITOLI   /   V9.7.4")
 	txt("Seleziona un capitolo senza avanzare nella storia.",64,100,1150,40,23,PALE)
 	for i in 7:
 		var y:int=145+i*64
@@ -390,6 +397,7 @@ func route():
 	match state.stage:
 		"talk","reply": dialogue()
 		"master","master_reply": master_dialogue()
+		"market": market_screen()
 		"hub": hub()
 		"play": play_task()
 		"result": result_screen()
@@ -491,6 +499,7 @@ func show_vignette(texture:Texture2D):
 	shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(shade)
 	var full:=Art.art(overlay,texture,16,12,1248,624)
+	full.name="PanelArt"
 	full.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	if state.get("ch")==6:
 		ink(full)
@@ -537,25 +546,33 @@ func vn_background(beat_data:Dictionary)->Texture2D:
 	return load(beat_data.background)
 
 func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
-	var index:=chapter0_panel(c,deciding,answer)
+	var index:=int(c.shots[mini(state.line,c.shots.size()-1)]) if state.ch==6 else chapter0_panel(c,deciding,answer)
 	var primary:Texture2D
-	if state.ch==5:
+	if state.ch==6:
+		primary=shot_texture(index)
+	elif state.ch==5:
 		var files:Array=["01_tunnel.webp","02_controllo.webp","03_stadio.webp"]
 		primary=chapter5_texture("res://art/ch05/"+files[index-1],c.bg)
 	else:
 		primary=load(hybrid_panel_paths()[index-1])
-	var beat_data=chapter0_vn(c,deciding,answer)
+	var beat_data=nel_beat(c,deciding,answer) if state.ch==6 else chapter0_vn(c,deciding,answer)
 	var spoken:bool=beat_data!=null
 	var area:=Rect2(36,94,1208,612)
 	box(36,94,1208,612,Color("03070c"))
 	if spoken:
 		var background:Texture2D=vn_background(beat_data)
-		Sprites.compose(layer,background,area,beat_data.actors)
+		var stage:=Sprites.compose(layer,background,area,beat_data.actors)
+		if state.ch==6: monochrome_stage(stage)
 	else:
 		var picture:=Art.art(layer,primary,36,94,1208,612)
 		picture.name="DialoguePicture"
 		picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		btn("VIGNETTA  +",908,17,180,show_vignette.bind(primary))
+		if state.ch==6:
+			ink(picture)
+			if index==1: screen_crests(picture)
+			if index==4: noa_crest(picture)
+	if not spoken or state.ch==6:
+		btn("VIGNETTA  +",908,17,180,show_vignette.bind(primary)).name="PanelZoom"
 	# Transparent caption overlays the image itself, leaving faces unobstructed.
 	var caption:=box(48,533,1184,163,Color(0.025,0.055,0.10,0.86))
 	caption.name="DialogueOverlay"
@@ -569,8 +586,8 @@ func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 		txt("SCENA %d / 3"%(state.part+1),66,655,1100,30,15,PALE)
 		return
 	var entry:Array=c.lines[state.line] if not answer else ["ESITO",c.reply[state.pick]]
-	var speaker:String=entry[0]
-	if answer and state.part<2: speaker+="  /  "+("RIVALITÀ +1" if state.pick==0 else "INTESA +1")
+	var speaker:String="GRISE" if state.ch==6 and answer else entry[0]
+	if answer and state.part<2 and state.ch!=6: speaker+="  /  "+("RIVALITÀ +1" if state.pick==0 else "INTESA +1")
 	if spoken:
 		box(65,506,325,39,Color("143f74"))
 		box(65,506,5,39,CYAN)
@@ -646,36 +663,51 @@ func screen_crests(picture:TextureRect):
 		var factor:float=width/650.0
 		crest(NEL.data[i],roundi(left+width*centers[i].x-28*factor),roundi(picture.size.y*centers[i].y-27*factor),picture,factor)
 
-func nel_story(c:Dictionary,deciding:bool,answer:bool):
-	var index:int=int(c.shots[mini(state.line,c.shots.size()-1)])
-	var tex:=shot_texture(index)
-	var art:=Art.art(layer,tex,44,95,1192,500)
-	art.name="DialoguePicture"
-	art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ink(art)
-	if index==1: screen_crests(art)
-	if index==4: noa_crest(art)
-	box(44,598,1192,112,Color("080f1bee"))
-	if deciding:
-		txt("GRISE   /   LA TUA SCELTA",68,599,1100,36,19,CYAN)
-		for i in 2:
-			btn(c.choices[i],68+580*i,643,562,choose.bind(i),i==0)
-		return
-	var entry:Array=["GRISE",c.reply[state.pick]] if answer else c.lines[state.line]
-	txt(entry[0],68,600,820,35,19,CYAN)
-	line_label=txt(entry[1],68,635,1130,64,22)
-	if not slow:
-		line_label.visible_ratio=0
-		printing=line_label.create_tween()
-		printing.tween_property(line_label,"visible_ratio",1.0,entry[1].length()*0.017)
-	if answer and c.has("recall"):
-		var choice:int=state.flags.get("decision_6_0",0)
-		txt(c.recall[choice],398,600,810,35,17,PALE).name="Recall"
-	else:
-		btn("Indietro",44,456,137,back_line).disabled=state.line==0 or answer
-		btn("Alla scelta",44,527,137,skip_lines).disabled=answer
-	btn("Zoom  +",1099,456,137,show_vignette.bind(tex))
-	btn("Avanti   →",1099,527,137,next_line,true)
+func monochrome_stage(stage:Node):
+	for child in stage.get_children():
+		if child is TextureRect:
+			ink(child)
+		else:
+			monochrome_stage(child)
+
+func nel_actor(id:String,pose:String,x:float,active:bool)->Dictionary:
+	return {"character":id,"pose":pose,"x":x,"active":active,"scale":1.0 if active else 0.94,"monitor":id=="ego"}
+
+func nel_beat(c:Dictionary,deciding:bool,answer:bool):
+	var n:int=mini(state.line,c.lines.size()-1)
+	var speaker:String="GRISE" if deciding or answer else c.lines[n][0]
+	if speaker=="FUORI CAMPO": return null
+	var player:=speaker.begins_with("GRISE")
+	var pose:String="thinking" if deciding else "determined" if answer else NEL_POSES[state.part][n]
+	var room:String="ch02/campo"
+	var partner:String
+	var expression:String="neutral"
+	match int(state.part):
+		0:
+			room="ch02/sala_video"
+			partner="anri" if n in [2,3,4] else "ego"
+			if partner=="anri": expression=["presenting","analytical","serious"][n-2]
+			else: expression="focused" if player else "commanding" if n==7 else "speaking"
+		1:
+			partner="kaiser" if n<9 else "isagi"
+			if partner=="isagi": expression="surprised" if n>=11 else "focused" if player else "speaking"
+		2:
+			if n<4: partner="kaiser"
+			elif n<7: partner="noa"
+			elif n==9:
+				partner="ego"
+				expression="commanding"
+				room="ch02/sala_video"
+	var actors:Array=[]
+	if partner!="": actors.append(nel_actor(partner,expression,0.73,not player))
+	actors.append(nel_actor("grise",pose,0.5 if partner=="" else 0.2 if partner=="ego" else 0.27,player))
+	return {"background":"res://art/backgrounds/"+room+".webp","actors":actors}
+
+const NEL_POSES=[
+	["neutral","focused","thinking","focused","speaking","neutral","smile","thinking"],
+	["neutral","confident","focused","provocative","focused","surprised","surprised","speaking","angry","thinking","smile","confident","determined"],
+	["focused","confident","neutral","determined","focused","speaking","thinking","thinking","determined","focused"]
+]
 
 func dialogue():
 	var c:=current_scene()
@@ -688,7 +720,7 @@ func dialogue():
 		club_selection()
 		return
 	if state.ch==6:
-		nel_story(c,deciding,answer)
+		chapter0_dialogue(c,deciding,answer)
 		return
 	var speaker:String=c.lines[state.line][0] if not deciding and not answer else ""
 	if state.ch<=5 and c.has("panels"):
@@ -869,32 +901,28 @@ func master_dialogue():
 	var club:=selected_club()
 	var answered:bool=state.stage=="master_reply"
 	screen("master","06   /   COLLOQUIO  •  "+club.name.to_upper())
-	box(36,102,1208,586,PAPER)
-	var path:String="res://art/ch06/interviews/"+club.id+".png"
-	var panel:Texture2D=load(path) if ResourceLoader.exists(path,"Texture2D") else Art.place(club.background)
-	var picture:=Art.art(layer,panel,52,118,513,289)
-	picture.name="MasterBackground"
-	picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ink(picture)
-	interview_frame(layer,picture)
-	btn("VIGNETTA  +",52,414,513,show_vignette.bind(panel)).name="MasterZoom"
-	box(52,480,513,188,BLACK)
-	txt("GRISE   /   09",74,493,467,48,21,CYAN)
-	txt(club.name,74,540,467,57,32)
-	txt(club.style,74,601,467,48,21,PALE)
-	box(589,125,625,5,Color(club.accent))
-	Art.headline(txt(club.master.to_upper(),589,141,625,75,29,BLACK))
+	var panel:Texture2D=load("res://art/ch06/interviews/"+club.id+".png")
+	var master:String={"munchen":"noa","manshine":"prince","barcha":"lavinho","ubers":"snuffy","paris":"loki"}[club.id]
+	var actors:=[nel_actor("grise","determined" if answered else "thinking",0.26,false),nel_actor(master,"neutral",0.74,true)]
+	var stage:=Sprites.compose(layer,Art.place(club.background),Rect2(36,94,1208,612),actors)
+	monochrome_stage(stage)
+	btn("VIGNETTA  +",908,17,180,show_vignette.bind(panel)).name="MasterZoom"
+	box(48,475,1184,221,Color(0.025,0.055,0.10,0.93)).name="DialogueOverlay"
+	box(48,475,1184,2,CYAN)
+	box(65,448,325,39,Color("143f74"))
+	box(65,448,5,39,CYAN)
+	Art.headline(txt(club.master.to_upper(),82,448,300,39,22,Color.WHITE))
 	if answered:
 		var index:int=int(state.flags["nel_master_choice"])
-		txt("GRISE  /  "+club.choices[index],589,222,625,74,22,BLUE)
-		txt(club.replies[index],589,302,625,180,25,BLACK).name="MasterReply"
-		txt("OBIETTIVO   /   "+club.focus[index],589,490,625,63,21,BLUE)
-		btn("Conferma e prosegui",589,602,625,complete_master,true)
+		txt("GRISE  /  "+club.choices[index],68,490,1144,35,19,CYAN)
+		txt(club.replies[index],68,530,1144,82,24).name="MasterReply"
+		txt("OBIETTIVO   /   "+club.focus[index],68,620,740,56,20,CYAN)
+		btn("Conferma e prosegui",847,620,365,complete_master,true)
 	else:
-		txt(club.opening,589,222,625,170,24,BLACK)
-		txt(club.question,589,397,625,62,22,BLUE)
+		txt(club.opening,68,490,1144,77,24)
+		txt(club.question,68,568,1144,40,21,CYAN)
 		for i in club.choices.size():
-			btn(club.choices[i],589,475+i*72,625,choose_master.bind(i),i==0).name="MasterChoice"+str(i)
+			btn(club.choices[i],68+578*i,620,566,choose_master.bind(i),i==0).name="MasterChoice"+str(i)
 
 func choose_master(i:int):
 	if state.ch!=6 or state.stage!="master" or not valid_master_choice(i): return
@@ -1444,7 +1472,7 @@ func launch(free:bool):
 	else:
 		field.sim.pair_drill=state.ch==4
 		field.holder_override=1 if state.ch==4 and state.pick==1 else 0
-		field.scenario=6 if state.ch==4 else (int(selected_club().scenario) if state.ch==6 else 8)
+		field.scenario=6 if state.ch==4 else (DUEL_SCENARIO if state.ch==6 and state.flags.get("nel_duel",false) else (int(selected_club().scenario) if state.ch==6 else 8))
 		field.reset_scenario()
 
 func confirm_concede():
@@ -1490,7 +1518,7 @@ func abort_task():
 	var free:bool=is_instance_valid(field) and field.standalone
 	remove_field()
 	if free: home(); return
-	state.stage="hub"
+	state.stage="market" if state.flags.get("nel_duel",false) else "hub"
 	route()
 
 func finish(ok:bool,detail:String):
@@ -1548,11 +1576,12 @@ func nel_result():
 		txt("Grise  /  Puoi chiamarmi Grise.\nKaiser  /  Non esagerare.",682,392,530,89,22)
 		txt("Potenza, lettura dello spazio e tiro di prima. Ecco la mia formula.",682,484,532,98,21,CYAN)
 	btn("Riprova",679,615,170,begin)
-	btn("Conferma   /   +%d XP"%(50 if state.won else 15),861,615,365,advance,true)
+	btn("Mercato   →",861,615,365,enter_market,true)
 
 func result_screen():
 	if state.ch==6:
-		nel_result()
+		if state.flags.get("nel_duel",false): duel_result()
+		else: nel_result()
 		return
 	if state.ch in [1,2,3,4,5] and chapter().has("post_vn"):
 		chapter1_result()
@@ -1666,3 +1695,159 @@ func save_print(kind:String,area:Rect2):
 	if not layer.has_node("Receipt"):
 		txt("",57,655,1145,50,16,GOLD).name="Receipt"
 	layer.get_node("Receipt").text="Salvato in "+path if err==OK else "Salvataggio non riuscito"
+
+
+# ---- Chapter 06: scouting, auction, offers, signing and final duel (V9.7.4) ----
+# The trial reward is granted once by advance() after the duel, as before.
+# Market progress lives in flags.nel_market and is replayed deterministically.
+func market_state()->Dictionary:
+	var m:Variant=state.flags.get("nel_market")
+	if not m is Dictionary or m.get("step") not in MARKET_STEPS or not m.get("levers") is Array:
+		m={"step":"scout","levers":[]}
+		state.flags["nel_market"]=m
+	return m
+
+func market_offers()->Array:
+	return MARKET.auction(MARKET.profile(state),market_state().levers)
+
+func club_by_id(id:String)->Dictionary:
+	for club in NEL.data:
+		if club.id==id: return club
+	return {}
+
+func enter_market():
+	if state.ch!=6 or state.stage!="result" or state.flags.get("nel_duel",false): return
+	state.flags["nel_trial_won"]=state.won
+	state.flags["nel_trial_result"]=state.result
+	state.flags["nel_market"]={"step":"scout","levers":[]}
+	state.stage="market"
+	route()
+
+func market_step(step:String):
+	market_state().step=step
+	route()
+
+func market_screen():
+	var m:=market_state()
+	screen("market","06   /   MERCATO   •   "+state.club.to_upper())
+	match m.step:
+		"scout": market_scout()
+		"auction": market_auction()
+		"offers","sign": market_offers_screen(m.step=="sign")
+		"duel": market_duel()
+
+func market_header(title:String,note:String):
+	box(36,102,1208,586,PAPER)
+	Art.headline(txt(title,62,110,1155,62,38,BLACK))
+	txt(note,65,170,1150,40,21,BLUE)
+
+func market_scout():
+	market_header("SCOUTING","Gli osservatori della lega hanno visto il tuo provino. Ecco quanto interessi ai cinque club.")
+	var rows:Array=MARKET.scouting(MARKET.profile(state))
+	for i in rows.size():
+		var club:=club_by_id(rows[i].id)
+		var y:int=215+i*76
+		var value:int=rows[i].interest
+		box(63,y,1155,70,Color("dce5f1"))
+		box(63,y,6,70,Color(club.accent))
+		crest(club,78,y+7)
+		txt(club.name,147,y+3,300,36,22,BLACK)
+		txt(club.master,147,y+33,300,34,17,BLUE)
+		box(470,y+27,500,16,Color("b7c7da"))
+		box(470,y+30,5*value,16,Color(club.accent))
+		txt("INTERESSE  %d"%value,990,y+3,220,36,19,BLACK).name="Interest"+str(i)
+		txt("Grado  "+MARKET.grade(value),990,y+34,220,36,19,BLUE)
+	btn("Apri l'asta   →",950,628,266,market_step.bind("auction"),true).name="ToAuction"
+
+func market_auction():
+	var m:=market_state()
+	var round_index:int=m.levers.size()
+	if round_index>=MARKET.ROUNDS:
+		market_step("offers")
+		return
+	market_header("ASTA   /   ROUND %d di %d"%[round_index+1,MARKET.ROUNDS],"Su quale richiesta spingi? I club rilanciano di più dove sono più forti.")
+	var offers:=market_offers()
+	for i in offers.size():
+		var offer:Dictionary=offers[i]
+		var club:=club_by_id(offer.id)
+		var y:int=219+i*62
+		box(63,y,1155,56,Color("dce5f1"))
+		box(63,y,6,56,Color(club.accent))
+		txt(club.name,84,y,300,56,21,BLACK)
+		txt("Ingaggio ¥%d M     Minuti %d%%     Libertà %d/9"%[MARKET.salary(offer.money),MARKET.minutes_percent(offer.minutes),offer.freedom],400,y,800,56,19,BLUE)
+	for i in MARKET.LEVERS.size():
+		btn(MARKET.LEVER_NAMES[i],68+386*i,612,370,market_lever.bind(i),i==0).name="Lever"+str(i)
+
+func market_lever(i:int):
+	if state.stage!="market" or market_state().step!="auction" or i<0 or i>=MARKET.LEVERS.size(): return
+	var m:=market_state()
+	if m.levers.size()>=MARKET.ROUNDS: return
+	m.levers.append(i)
+	if m.levers.size()>=MARKET.ROUNDS: m.step="offers"
+	route()
+
+func market_offers_screen(signing:bool):
+	market_header("OFFERTE" if not signing else "FIRMA","Ordinate per valore complessivo." if not signing else "Scegli il club con cui firmare. La sfida conclusiva si gioca con la sua maglia.")
+	var offers:=market_offers()
+	for i in offers.size():
+		var offer:Dictionary=offers[i]
+		var club:=club_by_id(offer.id)
+		var y:int=215+i*76
+		box(63,y,1155,70,Color("dce5f1"))
+		box(63,y,6,70,Color(club.accent))
+		crest(club,78,y+7)
+		txt(club.name,147,y+3,300,36,22,BLACK)
+		txt("Valore %d"%offer.value,147,y+33,300,34,17,BLUE)
+		txt("Ingaggio ¥%d M\nMinuti %d%%   Libertà %d/9"%[MARKET.salary(offer.money),MARKET.minutes_percent(offer.minutes),offer.freedom],470,y+4,500,72,20,BLACK)
+		if signing: btn("Firma",985,y+8,211,sign_club.bind(offer.id)).name="Sign"+offer.id
+	if not signing: btn("Scegli il club   →",950,628,266,market_step.bind("sign"),true).name="ToSign"
+
+func sign_club(id:String):
+	if state.stage!="market" or market_state().step!="sign": return
+	var offer:=MARKET.find_offer(market_offers(),id)
+	if offer.is_empty(): return
+	state.club=club_by_id(id).name
+	state.flags["nel_signed_id"]=id
+	state.flags["nel_offer"]=offer
+	market_state().step="duel"
+	route()
+
+func market_duel():
+	var club:=club_by_id(str(state.flags.get("nel_signed_id","")))
+	if club.is_empty():
+		market_step("sign")
+		return
+	market_header("SFIDA CONCLUSIVA","Kaiser ti aspetta con la maglia %s. Chemical Reaction: tre passaggi e un gol."%club.name)
+	crest(club,78,230,layer,2.0)
+	txt("Il contratto non è ancora firmato. Dimostra che le tue caratteristiche sono sufficienti.",230,230,950,100,26,BLACK)
+	btn("Inizia la sfida",68,612,370,start_duel,true).name="StartDuel"
+	btn("Cambia club",452,612,260,market_step.bind("sign"))
+
+func start_duel():
+	if state.stage!="market" or market_state().step!="duel": return
+	state.flags["nel_duel"]=true
+	state.tries=0
+	begin()
+
+func duel_result():
+	var club:=club_by_id(str(state.flags.get("nel_signed_id","")))
+	screen("result","06   /   SFIDA CONCLUSIVA")
+	box(36,102,1208,586,PAPER)
+	crest(club,78,150,layer,2.0)
+	Art.headline(txt("DUELLO VINTO" if state.won else "DUELLO PERSO",230,140,950,80,52,BLACK))
+	txt(state.result,230,230,950,50,24,BLUE)
+	txt("Kaiser  /  Non male, piccolo egoista." if state.won else "Kaiser  /  Succede. Il contratto resta, la prossima volta no.",230,300,950,80,26,BLACK)
+	txt("+%d XP"%(25 if state.won else 10),230,400,300,50,26,BLUE)
+	btn("Riprova",72,600,250,start_duel)
+	btn("Conferma   /   Firma",420,600,360,finish_duel,true)
+
+func finish_duel():
+	if state.ch!=6 or not state.flags.get("nel_duel",false): return
+	var won:bool=state.won
+	state.flags["nel_duel_won"]=won
+	state.flags.erase("nel_duel")
+	state.flags.erase("nel_market")
+	if not test_mode: state.xp+=25 if won else 10
+	state.won=bool(state.flags.get("nel_trial_won",true))
+	state.result=str(state.flags.get("nel_trial_result",""))
+	advance()
