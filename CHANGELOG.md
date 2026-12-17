@@ -1,5 +1,11 @@
 # Changelog
 
+## V9.9.4 · Ritmo: obiettivi in pausa, frasi di Bachira punite
+
+- **Pausa**: mostra gli obiettivi delle stelle (precisione per ★, ★★, ★★★, sfida della terza stella), la precisione finora e, nella storia, le ★★ necessarie per andare avanti.
+- **Cap. 02 botta e risposta**: toccare i cerchi gialli di Bachira ora è un errore (combo azzerata, Pressione +1, sfida "zero errori" persa) e ogni tocco annulla un PERFETTO nella precisione. Il cerchio toccato diventa rosso. Spammare non conviene più.
+Test headless: test_story_rhythm 60 PASS, test_minigames 148, test_adventure 105, test_ch02 superato; 12 catture storia. Nessuna prova su dispositivo.
+
 ## V9.9.3 · Tutta la storia a Ritmo, sblocco con 2 stelle, abilità Ego
 
 - **Ogni prova della storia è un brano Ritmo**, dialoghi e panel invariati prima e dopo. Cap. 00 "Il replay" (tutorial, chiusura col sinistro). Cap. 01 "Tre varchi" contro Rin. Cap. 02 "Il terzo uomo": botta e risposta con Bachira (le sue frasi sono cerchi vuoti, poi le ripeti). Cap. 03 "Quattro cambi di lato". Cap. 04 "Punto cieco": note che compaiono tardi e muro. Cap. 05: intro manga, poi "Il tunnel" (battito, respiro, partita). Cap. 06: un brano per club (München, Manshine, Barcha, Ubers, Paris X Gen) per il provino, poi "Kaiser" con boss per tutto il brano e tempo che sale 120 → 144 BPM. Cap. 07 "Il settimo": tutte le meccaniche, prima del contratto.

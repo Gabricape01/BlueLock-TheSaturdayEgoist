@@ -326,7 +326,7 @@ STORY = [
   "music": {"style": "rock", "root": 42, "prog": [[0, "m"], [5, "m"], [8, "M"], [7, "M"]]},
   "phases": [
    {"name": "Tocco", "intro": "Tocca SX o DX quando la nota arriva nel cerchio.", "scroll": 1.6, "beats": 16, "make": p_taps(1.0, 0.5)},
-   {"name": "Botta e risposta", "intro": "Bachira suona una frase (cerchi vuoti): ripetila uguale subito dopo.", "scroll": 1.5, "beats": 32, "make": p_call},
+   {"name": "Botta e risposta", "intro": "Bachira suona una frase (cerchi gialli): non toccarla, ripetila subito dopo.", "scroll": 1.5, "beats": 32, "make": p_call},
    {"name": "Catene", "intro": "Passaggi di prima: prendi tutta la catena dorata.", "scroll": 1.42, "beats": 24, "make": p_chain},
    {"name": "Doppio passo", "intro": "Anello bianco: due pollici insieme.", "scroll": 1.36, "beats": 20, "make": p_double},
    {"name": "Terzo uomo", "intro": "Tutto insieme: risposte, catene, doppio passo. Chiudi con il tiro.", "scroll": 1.28, "beats": 36, "bpm": 116, "make": p_finale([p_call, p_chain, p_double, p_call, p_burst, p_chain, p_call])}]},

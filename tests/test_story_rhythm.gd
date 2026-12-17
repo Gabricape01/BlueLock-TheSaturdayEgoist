@@ -71,6 +71,39 @@ func run() -> void:
 	await process_frame
 	check(gate.end_panel.has_node("Continue"), "three stars: Continue shown")
 	gate.queue_free()
+	# Pause shows the star goals.
+	var pz = make("ch01_varchi", 1)
+	pz.story_mode = true
+	pz.pass_stars = 2
+	root.add_child(pz)
+	pz.toggle_pause()
+	var goals: String = pz.pause_panel.get_node("Objectives").text
+	check(goals.contains("★★★") and goals.contains("92%") and goals.contains("Zero errori") and goals.contains("servono ★★"), "pause lists the star goals")
+	pz.queue_free()
+	# Bachira's call: tapping the gold rings is an error.
+	var cr = make("ch02_terzo_uomo", 1)
+	cr.pressure_on = false
+	var call: Dictionary = cr.calls[0]
+	cr.advance(call.t - cr.t)
+	var miss0: int = cr.stats.miss
+	cr.press(cr.thumb_for(call.side, call.t))
+	check(call.touched and cr.stats.calls_hit == 1 and cr.stats.miss == miss0 + 1 and cr.stats.combo == 0, "tapping a call counts as an error")
+	cr.press(cr.thumb_for(call.side, call.t))
+	check(cr.stats.calls_hit == 1, "a call is punished once")
+	cr.free()
+	var spam = make("ch02_terzo_uomo", 1)
+	spam.autoplay()
+	var clean_acc: float = spam.accuracy()
+	spam.free()
+	var spam2 = make("ch02_terzo_uomo", 1)
+	spam2.pressure_on = false
+	for c in spam2.calls:
+		if c.t > spam2.t: spam2.advance(c.t - spam2.t)
+		spam2.press(spam2.thumb_for(c.side, c.t))
+		spam2.release(spam2.thumb_for(c.side, c.t))
+	spam2.autoplay()
+	check(spam2.stats.calls_hit == spam2.calls.size() and spam2.accuracy() < clean_acc and spam2.stats.stars < 3, "spamming the calls costs stars")
+	spam2.free()
 	# Ego abilities: XP unlocks, slots, equip from the briefing.
 	a.state.ch = 2
 	a.state.stage = "brief"

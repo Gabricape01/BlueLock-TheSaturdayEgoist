@@ -285,11 +285,11 @@ jobs:
           path: ci-hero/
           if-no-files-found: error
           retention-days: 7
-      - name: Capture the 11 story Rhythm controlled frames
+      - name: Capture the 12 story Rhythm controlled frames
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_story_minigames.gd 2>&1 | tee ci-logs/story-minigames-render.log
-          grep '^PASS story minigame captures: 11' ci-logs/story-minigames-render.log
-          test "$(find ci-story-minigames -name '*.png' | wc -l)" -eq 11
+          grep '^PASS story minigame captures: 12' ci-logs/story-minigames-render.log
+          test "$(find ci-story-minigames -name '*.png' | wc -l)" -eq 12
       - uses: actions/upload-artifact@v4
         with:
           name: Story-Minigames-Controlled-Screenshots
