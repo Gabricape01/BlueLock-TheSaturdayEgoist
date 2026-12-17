@@ -1,6 +1,6 @@
 {
  "version": 1,
- "chapter": "Cap. 01 · La Gabbia",
+ "chapter": "Selezione Blue Lock",
  "levels": [
   {"id": "h01", "difficulty": 0, "title": "Primo tiro", "context": "Selezione Blue Lock · 12'  ·  0 – 0",
    "moments": [{"intro": "Sei solo davanti alla porta. Disegna il tiro fino all'angolo.", "holder": 0,
@@ -52,6 +52,18 @@
   {"id": "h12", "difficulty": 1, "title": "Calcio d'angolo", "context": "Selezione Blue Lock · 88'  ·  1 – 1",
    "moments": [{"intro": "Angolo. Il primo pallone parte alto: crossa sulla testa di un compagno.", "holder": 0, "set_piece": "corner",
      "positions": [[13.4,-21.4],[-1,-15],[4,-16],[0,-17.5],[4,-18.5],[-3,-17],[0,-21]]}],
-   "objectives": [{"type": "header", "text": "Gol di testa"}, {"type": "assist_by", "value": 0, "text": "Assist di Grise"}]}
+   "objectives": [{"type": "header", "text": "Gol di testa"}, {"type": "assist_by", "value": 0, "text": "Assist di Grise"}]},
+  {"id": "h13", "difficulty": 1, "title": "Il terzo uomo", "context": "Cap. 02 · 3 contro 3  ·  Squadra Z – Rin",
+   "moments": [{"intro": "Rin ti chiude. Passa a Bachira: è lui il terzo uomo che libera Isagi.", "holder": 0,
+     "positions": [[0,-2],[5,-11],[-6,-8],[1,-6],[-3,-12],[7,-14],[0,-21]]},
+    {"intro": "Bachira punta. Tu continua a correre senza palla: Rin ha perso la tua posizione.", "holder": 2,
+     "positions": [[3,-4],[8,-13],[-7,-6],[-4,-8],[6,-12],[1,-14],[0,-21]]}],
+   "objectives": [{"type": "assist_by", "value": 2, "text": "Assist di Bachira"}, {"type": "goal_by", "value": 0, "text": "Segna Grise"}]},
+  {"id": "h14", "difficulty": 1, "title": "Punto cieco", "context": "Cap. 04 · Reazione chimica  ·  3 contro 3",
+   "moments": [{"intro": "Isagi attira il marcatore. Tu sei sulla sua spalla cieca: chiedi palla e calcia di prima.", "holder": 1,
+     "positions": [[4.5,-10.5],[-2,-4],[-10,-9],[2.5,-9.5],[-5,-12],[7,-15],[0,-21]]},
+    {"intro": "Ora il segnale lo dai tu. Dai-e-vai con Isagi e chiudi.", "holder": 0,
+     "positions": [[-1,-3],[-7,-10],[9,-8],[0,-6],[-5,-13],[4,-13],[0,-21]]}],
+   "objectives": [{"type": "assist_by", "value": 1, "text": "Assist di Isagi"}, {"type": "first_time", "text": "Gol di prima"}]}
  ]
 }

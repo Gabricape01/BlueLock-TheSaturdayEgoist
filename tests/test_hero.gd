@@ -272,7 +272,7 @@ func press_checks() -> void:
 func logic_checks() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
 	var h := HeroMode.new(TEST_SAVE)
-	check(h.levels().size() == 12,"twelve Ego Striker levels")
+	check(h.levels().size() == 14,"fourteen Ego Striker levels")
 	for i in h.levels().size():
 		var l: Dictionary = h.levels()[i]
 		check(l.objectives.size() == 2 and l.moments.size() >= 1,"level %d has 2 objectives and moments" % (i+1))

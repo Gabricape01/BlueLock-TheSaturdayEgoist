@@ -12,7 +12,7 @@ func run():
 	root.size = Vector2i(1280, 720)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://ci-hero"))
 	var f := FileAccess.open(HeroMode.SAVE_PATH, FileAccess.WRITE)
-	f.store_string(JSON.stringify({"h01": 3, "h02": 2, "h03": 1, "h04": 2, "h05": 1, "h06": 2, "h07": 1, "h08": 1, "h09": 1, "h10": 2, "h11": 1}))
+	f.store_string(JSON.stringify({"h01": 3, "h02": 2, "h03": 1, "h04": 2, "h05": 1, "h06": 2, "h07": 1, "h08": 1, "h09": 1, "h10": 2, "h11": 1, "h12": 1, "h13": 1}))
 	f.close()
 	a = load("res://story/Adventure.tscn").instantiate()
 	root.add_child(a)
@@ -72,6 +72,16 @@ func run():
 	g.hero_play()
 	step(g, 2)
 	await shot("10_corner")
+	# Story 3v3 levels: chapter 02 third man, chapter 04 blind spot.
+	for pair in [[12, "11_ch02_terzo_uomo"], [13, "12_ch04_punto_cieco"]]:
+		a.hero_map()
+		await process_frame
+		a.play_hero(pair[0])
+		g = a.field
+		g.set_physics_process(false)
+		g.hero_play()
+		step(g, 2)
+		await shot(pair[1])
 	print("PASS captured %d Ego Striker screenshots (state %s, %s)" % [count, g.hero_state, g.sim.reason])
 	Engine.time_scale = 1.0
 	quit(0)

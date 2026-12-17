@@ -21,7 +21,7 @@ const VERSION = "V9.9.0"
 # Story wiring of the minigames: a Rhythm warm-up, then an Ego Striker
 # finisher (level index in gameplay/hero_levels.json) or the chapter's match.
 const STORY_RHYTHM = {1:"ch01_varchi",3:"ch03_cambi",5:"ch05_tunnel"}
-const STORY_STRIKER = {1:1,3:9}
+const STORY_STRIKER = {1:1,2:12,3:9,4:13}
 const STAR_XP = 5
 const STAR_FLOW = 2
 const STAR_FLOW_MAX = 20
@@ -443,17 +443,17 @@ func hero_map():
 	txt(str(striker.data.get("chapter",""))+"   ·   %d / %d ★"%[striker.total_stars(),striker.levels().size()*3],64,96,1150,40,22,PALE)
 	var all:=striker.levels()
 	for i in all.size():
-		var x:int=48+(i%6)*200
-		var y:int=170+(i/6)*210
+		var x:int=40+(i%7)*172
+		var y:int=170+(i/7)*210
 		var open:=striker.unlocked(i)
 		var n:=striker.stars(str(all[i].id))
-		box(x,y,188,180,Color("10233a") if open else Color("0b1726"))
-		box(x,y,188,5,GOLD if n==3 else (CYAN if open else Color("2a3d52")))
+		box(x,y,160,180,Color("10233a") if open else Color("0b1726"))
+		box(x,y,160,5,GOLD if n==3 else (CYAN if open else Color("2a3d52")))
 		txt("%02d"%(i+1),x+14,y+14,80,40,30,CYAN if open else Color("4c6178"))
-		txt(str(all[i].title),x+12,y+56,170,50,17,Color.WHITE if open else Color("4c6178"))
-		txt("★".repeat(n)+"☆".repeat(3-n),x+14,y+102,170,30,24,GOLD)
-		if open: btn("Gioca",x+12,y+126,164,play_hero.bind(i),n==0).name="HeroLevel"+str(i)
-		else: txt("Bloccato",x+12,y+130,164,40,17,Color("4c6178"))
+		txt(str(all[i].title),x+12,y+56,142,50,16,Color.WHITE if open else Color("4c6178"))
+		txt("★".repeat(n)+"☆".repeat(3-n),x+14,y+102,142,30,24,GOLD)
+		if open: btn("Gioca",x+12,y+126,136,play_hero.bind(i),n==0).name="HeroLevel"+str(i)
+		else: txt("Bloccato",x+12,y+130,136,40,17,Color("4c6178"))
 	btn("Minigiochi",885,648,330,minigames)
 
 func play_hero(index:int):
@@ -1428,8 +1428,8 @@ func reward_xp()->int:
 func plan_steps()->Array:
 	match state.ch:
 		1,3: return ["Ritmo   ·   "+rhythm_title(state.ch),"Ego Striker   ·   "+striker_title(state.ch)]
-		2: return ["Partita 3 contro 3   ·   sei azioni"]
-		4: return ["Smarcamento   ·   segui Isagi","2 contro 2"]
+		2: return ["Ego Striker 3 contro 3   ·   "+striker_title(2)]
+		4: return ["Ego Striker 3 contro 3   ·   "+striker_title(4)]
 		5: return ["Ritmo   ·   "+rhythm_title(5),"Partita 4 contro 4   ·   sei azioni"]
 		6: return ["Provino   ·   "+state.club,"Mercato e sfida con Kaiser"]
 	return []
@@ -1484,8 +1484,6 @@ func play_task():
 		story_rhythm()
 	elif STORY_STRIKER.has(state.ch):
 		launch_striker()
-	elif state.ch==4 and not state.flags.has("trial4"):
-		trial("Smarcamento",false)
 	else: launch(false)
 
 # Rhythm warm-up inside a chapter. Stars are kept; losing still lets the
