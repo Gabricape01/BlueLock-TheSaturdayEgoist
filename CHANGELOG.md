@@ -1,5 +1,13 @@
 # Changelog
 
+## V9.9.7 · Difficoltà dai pattern, non dalla velocità
+
+Regola di Gabri: la difficoltà deve venire dalle combinazioni, non da una velocità impossibile.
+- Discesa delle note mai sotto 1,3 s a Normale (MIN_SCROLL). Egoist ×0,92 e World Class ×0,85 invece di ×0,82 e ×0,70: World Class va da 0,76 s a circa 1,1 s nei finali.
+- Rampe di BPM più moderate: Kaiser 136 → 146 (era 144 → 160), cap. 07 128 → 140 (era 132 → 152), Manshine 124 → 136 (era 128 → 148), cap. 05 92 → 114 e finale 116 (era 124/126), cambi di ritmo del cap. 03 104/122/108/124.
+- Più note di combinazione ai livelli alti: extra Egoist 40% → 50%, World Class 75% → 85%.
+Test headless: test_minigames 148, test_story_rhythm 60, test_adventure 105, test_ch01/03/05 e market superati.
+
 ## V9.9.6 · Muro e marcatura leggibili
 
 - Muro: la nota cambia corsia a un terzo della discesa invece che al 60% (JUMP_AT 0.6 → 0.3). Marcatura: le note coperte compaiono a un quarto della corsia invece che a metà (LATE_SHOW 0.5 → 0.25). A Normale nel finale di Kaiser il tempo per reagire passa da circa 0,36 s a 0,7 s. Su segnalazione di Gabri dopo la prova su telefono; stessi valori della partita a ritmo (PR 8).

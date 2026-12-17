@@ -363,8 +363,8 @@ def build(spec):
         notes += chunk
         b = start + ph["beats"]
     notes = clean(notes)
-    notes = clean(egoist_extras(rng, notes, phases))
-    notes = clean(egoist_extras(rng, notes, phases, low=3, prob=0.75))
+    notes = clean(egoist_extras(rng, notes, phases, prob=0.5))
+    notes = clean(egoist_extras(rng, notes, phases, low=3, prob=0.85))
     # no Egoist extra right at the edge of an inversion
     notes = [x for x in notes if not (x.get("min", 0) >= 2 and any(abs(x["b"] - r[0]) < 1 or abs(x["b"] - r[1]) < 1 for r in inverts))]
     # merge adjacent boss ranges
@@ -411,7 +411,7 @@ CHARTS = [
    {"name": "Doppio passo", "intro": "Anello bianco: due pollici insieme.", "scroll": 1.28, "beats": 24, "make": G(V_DRIVE, double=0.6)},
    {"name": "Scivolata", "intro": "Rombo viola: swipe verso l'alto per saltare l'entrata.", "scroll": 1.22, "beats": 24, "make": G(V_DRIVE, swipe=0.75, fake=0.1)},
    {"name": "Muro", "intro": "Il difensore chiude una corsia: la nota salta dall'altra parte all'ultimo.", "scroll": 1.18, "beats": 24, "make": G(V_BASIC, jump=0.45)},
-   {"name": "Cambi di ritmo", "intro": "Rallenta, poi strappa: il tempo cambia ogni 8 battute.", "scroll": 1.16, "beats": 32, "tempo_steps": [[0, 104], [8, 128], [16, 110], [24, 132]], "make": G(V_DRIVE, hold=0.2, fake=0.12, swipe=0.3)},
+   {"name": "Cambi di ritmo", "intro": "Rallenta, poi strappa: il tempo cambia ogni 8 battute.", "scroll": 1.16, "beats": 32, "tempo_steps": [[0, 104], [8, 122], [16, 108], [24, 124]], "make": G(V_DRIVE, hold=0.2, fake=0.12, swipe=0.3)},
    {"name": "Tiro", "intro": "Tutto insieme e più veloce. Chiudi con il tiro.", "scroll": 1.08, "beats": 44, "bpm": 128, "make": p_finale([G(V_BASIC, hold=0.5), G(V_SYNC, fake=0.3), G(V_DRIVE, foul=0.3), G(V_DRIVE, double=0.8), p_swipe, G(V_BASIC, jump=0.6), G(V_FAST, fake=0.15, foul=0.15)])}]},
  {"id": "ch05_tunnel", "seed": 505, "chapter": 5, "title": "Cap. 05 · Il tunnel", "place": "tunnel",
   "rival": "isagi", "rival_pose": "focused", "bpm": 88, "duel_label": "Battito sotto controllo",
@@ -424,8 +424,8 @@ CHARTS = [
    {"name": "Respiro", "intro": "Il battito rallenta. Note lunghe: inspira tenendo premuto, lascia alla fine.", "scroll": 1.65, "beats": 24, "bpm": 78, "make": p_breath},
    {"name": "Pressione", "intro": "Il cuore riparte. I flash del pubblico sono FINTE: non toccarle.", "scroll": 1.5, "beats": 24, "bpm": 88, "make": G(V_BASIC, fake=0.25)},
    {"name": "Inversione", "intro": "Il rumore ti confonde: SX e DX si scambiano. Corsia sinistra = pollice destro.", "scroll": 1.45, "beats": 28, "make": G(V_BASIC, contour="alt"), "invert": True},
-   {"name": "Cuore a mille", "intro": "Il battito sale a ogni frase: tieni il tempo mentre accelera.", "scroll": 1.36, "beats": 40, "ramp": [92, 124, 8], "make": G(V_DRIVE, hold=0.15, double=0.3)},
-   {"name": "In campo", "intro": "Tutto insieme: battito, respiro, flash, inversione.", "scroll": 1.26, "beats": 40, "bpm": 126, "make": p_finale([p_heart, p_breath, G(V_BASIC, fake=0.3), G(V_DRIVE), G(V_DRIVE, double=0.8), p_all05, G(V_FAST), p_all05, G(V_DRIVE, swipe=0.8)], inverted=(3, 7))}]},
+   {"name": "Cuore a mille", "intro": "Il battito sale a ogni frase: tieni il tempo mentre accelera.", "scroll": 1.36, "beats": 40, "ramp": [92, 114, 8], "make": G(V_DRIVE, hold=0.15, double=0.3)},
+   {"name": "In campo", "intro": "Tutto insieme: battito, respiro, flash, inversione.", "scroll": 1.26, "beats": 40, "bpm": 116, "make": p_finale([p_heart, p_breath, G(V_BASIC, fake=0.3), G(V_DRIVE), G(V_DRIVE, double=0.8), p_all05, G(V_FAST), p_all05, G(V_DRIVE, swipe=0.8)], inverted=(3, 7))}]},
 ]
 
 # ---- story tracks ----
@@ -479,8 +479,8 @@ STORY = [
   "phases": [
    {"name": "Raffiche", "intro": "Ottavi e sedicesimi alternati: SX DX SX DX.", "scroll": 1.36, "beats": 28, "make": G(V_FAST, contour="alt")},
    {"name": "Lunghe", "intro": "Tieni premuto e intanto colpisci con l'altro pollice.", "scroll": 1.3, "beats": 28, "make": p_holds},
-   {"name": "Sprint", "intro": "Lo sprint accelera a ogni frase: non mollare.", "scroll": 1.24, "beats": 32, "ramp": [128, 148, 8], "make": G(V_FAST, double=0.3)},
-   {"name": "Ultimo respiro", "intro": "Tutto insieme al massimo. Chiudi con il tiro.", "scroll": 1.16, "beats": 36, "bpm": 148, "make": p_finale([G(V_FAST, contour="alt"), p_holds, G(V_TRIP), G(V_FAST, double=0.6), p_holds])}]},
+   {"name": "Sprint", "intro": "Lo sprint accelera a ogni frase: non mollare.", "scroll": 1.24, "beats": 32, "ramp": [124, 136, 8], "make": G(V_FAST, double=0.3)},
+   {"name": "Ultimo respiro", "intro": "Tutto insieme al massimo. Chiudi con il tiro.", "scroll": 1.16, "beats": 36, "bpm": 136, "make": p_finale([G(V_FAST, contour="alt"), p_holds, G(V_TRIP), G(V_FAST, double=0.6), p_holds])}]},
  {"id": "ch06_barcha", "seed": 613, "chapter": 6, "title": "Cap. 06 · Provino FC Barcha", "place": "campo",
   "rival": "lavinho", "rival_pose": "neutral", "bpm": 112, "duel_label": "Creatività",
   "subtitle": "Lavinho vuole fantasia: terzine, doppi passi, scivolate e muri.", "win_text": "Provino superato", "lose_text": "Lavinho si annoia",
@@ -519,7 +519,7 @@ STORY = [
    {"name": "Impatto", "intro": "Kaiser parte forte. A ogni errore ti ruba la combo.", "scroll": 1.36, "beats": 24, "make": G(V_DRIVE, fake=0.25), "boss": True},
    {"name": "Pressione", "intro": "Più veloce: catene e falli.", "scroll": 1.28, "beats": 28, "bpm": 128, "make": G(V_FAST, chain=0.7, foul=0.15), "boss": True},
    {"name": "Metamorfosi", "intro": "Ancora più veloce: muro e doppio passo.", "scroll": 1.2, "beats": 28, "bpm": 136, "make": G(V_DRIVE, jump=0.4, double=0.5), "boss": True},
-   {"name": "Kaiser Impact", "intro": "Il tempo sale fino all'impatto. Tutto insieme.", "scroll": 1.12, "beats": 40, "ramp": [144, 160, 8], "make": p_finale([G(V_DRIVE, fake=0.25), G(V_FAST, chain=1.0), G(V_DRIVE, foul=0.3), G(V_SYNC, jump=0.6), G(V_DRIVE, double=0.8), G(V_FAST)]), "boss": True}]},
+   {"name": "Kaiser Impact", "intro": "Il tempo sale fino all'impatto. Tutto insieme.", "scroll": 1.12, "beats": 40, "ramp": [136, 146, 8], "make": p_finale([G(V_DRIVE, fake=0.25), G(V_FAST, chain=1.0), G(V_DRIVE, foul=0.3), G(V_SYNC, jump=0.6), G(V_DRIVE, double=0.8), G(V_FAST)]), "boss": True}]},
  {"id": "ch07_settimo", "seed": 707, "chapter": 7, "title": "Cap. 07 · Il settimo", "place": "stadio",
   "rival": "rin", "rival_pose": "cold", "bpm": 124, "duel_label": "Ego",
   "subtitle": "Il finale. Solo World Class: ogni capitolo torna, tutto insieme.", "win_text": "Sei l'egoista numero 7", "lose_text": "Non ancora",
@@ -531,7 +531,7 @@ STORY = [
    {"name": "Bachira", "intro": "Bachira torna: rispondi, anche a specchio.", "scroll": 1.28, "beats": 24, "make": p_finale([p_call, p_mirror_call, p_call, p_mirror_call, p_call, p_mirror_call])},
    {"name": "Catene", "intro": "Rin ti ruba la combo se sbagli.", "scroll": 1.26, "beats": 24, "make": G(V_FAST, chain=0.9), "boss": True},
    {"name": "Punto cieco", "intro": "Le note compaiono tardi, cambiano corsia, si invertono.", "scroll": 1.22, "beats": 28, "make": p_finale([G(V_SYNC, jump=0.5), G(V_BASIC), G(V_SYNC, jump=0.5), G(V_DRIVE)], inverted=(1, 3)), "mark": True},
-   {"name": "Il settimo", "intro": "Il tempo sale fino al gol. Tutto insieme. Chiudi con il sinistro.", "scroll": 1.12, "beats": 48, "ramp": [132, 152, 8], "make": p_finale([G(V_DRIVE, fake=0.25), G(V_FAST, chain=1.0), G(V_DRIVE, foul=0.3), p_holds, G(V_SYNC, jump=0.6), p_swipe, G(V_DRIVE, double=0.8), p_call, G(V_FAST)], inverted=(4,)), "mark": True}]},
+   {"name": "Il settimo", "intro": "Il tempo sale fino al gol. Tutto insieme. Chiudi con il sinistro.", "scroll": 1.12, "beats": 48, "ramp": [128, 140, 8], "make": p_finale([G(V_DRIVE, fake=0.25), G(V_FAST, chain=1.0), G(V_DRIVE, foul=0.3), p_holds, G(V_SYNC, jump=0.6), p_swipe, G(V_DRIVE, double=0.8), p_call, G(V_FAST)], inverted=(4,)), "mark": True}]},
 ]
 
 def write_chart(spec, music):
