@@ -90,6 +90,11 @@ const PATH_MAX_STEPS := 420
 var spin_schedule := PackedFloat32Array()
 var schedule_step := 0
 var path_height := 0.0
+# Hero AI (Ego Striker only): keeper narrows the angle and dives on shots,
+# teammates attack box slots after a pass. Off in every other mode.
+var hero_ai := false
+const HERO_SLOTS := [Vector3(-2.8,0,-18.6),Vector3(2.8,0,-18.6),Vector3(0,0,-15.6),Vector3(-7.0,0,-14.5),Vector3(7.0,0,-14.5)]
+const DIVE_REACH := 1.3
 func benched(i: int) -> bool:
 	return pair_drill and i in [2,5]
 
@@ -719,6 +724,37 @@ func predict() -> Array[Dictionary]:
 		samples.append({"pos":p,"time":(i+1)*8*STEP})
 	return samples
 
+# Keeper off his line on the ball-goal axis: further out when the ball is close.
+func keeper_angle(ground: Vector3) -> Vector3:
+	var g := Vector3(0,0,-HALF_LENGTH)
+	var d := ground-g
+	if d.length() < 0.5: return Vector3(0,0,-21.2)
+	var off := clampf(d.length()*0.13,0.9,3.2)
+	var t := g+d.normalized()*off
+	return Vector3(clampf(t.x,-GOAL_HALF+0.3,GOAL_HALF-0.3),0,clampf(t.z,-21.5,-17.5))
+
+func place_keeper() -> void:
+	if players.size() > 6: players[6].pos = keeper_angle(Vector3(ball.x,0,ball.z))
+
+# Greedy, stable box slots from positions at the kick: near post, far post,
+# penalty spot, edges of the box.
+func hero_slot(i: int, chaser: int) -> Vector3:
+	var taken: Array = []
+	for j in team_ids(0):
+		if j == chaser: continue
+		var best := -1
+		var best_d := INF
+		for k in range(HERO_SLOTS.size()):
+			if k in taken: continue
+			var d := Vector3(support_anchor[j]).distance_to(HERO_SLOTS[k])
+			if d < best_d:
+				best_d = d
+				best = k
+		if best < 0: return Vector3(INF,0,INF)
+		taken.append(best)
+		if j == i: return HERO_SLOTS[best]
+	return Vector3(INF,0,INF)
+
 func reaction(i: int) -> float:
 	return maxf(0.035, (players[i].react + (LEVELS[difficulty][1] if not allied(i) else 0.0))*(0.50 if i==3 and flow_for(i) else 1.0))
 
@@ -803,10 +839,14 @@ func tactical_destination(i: int, ally_chaser: int, rival_chaser: int, samples: 
 	var p: Dictionary = players[i]
 	var ground := Vector3(ball.x,0,ball.z)
 	if i==6:
+		if hero_ai and kick_type!="shot": return keeper_angle(ground)
 		var keeper_target := intercept_point(i,samples)
 		return Vector3(clampf(keeper_target.x,-GOAL_HALF-0.65,GOAL_HALF+0.65),0,clampf(keeper_target.z,-21.5,-17.5))
 	if i==ally_chaser or i==rival_chaser:
 		return intercept_point(i,samples)
+	if hero_ai and allied(i) and ground.z<0.0:
+		var slot := hero_slot(i,ally_chaser)
+		if slot.is_finite(): return slot
 	var anchor: Vector3 = support_anchor[i]
 	var dest := anchor
 	if allied(i):
@@ -987,6 +1027,8 @@ func tick(dt: float = STEP) -> void:
 		if (i == kicker and (elapsed < 0.48 or (not ball_deflected and velocity.length() > 0.8))) or elapsed < float(contact_cooldown.get(i,0.0)): continue
 		var p := players[i]
 		var radius := 0.65 if i == 6 else 0.48
+		# A diving keeper covers more, but only after reacting and not in the top corners.
+		if i == 6 and hero_ai and kick_type == "shot" and elapsed > reaction(6)+0.08 and ball.y < 1.9: radius = DIVE_REACH
 		var max_height := 2.42 if i == 6 else (1.65 if i==5 and flow_for(i) else 1.28)
 		var t := contact_fraction(old,ball,positions[i],p.pos,radius,max_height)
 		if t<0.0 or t>crossing: continue

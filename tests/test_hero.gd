@@ -139,6 +139,8 @@ func try_shots(sim) -> bool:
 func winnable(positions: Array, holder: int, level: int) -> bool:
 	var sim = Football.new()
 	sim.reset(positions,holder,level)
+	sim.hero_ai = true
+	sim.place_keeper()
 	sim.face_goal(holder)
 	if try_shots(sim): return true
 	for mate in sim.team_ids(0):
@@ -173,9 +175,37 @@ func extra_checks() -> void:
 				settle(sim)
 				if sim.phase == "decision" and sim.owner == 1: best = maxf(best,sim.first_touch_point.y)
 	check(best > 1.0,"h06 cross reaches Isagi at heading height (%.2f m)" % best)
+	ai_checks()
 	logic_checks()
 	await scene_checks()
 	await menu_checks()
+
+func ai_checks() -> void:
+	var lay := [[-4,-8],[6,-6],[-10,0],[2,-12],[-6,-14],[9,-12],[0,-21]]
+	var sim = Football.new()
+	sim.reset(lay,0,1)
+	sim.hero_ai = true
+	sim.place_keeper()
+	var k: Vector3 = sim.players[6].pos
+	check(k.z > -21.0 and k.x < -0.3,"keeper comes off the line towards the ball side (%.1f, %.1f)" % [k.x,k.z])
+	# After a pass, the others attack box slots instead of standing still.
+	sim.face_goal(0)
+	var at: Vector3 = sim.players[1].pos
+	sim.path_kick(arc(sim.ball,Vector3(at.x,Football.RADIUS,at.z),0.0,20),1.0,0.0)
+	var start: Vector3 = sim.players[2].pos
+	for i in 100: sim.tick(Football.STEP)
+	check(sim.players[2].pos.z < start.z-1.5,"Bachira runs into the box during the pass (%s -> %s, %s, chaser %d)" % [start,sim.players[2].pos,sim.phase,sim.active_ally])
+	# Diving keeper: central shots saved, corners beat him.
+	var outcome := []
+	for target in [Vector3(0.2,0.8,-22),Vector3(3.1,0.5,-22)]:
+		sim.reset([[0,-8],[-13,10],[13,10],[-13,15],[13,15],[12,18],[0,-21]],0,1)
+		sim.hero_ai = true
+		sim.place_keeper()
+		sim.face_goal(0)
+		sim.path_kick(arc(sim.ball,target,0.0,20),1.15,0.0)
+		settle(sim)
+		outcome.append(sim.phase)
+	check(outcome[0] != "goal" and outcome[1] == "goal","keeper saves central shot, corner beats him (%s)" % str(outcome))
 
 func logic_checks() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))

@@ -1,5 +1,15 @@
 # Changelog
 
+## V9.8.1 · Ego Striker: lunghezza del tratto, tiro solo verso porta, AI
+
+Su richiesta: la velocità del dito non conta più.
+- **Passaggio o tiro** dipende da dove finisce la linea: su un compagno o nello spazio = passaggio; nello specchio = tiro, solo entro 25 m e con la porta davanti (entro 70°), altrimenti "FUORI TIRO" in rosso e non parte nulla. Conta solo dove si alza il dito: una linea che attraversa la porta verso l'angolo finisce nell'angolo.
+- **Potenza dalla lunghezza** del tratto; **palla alta automatica** se la linea passa sopra un difensore o supera 22 m.
+- **Fisica plausibile**: la linea diventa una sola curva (arco con rigonfiamento massimo 30% della distanza, effetto massimo 45, mai invertito). Cerchi e zig-zag non vengono seguiti.
+- **AI**: il portiere esce sulla linea palla-porta per chiudere l'angolo e in tuffo copre 1,3 m sotto 1,9 m di altezza (para i tiri centrali, gli angoli lo battono); dopo un passaggio i compagni attaccano primo palo, secondo palo, dischetto e lati dell'area. Solo in Ego Striker.
+- h06: Barou in mezzo al cross (palla alta automatica); testi dei livelli aggiornati.
+Test: test_hero 85 PASS (linea e curva unica, potenza da lunghezza, palla alta automatica, tiri fuori portata rifiutati, portiere, inserimenti, 13/13 momenti vincibili con l'AI nuova), test_football 1095, test_minigames 121 (Ritmo V9.7.8 unito), adventure 80, hud 13, smoke ok. Catture controllate rigenerate. Nessuna prova su dispositivo.
+
 ## V9.8.0 · Ego Striker: tiro disegnato stile Score! Hero
 
 Nuova modalità **Ego Striker** (Minigiochi → Ego Striker) che riprende il ciclo di gioco di Score! Hero con nomi, grafica e storia nostri. Codice e documenti di Score! Hero non sono pubblici: meccaniche ricavate da recensioni e gameplay.

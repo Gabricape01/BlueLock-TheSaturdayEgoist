@@ -37,7 +37,7 @@ func run():
 	await shot("05_first_touch_prompt")
 	# Header into the far corner during the first-touch window.
 	start = g.camera.unproject_position(g.ball_model.position)
-	var corner: Vector2 = g.camera.unproject_position(Vector3(-2.6, 1.6, -22.0))
+	var corner: Vector2 = g.camera.unproject_position(Vector3(-3.2, 0.5, -22.0))
 	draw(g, start, corner, -30.0, 0.008, 8)
 	g.end_drag(g.drag_points[-1])
 	step_until(g, func(): return g.hero_state != "play", 600)

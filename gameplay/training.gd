@@ -1920,6 +1920,8 @@ func hero_load_moment() -> void:
 	hero_acc=0.0
 	reset_scenario()
 	sim.flow_enabled=false
+	sim.hero_ai=true
+	sim.place_keeper()
 	sim.face_goal(sim.owner)
 	update_scene(0.0)
 	# Low camera behind the holder, looking along his line to goal.
@@ -1959,14 +1961,16 @@ func hero_step(dt: float) -> void:
 # Drawn screen line -> pitch line. The end can sit on the goal mouth.
 func hero_points() -> PackedVector3Array:
 	var pts := PackedVector3Array([Vector3(sim.ball.x,Football.RADIUS,sim.ball.z)])
+	# Only where the finger lifts decides a shot: a line crossing the goal
+	# mouth on its way to a corner still ends in that corner.
 	for i in range(1,drag_points.size()):
 		var t = screen_target(drag_points[i])
 		if not t is Vector3: continue
 		if sim.automatic_goal(t):
-			pts.append(t)
-			return pts
+			if i==drag_points.size()-1: pts.append(t)
+			continue
 		if Vector2(t.x-pts[-1].x,t.z-pts[-1].z).length()>0.25: pts.append(Vector3(t.x,Football.RADIUS,t.z))
-	if pts.size()<2: return pts
+	if pts.size()<2 or sim.automatic_goal(pts[-1]): return pts
 	# Soft magnet: a line ending near a teammate bends its tail onto his feet.
 	var end := pts[-1]
 	var best := -1
