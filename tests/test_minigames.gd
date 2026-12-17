@@ -22,16 +22,22 @@ func pack(id: String) -> Dictionary:
 func step_to(r, time: float) -> void:
 	if time > r.t: r.advance(time - r.t)
 
-# Plays a chart perfectly: taps on time, holds until the end, ignores fakes.
+# Plays a chart perfectly: taps on time, holds until the end, drags across on
+# a change of side, uses the swapped thumb in an inversion, ignores fakes.
 func perfect(r) -> void:
 	var events: Array = []
 	for n in r.notes:
 		if n.type == "fake": continue
+		var thumb: int = r.thumb_for(n.side, n.t)
 		if n.type == "swipe":
-			events.append([n.t, 2, n.side])
+			events.append([n.t, 2, thumb])
 			continue
-		events.append([n.t, 0, n.side])
-		events.append([n.t + (n.len if n.type == "hold" else 0.03), 1, n.side])
+		events.append([n.t, 0, thumb])
+		if n.type == "slide":
+			var other: int = r.thumb_for(1 - n.side, n.t)
+			events.append([n.t + n.len * 0.6, 0, other])
+			events.append([n.t + n.len * 0.6 + 0.03, 1, other])
+		events.append([n.t + (n.len if n.type in ["hold", "slide"] else 0.03), 1, thumb])
 	events.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] == 1 and b[1] != 1))
 	for e in events:
 		step_to(r, e[0] + r.latency)
@@ -39,6 +45,12 @@ func perfect(r) -> void:
 		elif e[1] == 2: r.swipe(e[2])
 		else: r.release(e[2])
 	step_to(r, r.song_length() + 0.1)
+
+func make(data: Dictionary, lvl: int = 1):
+	var r = RHYTHM.new()
+	r.setup(data, false, 0.0, lvl)
+	r.pressure_on = false
+	return r
 
 func first(r, type: String) -> Dictionary:
 	for n in r.notes:
@@ -48,10 +60,23 @@ func first(r, type: String) -> Dictionary:
 func rhythm_tests() -> void:
 	for id in CHARTS:
 		var data := chart(id)
+		check(ResourceLoader.exists(str(data.get("music", ""))), id + " has its own backing track")
+		var counts: Array = []
+		for lvl in 3:
+			var probe = make(data, lvl)
+			counts.append(probe.notes.size())
+			probe.free()
+		check(counts[0] < counts[1] and counts[1] < counts[2], id + " Facile < Normale < Egoist notes %s" % str(counts))
+		for lvl in [0, 2]:
+			var rl = RHYTHM.new()
+			rl.setup(data, false, 0.0, lvl)
+			perfect(rl)
+			check(rl.done and rl.star_count() == 3 and not rl.knocked, id + " perfect run at level %d" % lvl)
+			rl.free()
 		check(data.notes.size() >= 80 and data.has("bpm") and data.stars.size() == 3 and data.phases.size() >= 4, id + " chart loads with phases")
 		var last: float = 0.0
 		for raw in data.notes: last = maxf(last, float(raw.b) + float(raw.get("len", 0.0)))
-		check(last * 60.0 / float(data.bpm) >= 60.0, id + " lasts at least 60 s")
+		check(last * 60.0 / float(data.bpm) >= 75.0, id + " lasts at least 75 s")
 		var speeds: Array = data.phases.map(func(ph): return float(ph.scroll))
 		var faster := true
 		for k in range(1, speeds.size()): faster = faster and speeds[k] < speeds[k - 1]
@@ -64,11 +89,10 @@ func rhythm_tests() -> void:
 		r = RHYTHM.new()
 		r.setup(data)
 		step_to(r, r.song_length() + 0.1)
-		check(r.done and r.star_count() == 0 and r.stats.miss > 0, id + " idle run fails")
+		check(r.done and r.star_count() == 0 and r.stats.miss > 0 and r.knocked, id + " idle run is knocked out by pressure")
 		r.free()
 	var data := chart("ch03_cambi")
-	var r = RHYTHM.new()
-	r.setup(data)
+	var r = make(data)
 	var n: Dictionary = first(r, "tap")
 	step_to(r, n.t + 0.049)
 	r.press(n.side)
@@ -85,16 +109,14 @@ func rhythm_tests() -> void:
 	check(n.state != "hit", "past 110 ms does not count")
 	r.release(n.side)
 	r.free()
-	r = RHYTHM.new()
-	r.setup(data)
+	r = make(data)
 	var fake: Dictionary = first(r, "fake")
 	step_to(r, fake.t)
 	r.press(fake.side)
 	check(fake.state == "fake_hit" and r.stats.fake_hit == 1 and r.stats.combo == 0, "touching a fake breaks the combo")
 	r.release(fake.side)
 	r.free()
-	r = RHYTHM.new()
-	r.setup(data)
+	r = make(data)
 	var hold: Dictionary = first(r, "hold")
 	step_to(r, hold.t)
 	r.press(hold.side)
@@ -103,8 +125,7 @@ func rhythm_tests() -> void:
 	r.release(hold.side)
 	check(hold.state == "miss", "hold released early is missed")
 	r.free()
-	r = RHYTHM.new()
-	r.setup(data)
+	r = make(data)
 	var sw: Dictionary = first(r, "swipe")
 	step_to(r, sw.t)
 	r.press(sw.side)
@@ -113,8 +134,7 @@ func rhythm_tests() -> void:
 	check(sw.state == "hit", "swipe up clears the sliding tackle")
 	r.release(sw.side)
 	r.free()
-	r = RHYTHM.new()
-	r.setup(data)
+	r = make(data)
 	var dbl: Dictionary = first(r, "double")
 	var mate: Dictionary = r.partner(dbl)
 	step_to(r, dbl.t)
@@ -123,18 +143,15 @@ func rhythm_tests() -> void:
 	r.press(1)
 	check(dbl.state == "hit" and mate.state == "hit" and r.points - before_points >= 300 + 500, "double step pays a bonus with both thumbs")
 	r.free()
-	r = RHYTHM.new()
-	r.setup(data)
+	r = make(data)
 	step_to(r, r.phases[2].t + 0.01)
 	check(r.phase_index == 2, "phase advances with the song")
 	r.free()
-	r = RHYTHM.new()
-	r.setup(data)
+	r = make(data)
 	perfect(r)
 	check(r.stats.flows >= 1 and r.stats.phrases >= 1 and r.points > 0, "perfect run triggers Flow and beats the defender")
 	r.free()
-	r = RHYTHM.new()
-	r.setup(data, true)
+	r = make(data, 0)
 	n = first(r, "tap")
 	step_to(r, n.t + 0.15)
 	r.press(n.side)
@@ -142,16 +159,83 @@ func rhythm_tests() -> void:
 	r.free()
 	r = RHYTHM.new()
 	r.setup(data, false, 100.0)
+	r.pressure_on = false
 	n = first(r, "tap")
 	step_to(r, n.t + 0.1)
 	r.press(n.side)
 	check(n.state == "hit" and n.grade == "perfetto", "audio latency offset shifts judgement")
 	r.free()
-	r = RHYTHM.new()
-	r.setup(data)
+	r = make(data)
 	r.paused = true
 	r.advance(1.0)
 	check(r.t == -r.lead_in, "pause stops the clock")
+	r.free()
+	# Egoist: narrower windows
+	r = make(data, 2)
+	n = first(r, "tap")
+	step_to(r, n.t + 0.10)
+	r.press(n.side)
+	check(n.state != "hit", "Egoist refuses a 100 ms hit")
+	r.free()
+	# pressure: five misses in a row end the duel
+	r = RHYTHM.new()
+	r.setup(data)
+	for k in 5: r.fail("MANCATO")
+	check(r.done and r.knocked and r.star_count() >= 0 and r.stats.knocked, "five errors in a row knock you out")
+	r.free()
+	r = RHYTHM.new()
+	r.setup(data)
+	for k in 4: r.fail("MANCATO")
+	r.success("BUONO", Color.WHITE, 150)
+	for k in 4: r.fail("MANCATO")
+	check(not r.done and r.pressure == 4, "a hit resets the pressure")
+	r.free()
+	# change of side: press, then drag the thumb to the other half
+	r = make(data)
+	var sl: Dictionary = first(r, "slide")
+	step_to(r, sl.t)
+	r.begin_touch(7, Vector2(300 if sl.side == 0 else 980, 500))
+	check(sl.state == "sliding", "slide starts on press")
+	step_to(r, sl.t + sl.len * 0.5)
+	r.move_touch(7, Vector2(980 if sl.side == 0 else 300, 500))
+	check(sl.state == "hit", "dragging to the other half completes the change of side")
+	r.end_touch(7)
+	r.free()
+	r = make(data)
+	sl = first(r, "slide")
+	step_to(r, sl.t)
+	r.press(sl.side)
+	step_to(r, sl.t + sl.len + 0.5)
+	check(sl.state == "miss", "a change of side without the drag is missed")
+	r.free()
+	# marking: the note shows up only in the last part of the lane
+	var d1 := chart("ch01_varchi")
+	r = make(d1)
+	var late: Dictionary = {}
+	for x in r.notes:
+		if x.late: late = x; break
+	check(not late.is_empty(), "ch01 has marked notes")
+	step_to(r, late.t - r.scroll_at(late.t) * 0.8)
+	check(r.progress_of(late.t) < r.LATE_SHOW and r.marked(late.side), "marked lane is covered while the note travels")
+	step_to(r, late.t)
+	r.press(late.side)
+	check(late.state in ["hit", "fake_hit"], "marked note is still judged on time")
+	r.free()
+	# inversion: left thumb hits the right lane
+	var d5 := chart("ch05_tunnel")
+	r = make(d5)
+	var inv_phase := -1
+	for k in r.phases.size():
+		if r.phases[k].invert: inv_phase = k
+	check(inv_phase >= 0, "ch05 has an inversion phase")
+	var target: Dictionary = {}
+	for x in r.notes:
+		if x.t > r.phases[inv_phase].t and x.type == "tap": target = x; break
+	step_to(r, target.t)
+	r.press(target.side)
+	check(target.state == "wait", "own-side thumb does not count in the inversion")
+	r.press(1 - target.side)
+	check(target.state == "hit", "opposite thumb hits the lane in the inversion")
 	r.free()
 
 func qte_tests() -> void:
@@ -220,6 +304,12 @@ func menu_tests() -> void:
 	for id in CHARTS:
 		a.start_minigame("rhythm", id)
 		check(a.page == "minigame" and is_instance_valid(a.minigame) and a.minigame.is_inside_tree(), "rhythm %s opens" % id)
+	a.cycle_rhythm_level()
+	check(a.rhythm_level == 2 and a.layer.find_child("RhythmLevel", true, false).text.contains("Egoist"), "menu switches the rhythm level")
+	a.start_minigame("rhythm", "ch01_varchi")
+	check(a.minigame.level == 2, "rhythm starts at the chosen level")
+	a.cycle_rhythm_level()
+	a.cycle_rhythm_level()
 	a.start_minigame("rhythm", "ch03_cambi")
 	var r = a.minigame
 	perfect(r)

@@ -1,5 +1,14 @@
 # Changelog
 
+## V9.7.7 · Ritmo v3: livelli, musica originale e nuove meccaniche
+
+- **Musica**: tre brani originali generati da tools/minigames/gen_music.py (numpy, Ogg Vorbis in story/minigames/music/). Sono costruiti sulla griglia della traccia: ogni fase aggiunge uno strato (cassa e basso, rullante e accordi, charleston e arpeggio, melodia, finale con sedicesimi). Ci sono un crescendo prima di ogni fase e un piatto sul primo colpo. Le percussioni generate a runtime restano come riserva.
+- **Livelli** (menu Minigiochi → Livello): Facile (finestre ×1,5, scorrimento più lento, niente note "min 1", 8 errori concessi), Normale (±50/±110 ms), Egoist (±40/±90 ms, scorrimento ×0,82, note extra sul pollice libero). Il livello si salva nelle preferenze. Il QTE conserva il suo interruttore "assistito".
+- **Pressione**: 5 errori di fila (8 in Facile) fanno perdere il duello con 0 stelle. Un colpo riuscito azzera la barra.
+- **Nuove meccaniche**: Marcatura (cap. 01, Rin copre una corsia e le note compaiono a metà corsia), Cambio lato (cap. 03, tocca e trascina il pollice nell'altra metà; da tastiera premi l'altro tasto), Inversione (cap. 05, SX e DX scambiati per una fase). Fasi finali più dense con raffiche di crome e terzine.
+- Tracce: cap. 01 ~82 s, cap. 03 ~107 s, cap. 05 ~97 s; note Facile/Normale/Egoist 125/145/167, 173/219/244, 107/125/146.
+Test: tests/test_minigames.gd 118 PASS headless (Godot 4.6 locale). test_adventure 80, test_story_pair 4, test_polish 34, test_immersion 60, test_visual e test_hud 13 superati. Undici catture controllate. Nessuna prova su dispositivo: sincronizzazione della musica e trascinamento del Cambio lato da verificare su Android.
+
 ## V9.7.6 · Ritmo v2: grafica e fasi progressive
 
 Ritmo rifatto graficamente e più lungo: corsie in prospettiva con griglia che scorre, cerchi di colpo a terra, barre Flow e Duello, pillole delle fasi in alto, fascia di annuncio a ogni nuova fase, sprite di Grise e del rivale con aura in Flow, risultato con stelle e statistiche.
