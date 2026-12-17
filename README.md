@@ -3,7 +3,7 @@
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
 
 ## V9.9.3-match · Partita a ritmo (prova)
-Minigiochi → **Partita a ritmo · prova**: scegli una delle 4 partite (cap. 02, 05, 06, 07) e il livello. In attacco chiudi l'azione con l'85% di precisione per segnare; in difesa resta sopra il 70% o segnano loro. Difesa quasi perfetta = contropiede; in Flow senza errori = gol sicuro. Pareggio = rigori, segna solo il PERFETTO. Devi vincere per salvare le stelle.
+Minigiochi → **Partita a ritmo · prova**: scegli una delle 4 partite (cap. 02, 05, 06, 07) e il livello. In attacco chiudi l'azione con l'85% di precisione per segnare; in difesa resta sopra il 70% o segnano loro. Difesa quasi perfetta = contropiede; in Flow senza errori = gol sicuro. Pareggio = rigori, segna solo il PERFETTO. Niente Pressione: decidono solo i gol. Devi vincere per salvare le stelle.
 
 ## V9.9.3 · Storia a Ritmo
 Ogni capitolo finisce con un brano Ritmo. Per andare avanti servono **★★**. Dal cap. 04 niente Facile; il finale del cap. 07 è solo World Class. Nel riepilogo **Abilità Ego** equipaggia le abilità sbloccate con gli XP (una, due dal cap. 05). Metavisione: pulsante **META** in alto a destra (tasto S su Windows). Minigiochi → Ritmo: ◀ ▶ scorrono tutti i 13 brani.

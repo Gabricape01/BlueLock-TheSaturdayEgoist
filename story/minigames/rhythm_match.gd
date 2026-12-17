@@ -7,7 +7,8 @@ extends "res://story/minigames/rhythm.gd"
 # attack played in Flow with no mistakes always scores. A draw at the end goes
 # to penalties: single notes, only PERFETTO scores; the rival kicker is a
 # seeded random draw, so a run is reproducible. Win the match to pass; stars
-# still come from accuracy, as in the rhythm game.
+# still come from accuracy, as in the rhythm game. No Pressione: misses in a
+# row never end a match, only goals decide.
 
 const ATTACK_NEED := 0.85
 const DEFEND_NEED := 0.70
@@ -34,7 +35,6 @@ var penalties := false
 var pens: Array = []
 var pen_score: Array[int] = [0, 0]
 var pen_rng := RandomNumberGenerator.new()
-var saved_pressure := true
 var won := false
 var match_log: Array = []  # [result, minute] per judged action or kick
 var scoreboard: Label
@@ -51,8 +51,8 @@ func setup_match(info: Dictionary, data: Dictionary, latency_ms: float = 0.0, lv
 	setup(copy, false, latency_ms, lvl)
 
 func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lvl: int = -1) -> void:
-	if penalties: pressure_on = saved_pressure
 	super(data, assisted, latency_ms, lvl)
+	pressure_on = false  # in a match only goals decide: no Pressione knock-out
 	goals = [0, 0]
 	penalties = false
 	pens.clear()
@@ -243,8 +243,6 @@ func accuracy() -> float:
 # ---------------- penalties ----------------
 func start_penalties() -> void:
 	penalties = true
-	saved_pressure = pressure_on
-	pressure_on = false
 	pen_rng.seed = hash(str(chart.get("id", "match"))) + level * 977
 	pens.clear()
 	pen_score = [0, 0]
@@ -297,9 +295,15 @@ func shootout_over() -> bool:
 func rival_name() -> String:
 	return str(match_info.get("away", chart.get("rival", "rivale"))).to_upper()
 
+# No Pressione pips in a match.
+func pressure_limit() -> int:
+	return 0
+
 # ---------------- presentation ----------------
 func build() -> void:
 	super()
+	var tag := find_child("PressureTag", false, false)
+	if tag != null: tag.visible = false
 	var title_text := str(chart.get("title", "Ritmo")).to_upper()
 	for child in get_children():
 		if child is Label and child.text == title_text: child.size.x = 400
@@ -427,8 +431,7 @@ func show_end(stars: int) -> void:
 	if not is_inside_tree(): return
 	end_panel = panel(Vector2(800, 420))
 	var head := ""
-	if knocked: head = "Pressato! Partita persa"
-	elif won: head = "VITTORIA" + (" AI RIGORI" if penalties else "")
+	if won: head = "VITTORIA" + (" AI RIGORI" if penalties else "")
 	else: head = "SCONFITTA" + (" AI RIGORI" if penalties else "")
 	var title := label(head, 40, 22, 720, 56, 40, CYAN if won else RED, end_panel)
 	title.name = "Result"

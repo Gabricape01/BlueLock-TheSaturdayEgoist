@@ -96,11 +96,13 @@ func full_match_tests() -> void:
 		else: check(a.result == "wide" and m.goals[0] == 0, "clean but imprecise attack does not score (%d%%)" % roundi(acc * 100))
 		m.free()
 
-	# pressure knock-out still loses the match
+	# no Pressione in a match: missing everything never knocks out early
 	m = make(data)
 	m.pressure_on = true
-	step_to(m, m.song_length())
-	check(m.done and m.knocked and not m.won, "Pressione: knocked out = match lost")
+	m.setup_match({"id": "test", "title": "Partita test", "away": "Rin"}, data, 0.0, 1)
+	var halfway: float = m.song_length() * 0.5
+	step_to(m, halfway)
+	check(not m.done and not m.knocked and not m.pressure_on and m.pressure_limit() == 0, "no Pressione knock-out in a match")
 	m.free()
 
 # A short two-action chart: score the attack, skip the defence -> 1-1 -> penalties.
