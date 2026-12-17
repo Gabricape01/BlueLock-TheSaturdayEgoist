@@ -17,6 +17,14 @@ const QTE_PACKS = ["ch00_replay","ch02_terzo_uomo","ch04_punto_cieco","ch05_deci
 const HERO = preload("res://assets/ui/grise.svg")
 const MARKET_STEPS = ["scout","auction","offers","sign","duel"]
 const DUEL_SCENARIO = 9
+const VERSION = "V9.9.0"
+# Story wiring of the minigames: a Rhythm warm-up, then an Ego Striker
+# finisher (level index in gameplay/hero_levels.json) or the chapter's match.
+const STORY_RHYTHM = {1:"ch01_varchi",3:"ch03_cambi",5:"ch05_tunnel"}
+const STORY_STRIKER = {1:1,3:9}
+const STAR_XP = 5
+const STAR_FLOW = 2
+const STAR_FLOW_MAX = 20
 const HERO_MODE = preload("res://gameplay/hero_mode.gd")
 const CYAN = Color("60ecff")
 const GOLD = Color("ffd66b")
@@ -54,7 +62,7 @@ const NOTES = [
 	"Rilascia il tiro quando la barra attraversa la fascia verde.",
 	"Riso, pollo e una mela. Rin si è già preso l’ultimo dolce.",
 	"Sul retro del nove trovi cucite due iniziali. M. G.",
-	"Ricorda le quattro corsie. Dopo il primo tocco la sequenza scompare.",
+	"Ricorda la sequenza di quattro tocchi. Dopo il primo tocco scompare.",
 	"Colpisci i bersagli prima che il portiere si sposti.",
 	"Il tabellone si accende. Per un istante compare il tuo nome.",
 	"La prossima sfida è pronta. Puoi tornare nel blocco prima del calcio d’inizio."
@@ -226,10 +234,10 @@ func read_slot(slot:String)->Dictionary:
 	elif data.get("script_revision",0)<74 and current.has("added_at") and data.line>=current.added_at:
 		data.line+=4
 	if data.line>current.lines.size(): return {}
-	if data.get("stage") not in ["talk","reply","master","master_reply","market","hub","play","result","final"]: return {}
+	if data.get("stage") not in ["talk","reply","master","master_reply","market","hub","brief","play","result","final"]: return {}
 	if not data.get("log") is Array or not data.get("flags") is Dictionary or not data.get("match") is Dictionary: return {}
 	if data.pick<0 or data.pick>=current.choices.size(): return {}
-	if data.stage in ["hub","play","result"] and data.ch not in [1,2,3,4,5,6]: return {}
+	if data.stage in ["hub","brief","play","result"] and data.ch not in [1,2,3,4,5,6]: return {}
 	if data.stage=="final" and data.ch!=7: return {}
 	if not data.has_all(["result","club","bonus","won","intro"]): return {}
 	# Preserve the old scouting index and migrate the abbreviated club name.
@@ -501,7 +509,7 @@ func test_chapters():
 	test_mode=false
 	archive=false
 	state=read_slot("auto")
-	screen("test_chapters","TEST CAPITOLI   /   V9.7.4")
+	screen("test_chapters","TEST CAPITOLI   /   "+VERSION)
 	txt("Seleziona un capitolo senza avanzare nella storia.",64,100,1150,40,23,PALE)
 	for i in 7:
 		var y:int=145+i*64
@@ -546,6 +554,7 @@ func route():
 		"master","master_reply": master_dialogue()
 		"market": market_screen()
 		"hub": hub()
+		"brief": briefing()
 		"play": play_task()
 		"result": result_screen()
 		"final": ending()
@@ -938,7 +947,7 @@ func next_line():
 			else: route()
 			return
 		if archive: archive=false; extras(); return
-		state.stage="final" if state.ch==7 else ("play" if state.ch==0 else "hub")
+		state.stage="final" if state.ch==7 else ("play" if state.ch==0 else "brief")
 		if state.ch==0: advance(); return
 	else: state.line+=1
 	if archive: dialogue()
@@ -1085,7 +1094,7 @@ func complete_master():
 		archive=false
 		extras()
 		return
-	state.stage="hub"
+	state.stage="brief"
 	route()
 
 func hub():
@@ -1395,7 +1404,74 @@ func profile():
 	btn("Corridoio",65,600,241,hub)
 
 func charge()->int:
-	return mini(100,50+state.bond*10+state.rival*5+(25 if state.bonus else 0))
+	return mini(100,50+state.bond*10+state.rival*5+(25 if state.bonus else 0)+star_flow())
+
+# Stars earned in the story minigames: best per chapter and per game.
+func chapter_stars(ch:int=-1)->int:
+	if ch<0: ch=state.ch
+	return int(state.flags.get("stars_rhythm%d"%ch,0))+int(state.flags.get("stars_striker%d"%ch,0))
+
+func total_stars()->int:
+	var n:=0
+	for ch in 8: n+=chapter_stars(ch)
+	return n
+
+func star_flow()->int:
+	return mini(STAR_FLOW_MAX,total_stars()*STAR_FLOW)
+
+func keep_stars(key:String,stars:int):
+	if stars>int(state.flags.get(key,0)): state.flags[key]=stars
+
+func reward_xp()->int:
+	return (50 if state.won else 15)+chapter_stars()*STAR_XP
+
+func plan_steps()->Array:
+	match state.ch:
+		1,3: return ["Ritmo   ·   "+rhythm_title(state.ch),"Ego Striker   ·   "+striker_title(state.ch)]
+		2: return ["Partita 3 contro 3   ·   sei azioni"]
+		4: return ["Smarcamento   ·   segui Isagi","2 contro 2"]
+		5: return ["Ritmo   ·   "+rhythm_title(5),"Partita 4 contro 4   ·   sei azioni"]
+		6: return ["Provino   ·   "+state.club,"Mercato e sfida con Kaiser"]
+	return []
+
+func rhythm_title(ch:int)->String:
+	return str(minigame_data("rhythm",STORY_RHYTHM[ch]).get("title","Ritmo")).get_slice("·",1).strip_edges()
+
+func striker_title(ch:int)->String:
+	var all:Array=HERO_MODE.new(prefix+"hero.json").levels()
+	var i:int=STORY_STRIKER[ch]
+	return str(all[i].title) if i<all.size() else "Tiro"
+
+# Short stop between the last dialogue and the trial. The block is optional.
+func briefing():
+	screen("brief","CAP. %02d   /   PROSSIMA PROVA"%state.ch)
+	Art.art(layer,Art.place("corridoio"),45,102,1190,586)
+	box(45,102,1190,586,Color("031226d0"))
+	Art.headline(txt(chapter().title.to_upper(),70,118,1100,70,40))
+	var mission:String=chapter().task
+	if state.ch==6 and state.flags.has("nel_focus"): mission=state.club+"   /   "+str(state.flags["nel_focus"])
+	txt("MISSIONE   /   "+mission,72,196,1100,46,24,CYAN)
+	var steps:=plan_steps()
+	for i in steps.size():
+		box(72,262+i*70,760,58,Color("14263c"))
+		box(72,262+i*70,5,58,CYAN)
+		txt("%d   ·   %s"%[i+1,steps[i]],92,262+i*70,730,58,22)
+	if STORY_RHYTHM.has(state.ch):
+		btn("Ritmo   ·   "+RHYTHM.LEVEL_NAMES[rhythm_level],860,266,330,cycle_story_rhythm_level).name="BriefLevel"
+	txt("Stelle %d   ·   Flow iniziale %d%%"%[total_stars(),charge()],860,340,340,48,20,GOLD)
+	txt("Ogni stella dei minigiochi: +%d XP a fine capitolo e +%d%% di Flow nelle partite."%[STAR_XP,STAR_FLOW],72,420,1100,44,18,PALE)
+	btn("Inizia la prova   →",72,600,380,begin,true).name="BriefStart"
+	btn("Blocco 09   ·   facoltativo",470,600,360,open_block).name="BriefBlock"
+	btn("Salva",1050,600,150,manual)
+
+func cycle_story_rhythm_level():
+	rhythm_level=(rhythm_level+1)%3
+	save_prefs()
+	briefing()
+
+func open_block():
+	state.stage="hub"
+	route()
 
 func begin():
 	state.stage="play"
@@ -1404,9 +1480,51 @@ func begin():
 func play_task():
 	if state.ch==5 and state.match.is_empty() and state.tries==0 and not state.flags.get("u20_intro_seen",false):
 		u20_shot(0)
-	elif state.ch in [1,3,4] and not state.flags.has("trial"+str(state.ch)):
-		trial({1:"Gabbia",3:"Dribbling",4:"Smarcamento"}[state.ch],false)
+	elif STORY_RHYTHM.has(state.ch) and state.match.is_empty() and not state.flags.has("rhythm"+str(state.ch)):
+		story_rhythm()
+	elif STORY_STRIKER.has(state.ch):
+		launch_striker()
+	elif state.ch==4 and not state.flags.has("trial4"):
+		trial("Smarcamento",false)
 	else: launch(false)
+
+# Rhythm warm-up inside a chapter. Stars are kept; losing still lets the
+# player continue (without stars), as the old lane trial did after a retry.
+func story_rhythm():
+	var id:String=STORY_RHYTHM[state.ch]
+	var data:=minigame_data("rhythm",id)
+	if data.is_empty():
+		state.flags["rhythm"+str(state.ch)]=true
+		play_task()
+		return
+	screen("rhythm","%02d   /   %s"%[state.ch,str(data.get("title","RITMO")).to_upper()])
+	score.silence()
+	var node:=RHYTHM.new()
+	node.setup(data,false,latency_ms,rhythm_level)
+	node.story_mode=true
+	node.name="Minigame"
+	node.finished.connect(func(_ok,stars,_stats): keep_stars("stars_rhythm%d"%state.ch,stars); write_slot())
+	node.continue_requested.connect(rhythm_continue.call_deferred)
+	node.exit_requested.connect(rhythm_leave.call_deferred)
+	minigame=node
+	layer.add_child(node)
+
+func rhythm_continue():
+	if page!="rhythm" or state.stage!="play": return
+	remove_minigame()
+	state.flags["rhythm"+str(state.ch)]=true
+	write_slot()
+	play_task()
+
+func rhythm_leave():
+	if page!="rhythm": return
+	remove_minigame()
+	abort_task()
+
+func launch_striker():
+	launch(true,true)
+	field.enable_hero(prefix+"hero.json")
+	field.hero_load_level(STORY_STRIKER[state.ch],true)
 
 # Chapter 05 entrance: a skippable, save-safe real-time manga sequence.
 # Reuses the existing sprite library and location atlas until bespoke art arrives.
@@ -1508,7 +1626,7 @@ func u20_skip():
 	if page!="u20_intro" or state.ch!=5 or state.stage!="play": return
 	state.flags["u20_intro_seen"]=true
 	write_slot()
-	launch(false)
+	play_task()
 
 func lane_x(i:int)->int: return 326+314*i
 func blocked()->int: return (int(clock*1.25)+state.intro+hits)%3
@@ -1578,7 +1696,6 @@ func trial_end(ok:bool):
 			conversation(room)
 			return
 		state.flags["trial"+str(state.ch)]=true
-		if state.ch==1: finish(true,"Tre varchi superati"); return
 		write_slot()
 		launch(false)
 		return
@@ -1595,13 +1712,14 @@ func campaign_level()->int:
 	if state.ch in [5,6] and state.wins>=3 and state.tries==0: return 2
 	return 1
 
-func launch(free:bool):
+func launch(free:bool,story_hero:=false):
 	score.silence()
 	page="pitch"
 	layer.hide()
 	field=FIELD.instantiate()
 	field.adventure=not free
 	field.standalone=free
+	field.story_hero=story_hero
 	field.story_exit.connect(abort_task.call_deferred)
 	field.story_concede.connect(confirm_concede.call_deferred)
 	field.story_finish.connect(defer_finish)
@@ -1651,6 +1769,8 @@ func midpoint(current):
 		field.show_manga(4,"DIFENDI IL VANTAGGIO" if points.x>points.y else "CERCA SPAZIO")
 
 func defer_finish(ok:bool,detail:String):
+	if is_instance_valid(field) and field.story_hero and ok:
+		keep_stars("stars_striker%d"%state.ch,field.story_hero_stars)
 	finish.call_deferred(ok,detail)
 
 func remove_field():
@@ -1662,7 +1782,7 @@ func remove_field():
 		score.mix.load_settings()
 
 func abort_task():
-	var free:bool=is_instance_valid(field) and field.standalone
+	var free:bool=is_instance_valid(field) and field.standalone and not field.story_hero
 	remove_field()
 	if free:
 		if from_hero: hero_map()
@@ -1704,8 +1824,9 @@ func chapter1_result(step:int=0):
 	Art.headline(txt(entry.speaker,82,506,300,39,22,Color.WHITE))
 	line_label=txt(entry.text,66,553,1148,68,25,Color("f1f5fb"))
 	line_label.vertical_alignment=VERTICAL_ALIGNMENT_TOP
-	var reward:int=50 if state.won else 15
-	txt("ESITO %d / %d   •   +%d XP"%[step+1,beats.size(),reward],66,650,360,34,16,PALE)
+	var reward:int=reward_xp()
+	var star_note:String="   •   ★ %d"%chapter_stars() if chapter_stars()>0 else ""
+	txt("ESITO %d / %d   •   +%d XP%s"%[step+1,beats.size(),reward,star_note],66,650,370,34,16,PALE)
 	btn("Riprova",450,641,155,begin)
 	if step<beats.size()-1:
 		btn("Avanti   →",1083,641,149,chapter1_result.bind(step+1),true)
@@ -1745,7 +1866,7 @@ func result_screen():
 	txt(state.result,72,232,548,70,25,BLUE)
 	txt(chapter().post[0 if state.won else 1],72,307,555,114,22,BLACK)
 	txt("Rin  /  Ci rivediamo alla prossima prova." if state.rival>state.bond else "Isagi  /  Ho capito il tuo movimento. Me lo segno.",72,425,545,70,18,Color("395578"))
-	var reward:=50 if state.won else 15
+	var reward:=reward_xp()
 	txt("GRISE    /    %d XP     →     %d XP"%[state.xp,state.xp+reward],73,496,548,48,19,BLUE)
 	box(73,547,543,8,Color("c2d2e5"))
 	box(73,547,543*float((state.xp+reward)%60)/60,8,BLUE)
@@ -1757,7 +1878,7 @@ func advance():
 		test_chapters()
 		return
 	if state.ch>0:
-		state.xp+=50 if state.won else 15
+		state.xp+=reward_xp()
 		if state.won: state.wins+=1
 		state.flags["echo"+str(state.ch)]=chapter().post[0 if state.won else 1]
 	state.log.append([state.ch,state.pick,state.result])

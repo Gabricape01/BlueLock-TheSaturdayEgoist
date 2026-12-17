@@ -47,7 +47,7 @@ func run():
 			a.resume("auto")
 			check(a.line_label.text==c.reply[pick],"saved choice")
 		a.next_line()
-	check(count==21 and a.page=="hub","21 layered beats and training hub")
+	check(count==21 and a.page=="brief","21 layered beats and trial briefing")
 	var snapshot:Dictionary=a.state.duplicate(true)
 	a.state.flags.erase("trial4")
 	a.begin()

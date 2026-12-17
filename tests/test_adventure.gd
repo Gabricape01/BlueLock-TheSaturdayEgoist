@@ -27,7 +27,12 @@ func journey():
 			check(a.page=="master","club interview")
 			a.choose_master(1)
 			a.complete_master()
-		check(a.page=="hub","corridor")
+		check(a.page=="brief","trial briefing")
+		a.home()
+		a.resume("auto")
+		check(a.page=="brief","resume briefing")
+		a.open_block()
+		check(a.page=="hub","optional corridor")
 		a.walk(1)
 		a._process(2)
 		check(a.page=="room","walk to gym")
@@ -53,7 +58,15 @@ func journey():
 			a.resume("auto")
 			check(a.page=="u20_intro","U-20 resume unfinished intro")
 			a.u20_skip()
-			check(a.page=="pitch" and a.state.flags.get("u20_intro_seen",false),"U-20 skip persists and launches 4v4")
+			check(a.page=="rhythm" and a.state.flags.get("u20_intro_seen",false),"U-20 skip persists and opens the tunnel Rhythm")
+		if a.page=="rhythm":
+			a.minigame.complete()
+			a.home()
+			a.resume("auto")
+			check(a.page=="rhythm","resume reopens unfinished Rhythm")
+			a.minigame.complete()
+			a.rhythm_continue()
+			check(a.page=="pitch","Rhythm continues to the chapter game")
 		if a.page=="trial":
 			for j in 4:
 				if a.page!="trial": break
@@ -65,12 +78,20 @@ func journey():
 					if k!=a.blocked() and not a.layer.get_node("Lane"+str(k)).disabled:
 						a.tap_lane(k)
 						break
-		if i==3:
+		if i==4:
 			a.field.toggle_pause()
 			a.confirm_concede()
 			a.cancel_concede()
 			check(not a.field.paused,"cancel withdrawal")
-		if i!=1:
+		if i in [1,3]:
+			var g=a.field
+			check(g.story_hero and not g.adventure,"Ego Striker finisher attached")
+			g.hero_state="result"
+			g.story_hero_stars=3
+			g.hero_next()
+			await process_frame
+			await process_frame
+		else:
 			var g=a.field
 			check(g.adventure,"training scene attached")
 			if i in [2,5]:
@@ -130,9 +151,10 @@ func journey():
 		check(a.page=="test_chapters","QA return to selection")
 	for i in range(1,6):
 		a.start_test_chapter(i,true)
-		check(a.page in ["trial","pitch","u20_intro"],"QA direct gameplay "+str(i))
+		check(a.page in ["rhythm","trial","pitch","u20_intro"],"QA direct gameplay "+str(i))
 		if i==5:
 			a.u20_skip()
+			a.rhythm_continue()
 			check(a.page=="pitch" and a.field.sim.team_ids(0).size()==4,"QA 4v4 playable")
 		a.home()
 	a.start_test_chapter(0,false)

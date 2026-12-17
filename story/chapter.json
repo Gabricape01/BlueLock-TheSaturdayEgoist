@@ -1144,7 +1144,7 @@
   {
     "title": "La legge del più forte",
     "place": "SETTORE 01",
-    "task": "Supera tre varchi",
+    "task": "Supera tre varchi, poi segna",
     "type": "gate",
     "reward": "Lettura delle corsie",
     "scenes": [
@@ -4853,7 +4853,7 @@
   {
     "title": "Davanti al mondo",
     "place": "SFIDA U-20",
-    "task": "Affronta il 4 contro 4",
+    "task": "Entra dal tunnel e affronta il 4 contro 4",
     "type": "four",
     "reward": "Pass internazionale",
     "scenes": [

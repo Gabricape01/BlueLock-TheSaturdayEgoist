@@ -161,6 +161,11 @@ signal story_finish(won: bool, detail: String)
 signal story_turn(data: Dictionary)
 var adventure := false
 var standalone := false
+# Ego Striker level played as a story finisher: "Continua" and giving up
+# report to the campaign instead of the level map.
+var story_hero := false
+var story_hero_stars := 0
+var story_hero_fails := 0
 var boost := 0.0
 var starting_flow := 100
 var holder_override := 0
@@ -790,7 +795,7 @@ func build_pause_menu(root: Control) -> void:
 		col.add_child(button("Torna al blocco",func(): story_exit.emit()))
 		col.add_child(button("Ritirati dalla prova",func(): story_concede.emit()))
 	elif standalone:
-		col.add_child(button("Menu principale",func(): story_exit.emit()))
+		col.add_child(button("Torna al blocco" if story_hero else "Menu principale",func(): story_exit.emit()))
 	pause_menu.visible=false
 
 func build_outcome(root: Control) -> void:
@@ -1896,10 +1901,13 @@ func enable_hero(save_path: String = HeroMode.SAVE_PATH) -> void:
 	hero_hud.name="HeroHud"
 	ui.get_child(0).add_child(hero_hud)
 	hero_hud.play_pressed.connect(hero_play)
-	hero_hud.retry_pressed.connect(func(): hero_load_level(hero.level_index))
+	hero_hud.retry_pressed.connect(func(): hero_load_level(hero.level_index,story_hero))
 	hero_hud.rewind_pressed.connect(hero_rewind)
-	hero_hud.next_pressed.connect(func(): hero_load_level(hero.level_index+1))
+	hero_hud.next_pressed.connect(hero_next)
 	hero_hud.map_pressed.connect(hero_exit)
+	if story_hero:
+		var map: Button=hero_hud.find_child("HeroMap",true,false)
+		if map!=null: map.text="Blocco"
 	hero_hud.pause_pressed.connect(toggle_pause)
 	live_top.hide()
 	live_bottom.hide()
@@ -1909,8 +1917,16 @@ func enable_hero(save_path: String = HeroMode.SAVE_PATH) -> void:
 func hero_exit() -> void:
 	story_exit.emit()
 
-func hero_load_level(index: int) -> void:
-	if not hero.start(index): return
+func hero_next() -> void:
+	if not story_hero:
+		hero_load_level(hero.level_index+1)
+	elif hero_state=="result":
+		story_finish.emit(true,"%s  ·  %d stelle su 3"%[str(hero.level().get("title","")),story_hero_stars])
+	elif hero_state=="failed" and story_hero_fails>=2:
+		story_finish.emit(false,"Prova assistita")
+
+func hero_load_level(index: int, force: bool = false) -> void:
+	if not hero.start(index,force): return
 	hero_load_moment()
 	var l: Dictionary=hero.level()
 	var rows: Array=["Completa il livello"]
@@ -2097,7 +2113,12 @@ func hero_check() -> void:
 				var flags: Array=hero.evaluate()
 				var n: int=hero.finish()
 				var has_next: bool=hero.level_index+1<hero.levels().size()
-				hero_hud.show_result(true,"LIVELLO COMPLETATO",flags,"%d stelle su 3 · totale %d"%[n,hero.total_stars()],hero.rewinds_left,has_next)
+				if story_hero:
+					story_hero_stars=flags.count(true)
+					hero_hud.show_result(true,"PROVA SUPERATA",flags,"%d stelle su 3"%story_hero_stars,hero.rewinds_left,true)
+					hero_hud.result_next.text="Continua →"
+				else:
+					hero_hud.show_result(true,"LIVELLO COMPLETATO",flags,"%d stelle su 3 · totale %d"%[n,hero.total_stars()],hero.rewinds_left,has_next)
 				hero_state="result"
 				sound.cue("success",sim.ball)
 			else:
@@ -2109,6 +2130,11 @@ func hero_check() -> void:
 			if hero_age<1.0 or tape.recording or tape.playing: return
 			hero_hud.show_result(false,"AZIONE FALLITA",[],sim.reason+"  Riavvolgi l'ultimo colpo o riprova il livello.",hero.rewinds_left,false)
 			hero_hud.result_rewind.disabled=hero.rewinds_left<=0 or sim.history.is_empty()
+			if story_hero:
+				story_hero_fails+=1
+				if story_hero_fails>=2:
+					hero_hud.result_next.text="Prosegui con penalità"
+					hero_hud.result_next.show()
 			hero_state="failed"
 	update_hero_objectives()
 

@@ -67,6 +67,8 @@ jobs:
             if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/$test.log; then exit 1; fi
           done
           grep '^PASS signed contract' ci-logs/test_adventure.log
+          grep '^PASS Rhythm continues to the chapter game' ci-logs/test_adventure.log
+          grep '^PASS Ego Striker finisher attached' ci-logs/test_adventure.log
           test "$(grep -c '^PASS 2v2' ci-logs/test_story_pair.log)" -eq 4
           grep '^PASS minigames: rhythm, QTE and menu' ci-logs/test_minigames.log
           test "$(grep -c '^PASS ' ci-logs/test_minigames.log)" -eq 121
@@ -280,6 +282,17 @@ jobs:
         with:
           name: Ego-Striker-Controlled-Screenshots
           path: ci-hero/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Capture the 7 story minigame controlled frames
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_story_minigames.gd 2>&1 | tee ci-logs/story-minigames-render.log
+          grep '^PASS story minigame captures: 7' ci-logs/story-minigames-render.log
+          test "$(find ci-story-minigames -name '*.png' | wc -l)" -eq 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Story-Minigames-Controlled-Screenshots
+          path: ci-story-minigames/
           if-no-files-found: error
           retention-days: 7
       - name: Render Motion Lab controlled demos

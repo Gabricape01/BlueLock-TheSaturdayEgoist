@@ -183,6 +183,10 @@ func run():
 					a.layer.get_node("VignetteZoom").free()
 			a.skip_lines()
 			inspect()
+	for i in range(1,7):
+		a.state.ch=i
+		a.briefing()
+		inspect()
 	a.state.ch=5
 	a.hub()
 	inspect()
