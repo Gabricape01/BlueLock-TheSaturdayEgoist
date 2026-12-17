@@ -165,6 +165,41 @@ def lead(m, seconds, kind="saw"):
     x = lp(x, 3000 if kind == "soft" else 4200)
     return x * env(n, 0.012, max(seconds, 0.3) * 1.5, 0.75, 0.04) * 0.2
 
+
+# ---------------- orchestral kit ----------------
+def choir(ms, seconds, vowel="a"):
+    n = int(seconds * SR); t = tt(n)
+    vib = 1 + 0.005 * np.sin(2 * np.pi * 5.0 * t + 1.3)
+    x = np.zeros(n)
+    for m in ms:
+        for v in range(4):
+            ph = np.cumsum(hz(m) * (1 + (v - 1.5) * 0.004) * vib) / SR
+            x += 2 * ((ph + v * 0.21) % 1) - 1
+    f1, f2 = {"a": (750, 1150), "o": (500, 850)}[vowel]
+    y = bp(x, f1 * 0.8, f1 * 1.2) + bp(x, f2 * 0.85, f2 * 1.15) * 0.6 + lp(x, 400) * 0.3
+    e = np.minimum(1, t / 0.35) * np.minimum(1, (n - np.arange(n)) / (0.3 * SR))
+    return y * e * 0.09 / len(ms) ** 0.5
+
+def taiko(pitch=55, gain=1.0):
+    n = int(0.9 * SR); t = tt(n)
+    f = pitch * (1 + 0.8 * np.exp(-t * 25))
+    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 4.5)
+    skin = lp(NOISE[:n], 900) * np.exp(-t * 30) * 0.6
+    return np.tanh((body + skin) * 2.2) * 0.9 * gain
+
+def stacc(ms, seconds):
+    n = int(seconds * SR); t = tt(n)
+    x = sum(saw(hz(m), n, d) for m in ms for d in (-0.004, 0.004))
+    return lp(x, 2400) * np.exp(-t * 18) * np.minimum(1, t / 0.004) * 0.12 / len(ms) ** 0.5
+
+def swell(seconds):
+    n = int(seconds * SR); t = tt(n)
+    return hp(NOISE[:n], 4000) * (t / seconds) ** 2.5 * 0.35
+
+def brass(ms, seconds, cut=1800):
+    l, r = supersaw(ms, seconds, cut=cut, voices=3, attack=0.03, decay=seconds * 0.6, sustain=0.5)
+    return np.tanh(l * 3) * 0.5, np.tanh(r * 3) * 0.5
+
 # ---------------- mixer ----------------
 class Mix:
     def __init__(self, seconds):
@@ -242,6 +277,7 @@ class Song:
         self.spb = 60.0 / spec["bpm"]
         self.root = spec["music"]["root"]
         self.prog = spec["music"]["prog"]
+        self.danger = float(spec["music"].get("danger", 1.0))
         self.starts = [p["b"] for p in phases]
         self.end = int(math.ceil(end_beat))
         self.mix = Mix(LEAD_IN + beat_seconds(self.end + 4, self.bpm, self.tempo) + 3.5)
@@ -259,6 +295,7 @@ class Song:
     def chord(self, b):
         r, q = self.prog[(int(b) // 4) % len(self.prog)]
         base = self.root + r
+        if q == "d": return base, [base, base + 3, base + 6]
         return base, [base, base + (3 if q == "m" else 4), base + 7]
 
     def buildup(self, b, deep=False):
@@ -394,7 +431,54 @@ def song_epic(sg):
         mx.add("music", sg.at(b), piano(sg.root - 12, 3.2), 1.0, verb=0.6)
     sg.outro(end_chord)
 
-STYLES = {"dark": song_dark, "rock": song_rock, "epic": song_epic}
+
+def song_orchestral(sg):
+    """Epic orchestral, danger 0..2: strings, choir, war drums, brass. The
+    danger of the chapter adds 16th ostinati, low brass, tritone stabs."""
+    danger = sg.danger
+    hook = [(0, 7, 1.5), (1.5, 8, 0.5), (2, 7, 2), (4, 10, 2), (6, 9, 1), (7, 8, 1)]
+    mx, sp = sg.mix, sg.spb
+    for b in range(sg.end + 1):
+        lv = sg.level(b); root, tri = sg.chord(b)
+        if b % 4 == 0:
+            mx.add("music", sg.at(b), strings([m + 12 for m in tri] + [tri[0] + 24], 4 * sp, cut=1400 + 350 * lv), 1.0, verb=0.6)
+            mx.add("bass", sg.at(b), strings([tri[0] - 12, tri[0] - 24], 4 * sp, cut=500), 1.3)
+            if lv >= 1 + (danger < 0.5): mx.add("music", sg.at(b), choir([m + 12 for m in tri], 4 * sp, "a" if lv >= 3 else "o"), 1.1 + 0.2 * danger, verb=0.7)
+        if sg.in_gap(b):
+            sg.buildup(b, deep=True)
+            if b % 2 == 0: mx.add("drums", sg.at(b), taiko(50, 0.8), 1.0, verb=0.4)
+            if int(b) == max(x for x in sg.starts if x <= b): mx.add("drums", sg.at(b), swell(4 * sp), 0.8)
+            continue
+        if sg.phase_start(b): mx.add("drums", sg.at(b), crash(), 0.6, verb=0.5)
+        div = 4 if (lv >= 3 or (danger >= 1.5 and lv >= 2)) else 2
+        for k in range(div):
+            m = [tri[0], tri[0], tri[1], tri[0]][k % 4] + 12 + (12 if k == div - 1 and danger >= 1 else 0)
+            mx.add("music", sg.at(b + k / div), stacc([m], 0.4 * sp), 0.85, pan=(-0.35, 0.35)[k % 2], verb=0.25)
+        if b % 2 == 0: mx.kick(sg.at(b), taiko(46), 1.0)
+        if lv >= 2 and b % 2 == 1: mx.add("drums", sg.at(b), taiko(70, 0.8), 1.0, pan=0.2, verb=0.3)
+        if lv >= 3 and b % 4 == 3:
+            for k in range(3): mx.add("drums", sg.at(b + 0.25 + k * 0.25), taiko(80 + 8 * k, 0.6), 1.0, pan=-0.2)
+        if lv >= 1 and b % 2 == 1: mx.add("drums", sg.at(b), snare(), 0.5, verb=0.5)
+        if lv >= 4 and danger >= 1: mx.add("drums", sg.at(b + 0.5), taiko(60, 0.5), 1.0)
+        if lv >= 2 and b % 4 == 0:
+            low = 12 if danger >= 1 else 0
+            mx.add("lead", sg.at(b), brass([tri[0] - low, tri[2] - low], 0.8 * sp, cut=1500), 0.85, verb=0.4)
+            if danger >= 1.5: mx.add("lead", sg.at(b + 1.5), brass([tri[0] + 6 - 12], 0.4 * sp, cut=1500), 0.6, verb=0.4)
+        if lv >= 3 and b % 8 == 0:
+            answer = (b // 8) % 2
+            for (p, d, du) in hook:
+                if answer and p >= 4: d += 2
+                m = deg(sg.root, d) + 12
+                mx.add("lead", sg.at(b + p), brass([m, m - 12] if lv >= 4 else [m], du * sp * 0.95, cut=2400 + 300 * danger), 1.0, verb=0.5)
+                if lv >= 4: mx.add("music", sg.at(b + p), choir([m], du * sp, "a"), 0.9, verb=0.6)
+    def end_chord(b):
+        r, tri = sg.chord(0)
+        mx.kick(sg.at(b), taiko(40), 1.2)
+        mx.add("music", sg.at(b), strings([m + 12 for m in tri] + [tri[0] + 24], 3.2, cut=2200), 1.2, verb=0.8)
+        mx.add("music", sg.at(b), choir([m + 12 for m in tri], 3.2, "a"), 1.2, verb=0.8)
+    sg.outro(end_chord)
+
+STYLES = {"dark": song_dark, "rock": song_rock, "epic": song_epic, "orchestral": song_orchestral}
 
 def render(path, spec, phases, end_beat, tempo=()):
     sg = Song(spec, phases, end_beat, tempo)
