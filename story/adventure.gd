@@ -8,8 +8,11 @@ var printing:Tween
 const UI = preload("res://interface/ego_theme.gd")
 const BOOK = preload("res://story/chapter.json")
 const NEL = preload("res://story/nel_clubs.json")
+const MARKET = preload("res://story/nel_market.gd")
 const FIELD = preload("res://gameplay/Training.tscn")
 const HERO = preload("res://assets/ui/grise.svg")
+const MARKET_STEPS = ["scout","auction","offers","sign","duel"]
+const DUEL_SCENARIO = 9
 const CYAN = Color("60ecff")
 const GOLD = Color("ffd66b")
 const PALE = Color("afc8dc")
@@ -211,7 +214,7 @@ func read_slot(slot:String)->Dictionary:
 	elif data.get("script_revision",0)<74 and current.has("added_at") and data.line>=current.added_at:
 		data.line+=4
 	if data.line>current.lines.size(): return {}
-	if data.get("stage") not in ["talk","reply","master","master_reply","hub","play","result","final"]: return {}
+	if data.get("stage") not in ["talk","reply","master","master_reply","market","hub","play","result","final"]: return {}
 	if not data.get("log") is Array or not data.get("flags") is Dictionary or not data.get("match") is Dictionary: return {}
 	if data.pick<0 or data.pick>=current.choices.size(): return {}
 	if data.stage in ["hub","play","result"] and data.ch not in [1,2,3,4,5,6]: return {}
@@ -219,10 +222,14 @@ func read_slot(slot:String)->Dictionary:
 	if not data.has_all(["result","club","bonus","won","intro"]): return {}
 	# Preserve the old scouting index and migrate the abbreviated club name.
 	# A completed legacy scouting run is never forced through the new interview.
-	if data.ch==6 and data.part==2 and data.stage!="talk":
+	if data.ch==6 and data.part==2 and data.stage!="talk" and not data.flags.has("nel_signed_id"):
 		var club:Dictionary=NEL.data[data.pick]
 		data.club=club.name
 		data.flags["nel_club_id"]=club.id
+	if data.stage=="market":
+		if data.ch!=6 or data.part!=2 or data.line!=current.lines.size(): return {}
+		var market:Variant=data.flags.get("nel_market")
+		if not market is Dictionary or market.get("step") not in MARKET_STEPS or not market.get("levers") is Array: return {}
 	if data.stage in ["master","master_reply"]:
 		if data.ch!=6 or data.part!=2 or data.line!=current.lines.size(): return {}
 		if data.stage=="master_reply":
@@ -347,7 +354,7 @@ func test_chapters():
 	test_mode=false
 	archive=false
 	state=read_slot("auto")
-	screen("test_chapters","TEST CAPITOLI   /   V9.7.3")
+	screen("test_chapters","TEST CAPITOLI   /   V9.7.4")
 	txt("Seleziona un capitolo senza avanzare nella storia.",64,100,1150,40,23,PALE)
 	for i in 7:
 		var y:int=145+i*64
@@ -390,6 +397,7 @@ func route():
 	match state.stage:
 		"talk","reply": dialogue()
 		"master","master_reply": master_dialogue()
+		"market": market_screen()
 		"hub": hub()
 		"play": play_task()
 		"result": result_screen()
@@ -1464,7 +1472,7 @@ func launch(free:bool):
 	else:
 		field.sim.pair_drill=state.ch==4
 		field.holder_override=1 if state.ch==4 and state.pick==1 else 0
-		field.scenario=6 if state.ch==4 else (int(selected_club().scenario) if state.ch==6 else 8)
+		field.scenario=6 if state.ch==4 else (DUEL_SCENARIO if state.ch==6 and state.flags.get("nel_duel",false) else (int(selected_club().scenario) if state.ch==6 else 8))
 		field.reset_scenario()
 
 func confirm_concede():
@@ -1510,7 +1518,7 @@ func abort_task():
 	var free:bool=is_instance_valid(field) and field.standalone
 	remove_field()
 	if free: home(); return
-	state.stage="hub"
+	state.stage="market" if state.flags.get("nel_duel",false) else "hub"
 	route()
 
 func finish(ok:bool,detail:String):
@@ -1568,11 +1576,12 @@ func nel_result():
 		txt("Grise  /  Puoi chiamarmi Grise.\nKaiser  /  Non esagerare.",682,392,530,89,22)
 		txt("Potenza, lettura dello spazio e tiro di prima. Ecco la mia formula.",682,484,532,98,21,CYAN)
 	btn("Riprova",679,615,170,begin)
-	btn("Conferma   /   +%d XP"%(50 if state.won else 15),861,615,365,advance,true)
+	btn("Mercato   →",861,615,365,enter_market,true)
 
 func result_screen():
 	if state.ch==6:
-		nel_result()
+		if state.flags.get("nel_duel",false): duel_result()
+		else: nel_result()
 		return
 	if state.ch in [1,2,3,4,5] and chapter().has("post_vn"):
 		chapter1_result()
@@ -1686,3 +1695,159 @@ func save_print(kind:String,area:Rect2):
 	if not layer.has_node("Receipt"):
 		txt("",57,655,1145,50,16,GOLD).name="Receipt"
 	layer.get_node("Receipt").text="Salvato in "+path if err==OK else "Salvataggio non riuscito"
+
+
+# ---- Chapter 06: scouting, auction, offers, signing and final duel (V9.7.4) ----
+# The trial reward is granted once by advance() after the duel, as before.
+# Market progress lives in flags.nel_market and is replayed deterministically.
+func market_state()->Dictionary:
+	var m:Variant=state.flags.get("nel_market")
+	if not m is Dictionary or m.get("step") not in MARKET_STEPS or not m.get("levers") is Array:
+		m={"step":"scout","levers":[]}
+		state.flags["nel_market"]=m
+	return m
+
+func market_offers()->Array:
+	return MARKET.auction(MARKET.profile(state),market_state().levers)
+
+func club_by_id(id:String)->Dictionary:
+	for club in NEL.data:
+		if club.id==id: return club
+	return {}
+
+func enter_market():
+	if state.ch!=6 or state.stage!="result" or state.flags.get("nel_duel",false): return
+	state.flags["nel_trial_won"]=state.won
+	state.flags["nel_trial_result"]=state.result
+	state.flags["nel_market"]={"step":"scout","levers":[]}
+	state.stage="market"
+	route()
+
+func market_step(step:String):
+	market_state().step=step
+	route()
+
+func market_screen():
+	var m:=market_state()
+	screen("market","06   /   MERCATO   •   "+state.club.to_upper())
+	match m.step:
+		"scout": market_scout()
+		"auction": market_auction()
+		"offers","sign": market_offers_screen(m.step=="sign")
+		"duel": market_duel()
+
+func market_header(title:String,note:String):
+	box(36,102,1208,586,PAPER)
+	Art.headline(txt(title,62,110,1155,62,38,BLACK))
+	txt(note,65,170,1150,40,21,BLUE)
+
+func market_scout():
+	market_header("SCOUTING","Gli osservatori della lega hanno visto il tuo provino. Ecco quanto interessi ai cinque club.")
+	var rows:Array=MARKET.scouting(MARKET.profile(state))
+	for i in rows.size():
+		var club:=club_by_id(rows[i].id)
+		var y:int=215+i*76
+		var value:int=rows[i].interest
+		box(63,y,1155,70,Color("dce5f1"))
+		box(63,y,6,70,Color(club.accent))
+		crest(club,78,y+7)
+		txt(club.name,147,y+3,300,36,22,BLACK)
+		txt(club.master,147,y+33,300,34,17,BLUE)
+		box(470,y+27,500,16,Color("b7c7da"))
+		box(470,y+30,5*value,16,Color(club.accent))
+		txt("INTERESSE  %d"%value,990,y+3,220,36,19,BLACK).name="Interest"+str(i)
+		txt("Grado  "+MARKET.grade(value),990,y+34,220,36,19,BLUE)
+	btn("Apri l'asta   →",950,628,266,market_step.bind("auction"),true).name="ToAuction"
+
+func market_auction():
+	var m:=market_state()
+	var round_index:int=m.levers.size()
+	if round_index>=MARKET.ROUNDS:
+		market_step("offers")
+		return
+	market_header("ASTA   /   ROUND %d di %d"%[round_index+1,MARKET.ROUNDS],"Su quale richiesta spingi? I club rilanciano di più dove sono più forti.")
+	var offers:=market_offers()
+	for i in offers.size():
+		var offer:Dictionary=offers[i]
+		var club:=club_by_id(offer.id)
+		var y:int=219+i*62
+		box(63,y,1155,56,Color("dce5f1"))
+		box(63,y,6,56,Color(club.accent))
+		txt(club.name,84,y,300,56,21,BLACK)
+		txt("Ingaggio ¥%d M     Minuti %d%%     Libertà %d/9"%[MARKET.salary(offer.money),MARKET.minutes_percent(offer.minutes),offer.freedom],400,y,800,56,19,BLUE)
+	for i in MARKET.LEVERS.size():
+		btn(MARKET.LEVER_NAMES[i],68+386*i,612,370,market_lever.bind(i),i==0).name="Lever"+str(i)
+
+func market_lever(i:int):
+	if state.stage!="market" or market_state().step!="auction" or i<0 or i>=MARKET.LEVERS.size(): return
+	var m:=market_state()
+	if m.levers.size()>=MARKET.ROUNDS: return
+	m.levers.append(i)
+	if m.levers.size()>=MARKET.ROUNDS: m.step="offers"
+	route()
+
+func market_offers_screen(signing:bool):
+	market_header("OFFERTE" if not signing else "FIRMA","Ordinate per valore complessivo." if not signing else "Scegli il club con cui firmare. La sfida conclusiva si gioca con la sua maglia.")
+	var offers:=market_offers()
+	for i in offers.size():
+		var offer:Dictionary=offers[i]
+		var club:=club_by_id(offer.id)
+		var y:int=215+i*76
+		box(63,y,1155,70,Color("dce5f1"))
+		box(63,y,6,70,Color(club.accent))
+		crest(club,78,y+7)
+		txt(club.name,147,y+3,300,36,22,BLACK)
+		txt("Valore %d"%offer.value,147,y+33,300,34,17,BLUE)
+		txt("Ingaggio ¥%d M\nMinuti %d%%   Libertà %d/9"%[MARKET.salary(offer.money),MARKET.minutes_percent(offer.minutes),offer.freedom],470,y+4,500,72,20,BLACK)
+		if signing: btn("Firma",985,y+8,211,sign_club.bind(offer.id)).name="Sign"+offer.id
+	if not signing: btn("Scegli il club   →",950,628,266,market_step.bind("sign"),true).name="ToSign"
+
+func sign_club(id:String):
+	if state.stage!="market" or market_state().step!="sign": return
+	var offer:=MARKET.find_offer(market_offers(),id)
+	if offer.is_empty(): return
+	state.club=club_by_id(id).name
+	state.flags["nel_signed_id"]=id
+	state.flags["nel_offer"]=offer
+	market_state().step="duel"
+	route()
+
+func market_duel():
+	var club:=club_by_id(str(state.flags.get("nel_signed_id","")))
+	if club.is_empty():
+		market_step("sign")
+		return
+	market_header("SFIDA CONCLUSIVA","Kaiser ti aspetta con la maglia %s. Chemical Reaction: tre passaggi e un gol."%club.name)
+	crest(club,78,230,layer,2.0)
+	txt("Il contratto non è ancora firmato. Dimostra che le tue caratteristiche sono sufficienti.",230,230,950,100,26,BLACK)
+	btn("Inizia la sfida",68,612,370,start_duel,true).name="StartDuel"
+	btn("Cambia club",452,612,260,market_step.bind("sign"))
+
+func start_duel():
+	if state.stage!="market" or market_state().step!="duel": return
+	state.flags["nel_duel"]=true
+	state.tries=0
+	begin()
+
+func duel_result():
+	var club:=club_by_id(str(state.flags.get("nel_signed_id","")))
+	screen("result","06   /   SFIDA CONCLUSIVA")
+	box(36,102,1208,586,PAPER)
+	crest(club,78,150,layer,2.0)
+	Art.headline(txt("DUELLO VINTO" if state.won else "DUELLO PERSO",230,140,950,80,52,BLACK))
+	txt(state.result,230,230,950,50,24,BLUE)
+	txt("Kaiser  /  Non male, piccolo egoista." if state.won else "Kaiser  /  Succede. Il contratto resta, la prossima volta no.",230,300,950,80,26,BLACK)
+	txt("+%d XP"%(25 if state.won else 10),230,400,300,50,26,BLUE)
+	btn("Riprova",72,600,250,start_duel)
+	btn("Conferma   /   Firma",420,600,360,finish_duel,true)
+
+func finish_duel():
+	if state.ch!=6 or not state.flags.get("nel_duel",false): return
+	var won:bool=state.won
+	state.flags["nel_duel_won"]=won
+	state.flags.erase("nel_duel")
+	state.flags.erase("nel_market")
+	if not test_mode: state.xp+=25 if won else 10
+	state.won=bool(state.flags.get("nel_trial_won",true))
+	state.result=str(state.flags.get("nel_trial_result",""))
+	advance()

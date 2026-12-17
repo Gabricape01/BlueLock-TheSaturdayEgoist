@@ -1,5 +1,10 @@
 # Changelog
 
+## V9.7.4 · Scouting, asta e sfida conclusiva (capitolo 06)
+
+Dopo il provino la conferma porta al **Mercato**: scouting (interesse dei cinque club in base a esito, prove vinte, intesa, rivalità, controllo e club provato), asta in tre round (si spinge su Ingaggio, Minuti da titolare o Libertà di tiro; i club rilanciano di più dove sono forti), offerte ordinate per valore, scelta del club con cui firmare e sfida conclusiva (Chemical Reaction, scenario 10) con la maglia scelta. Il club firmato compare in contratto e carta giocatore. Logica deterministica e senza casualità in story/nel_market.gd; avanzamento salvato in flags.nel_market e ripreso da autosave e salvataggio manuale. La ricompensa del provino resta assegnata una sola volta; la sfida aggiunge +25 XP (vinta) o +10 XP (persa) e non blocca la storia. Nessuna modifica a fisica, motore o capitoli 00–05/07.
+Test: nuova suite tests/test_ch06_market.gd (274 controlli headless: logica, interfaccia, salvataggio, ripresa, abbandono del duello, QA), test_ch06 943 controlli, test_adventure, test_story_pair, test_story_content, test_visual, test_immersion, test_polish, test_balance e test_ch05 superati con Godot 4.6 locale. Nessuna cattura grafica nuova, nessun test su dispositivo, CI e build Android/Windows da verificare. tests/validate_assets.py termina con KeyError 'skins' anche senza queste modifiche (da indagare). Non implementati: arte dedicata e dialoghi parlati per asta e offerte, bilanciamento su dispositivo.
+
 ## V9.7.3 · Dialoghi della Neo Egoist League
 
 Test capitoli → 06 → Capitolo completo. Le battute usano lo sfondo e gli sprite separati dei capitoli precedenti. Vignetta + apre la tavola corrispondente. Il Kaiser Impact appare durante la narrazione fuori campo. Solo selezione permette di provare i cinque colloqui. I sei nuovi personaggi hanno una posa ciascuno, separata dalla galleria delle 100 pose.
