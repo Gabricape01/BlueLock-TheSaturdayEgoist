@@ -20,21 +20,19 @@ func run():
 	r.set_process(false)
 	r.use_audio = false
 	if r.player != null: r.player.stop()
-	for i in 6:
-		var n: Dictionary = r.notes[i]
-		if n.type == "fake": continue
-		r.advance(n.t - r.t)
-		r.press(n.side)
-		r.advance(0.03)
-		r.release(n.side)
-	r.advance(r.notes[7].t - 0.7 - r.t)
-	await shot("02_rhythm_ch03")
+	play_until(r, r.phases[1].t + 0.3)
+	await shot("02_rhythm_phase_banner")
+	play_until(r, r.phases[4].t + 4.6)
+	await shot("03_rhythm_swipe_phase")
+	play_until(r, r.phases[5].t + 3.3)
+	await shot("08_rhythm_finale_flow")
 	a.start_minigame("rhythm", "ch01_varchi")
 	r = a.minigame
 	r.set_process(false)
+	r.use_audio = false
 	if r.player != null: r.player.stop()
-	r.advance(r.notes[3].t - 0.5 - r.t)
-	await shot("03_rhythm_ch01")
+	play_until(r, r.phases[2].t + 4.0)
+	await shot("09_rhythm_ch01_double")
 	a.start_minigame("qte", "ch05_decisivo")
 	var q = a.minigame
 	q.set_process(false)
@@ -50,11 +48,33 @@ func run():
 	a.start_minigame("rhythm", "ch05_tunnel")
 	r = a.minigame
 	r.set_process(false)
+	r.use_audio = false
 	if r.player != null: r.player.stop()
-	r.advance(r.song_length() + 0.2 - r.t)
+	play_until(r, r.song_length() + 0.2)
 	await shot("07_rhythm_result")
 	print("PASS captured %d minigame screenshots" % count)
 	quit(0)
+
+# Plays perfectly (skipping one note in nine, for a realistic run) up to a time.
+func play_until(r, time: float) -> void:
+	var events: Array = []
+	var k := 0
+	for n in r.notes:
+		k += 1
+		if n.state != "wait" or n.type == "fake" or k % 9 == 0: continue
+		if n.t > time: break
+		if n.type == "swipe": events.append([n.t, 2, n.side])
+		else:
+			events.append([n.t, 0, n.side])
+			var up: float = n.t + (n.len if n.type == "hold" else 0.03)
+			if up <= time: events.append([up, 1, n.side])
+	events.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] == 1 and b[1] != 1))
+	for e in events:
+		if e[0] > r.t: r.advance(e[0] - r.t)
+		if e[1] == 0: r.press(e[2])
+		elif e[1] == 2: r.swipe(e[2])
+		else: r.release(e[2])
+	if time > r.t: r.advance(time - r.t)
 
 func shot(title: String):
 	for i in 4: await process_frame

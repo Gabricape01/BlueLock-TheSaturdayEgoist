@@ -1,5 +1,13 @@
 # Changelog
 
+## V9.7.6 · Ritmo v2: grafica e fasi progressive
+
+Ritmo rifatto graficamente e più lungo: corsie in prospettiva con griglia che scorre, cerchi di colpo a terra, barre Flow e Duello, pillole delle fasi in alto, fascia di annuncio a ogni nuova fase, sprite di Grise e del rivale con aura in Flow, risultato con stelle e statistiche.
+- Fasi progressive per traccia (velocità crescente): Tocco → Finte → Doppio passo → Scivolata → Tiro. Nuove note: **scivolata** (viola, swipe verso l'alto o W/Su, da non toccare), **doppio** (due lati insieme, bonus), **tiro** (due lati insieme, spinge il duello).
+- **Flow**: si carica con i colpi, a pieno 8 s di punti ×2. Moltiplicatore combo fino a ×4. **Duello**: ogni frase completata spinge la barra contro il rivale; errori e finte toccate la abbassano.
+- Tracce rigenerate da tools/minigames/gen_charts.py: cap. 01 112 note ~66 s, cap. 03 201 note ~96 s, cap. 05 91 note ~78 s.
+Test: tests/test_minigames.gd 92 PASS headless (Godot 4.6 locale); nove catture controllate (tests/render_minigames.gd). Nessuna prova su dispositivo. QTE invariato, da ridisegnare.
+
 ## V9.7.5 · Minigiochi Ritmo e QTE (sezione di prova)
 
 Nuova voce **Minigiochi** nel menu principale, separata dalla campagna: Tiro disegnato (allenamento libero esistente), Ritmo e QTE giocabili uno per uno. I record (stelle) si salvano in un file a parte e non toccano autosave o salvataggio manuale.

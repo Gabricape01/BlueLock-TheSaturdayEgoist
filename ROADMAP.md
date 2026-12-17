@@ -3,6 +3,9 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.7.6 · Ritmo v2 (sviluppata, CI da verificare)
+Grafica nuova, fasi progressive con scivolata, doppio, tiro, Flow e duello; tracce 66–96 s. Gate: test_minigames 92 PASS, 9 catture controllate, APK debug in CI. Da fare: prova su Android reale, ridisegno completo del QTE.
+
 ## V9.7.5 · Minigiochi Ritmo e QTE (sviluppata, CI da verificare)
 Menu principale → Minigiochi: Tiro disegnato, Ritmo (3 tracce) e QTE (5 pacchetti) provabili singolarmente, fuori dalla campagna. Piano: alternare nei capitoli tiro disegnato, ritmo e QTE.
 Gate: tests/test_minigames.gd 81 PASS, regressioni invariate, 7 catture controllate, APK debug in CI. Da fare: inserimento nella sequenza dei capitoli, QTE dentro la partita 4v4, calibrazione audio e multitouch su Android reale.

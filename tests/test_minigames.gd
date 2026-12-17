@@ -27,12 +27,16 @@ func perfect(r) -> void:
 	var events: Array = []
 	for n in r.notes:
 		if n.type == "fake": continue
+		if n.type == "swipe":
+			events.append([n.t, 2, n.side])
+			continue
 		events.append([n.t, 0, n.side])
 		events.append([n.t + (n.len if n.type == "hold" else 0.03), 1, n.side])
-	events.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] > b[1]))
+	events.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] == 1 and b[1] != 1))
 	for e in events:
 		step_to(r, e[0] + r.latency)
 		if e[1] == 0: r.press(e[2])
+		elif e[1] == 2: r.swipe(e[2])
 		else: r.release(e[2])
 	step_to(r, r.song_length() + 0.1)
 
@@ -44,7 +48,14 @@ func first(r, type: String) -> Dictionary:
 func rhythm_tests() -> void:
 	for id in CHARTS:
 		var data := chart(id)
-		check(data.notes.size() >= 12 and data.has("bpm") and data.stars.size() == 3, id + " chart loads")
+		check(data.notes.size() >= 80 and data.has("bpm") and data.stars.size() == 3 and data.phases.size() >= 4, id + " chart loads with phases")
+		var last: float = 0.0
+		for raw in data.notes: last = maxf(last, float(raw.b) + float(raw.get("len", 0.0)))
+		check(last * 60.0 / float(data.bpm) >= 60.0, id + " lasts at least 60 s")
+		var speeds: Array = data.phases.map(func(ph): return float(ph.scroll))
+		var faster := true
+		for k in range(1, speeds.size()): faster = faster and speeds[k] < speeds[k - 1]
+		check(faster, id + " speeds up phase after phase")
 		var r = RHYTHM.new()
 		r.setup(data)
 		perfect(r)
@@ -91,6 +102,36 @@ func rhythm_tests() -> void:
 	step_to(r, hold.t + hold.len * 0.3)
 	r.release(hold.side)
 	check(hold.state == "miss", "hold released early is missed")
+	r.free()
+	r = RHYTHM.new()
+	r.setup(data)
+	var sw: Dictionary = first(r, "swipe")
+	step_to(r, sw.t)
+	r.press(sw.side)
+	check(sw.state == "wait", "a plain tap does not clear a swipe note")
+	r.swipe(sw.side)
+	check(sw.state == "hit", "swipe up clears the sliding tackle")
+	r.release(sw.side)
+	r.free()
+	r = RHYTHM.new()
+	r.setup(data)
+	var dbl: Dictionary = first(r, "double")
+	var mate: Dictionary = r.partner(dbl)
+	step_to(r, dbl.t)
+	var before_points: int = r.points
+	r.press(0)
+	r.press(1)
+	check(dbl.state == "hit" and mate.state == "hit" and r.points - before_points >= 300 + 500, "double step pays a bonus with both thumbs")
+	r.free()
+	r = RHYTHM.new()
+	r.setup(data)
+	step_to(r, r.phases[2].t + 0.01)
+	check(r.phase_index == 2, "phase advances with the song")
+	r.free()
+	r = RHYTHM.new()
+	r.setup(data)
+	perfect(r)
+	check(r.stats.flows >= 1 and r.stats.phrases >= 1 and r.points > 0, "perfect run triggers Flow and beats the defender")
 	r.free()
 	r = RHYTHM.new()
 	r.setup(data, true)
