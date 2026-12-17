@@ -13,7 +13,7 @@ const FIELD = preload("res://gameplay/Training.tscn")
 const RHYTHM = preload("res://story/minigames/rhythm.gd")
 const QTE = preload("res://story/minigames/qte.gd")
 const RHYTHM_MATCH = preload("res://story/minigames/rhythm_match.gd")
-const RHYTHM_CHARTS = ["ch01_varchi","ch03_cambi","ch05_tunnel"]
+const RHYTHM_CHARTS = ["ch00_replay","ch01_varchi","ch02_terzo_uomo","ch03_cambi","ch04_punto_cieco","ch05_tunnel","ch06_munchen","ch06_manshine","ch06_barcha","ch06_ubers","ch06_paris","ch06_kaiser","ch07_settimo"]
 const QTE_PACKS = ["ch00_replay","ch02_terzo_uomo","ch04_punto_cieco","ch05_decisivo","ch06_kaiser"]
 const HERO = preload("res://assets/ui/grise.svg")
 const MARKET_STEPS = ["scout","auction","offers","sign","duel"]
@@ -21,8 +21,12 @@ const DUEL_SCENARIO = 9
 const VERSION = "V9.9.0"
 # Story wiring of the minigames: a Rhythm warm-up, then an Ego Striker
 # finisher (level index in gameplay/hero_levels.json) or the chapter's match.
-const STORY_RHYTHM = {1:"ch01_varchi",3:"ch03_cambi",5:"ch05_tunnel"}
-const STORY_STRIKER = {1:1,3:9}
+# Every story trial is a Rhythm track. Chapter 06 picks the track of the
+# chosen club, and the Kaiser duel has its own boss track.
+const STORY_RHYTHM = {0:"ch00_replay",1:"ch01_varchi",2:"ch02_terzo_uomo",3:"ch03_cambi",4:"ch04_punto_cieco",5:"ch05_tunnel",6:"ch06_",7:"ch07_settimo"}
+# Lowest level allowed in each chapter (0 Facile ... 3 World Class).
+const MIN_LEVEL = [0,0,0,0,1,1,1,3]
+const PASS_STARS = 2
 const STAR_XP = 5
 const STAR_FLOW = 2
 const STAR_FLOW_MAX = 20
@@ -48,6 +52,7 @@ var field
 var slow := false
 var assist := false
 var rhythm_level := 1
+var rhythm_pick := 1
 var line_label: Label
 var hero := Vector2(640,350)
 var target := hero
@@ -405,9 +410,18 @@ func minigames():
 	btn("Ego Striker   %d/%d ★"%[striker.total_stars(),striker.levels().size()*3],80,270,338,hero_map,true).name="Hero"
 	btn("Allenamento libero",80,336,338,play_shot).name="Shot"
 	txt("Scenari liberi: scegli dal menu di pausa.",80,398,338,50,17,PALE)
-	for i in RHYTHM_CHARTS.size():
-		var data:=minigame_data("rhythm",RHYTHM_CHARTS[i])
-		btn(str(data.get("title","?")).replace("Cap. ","")+stars_text(RHYTHM_CHARTS[i]),470,270+i*66,338,start_minigame.bind("rhythm",RHYTHM_CHARTS[i]),i==1).name="Rhythm"+str(i)
+	rhythm_pick=clampi(rhythm_pick,0,RHYTHM_CHARTS.size()-1)
+	var pick_id:String=RHYTHM_CHARTS[rhythm_pick]
+	var pick_data:=minigame_data("rhythm",pick_id)
+	btn("◀",470,262,64,shift_rhythm_pick.bind(-1)).name="RhythmPrev"
+	btn("▶",744,262,64,shift_rhythm_pick.bind(1)).name="RhythmNext"
+	var track:=txt(str(pick_data.get("title","?")).replace("Cap. ",""),540,262,198,58,17)
+	track.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	track.name="RhythmTrack"
+	btn("Gioca"+stars_text(pick_id),470,330,338,start_minigame.bind("rhythm",pick_id),true).name="RhythmPlay"
+	var earned:=0
+	for id in RHYTHM_CHARTS: earned+=minigame_best(id)
+	txt("Traccia %d / %d   ·   %d / %d ★"%[rhythm_pick+1,RHYTHM_CHARTS.size(),earned,RHYTHM_CHARTS.size()*3],470,396,338,40,16,PALE)
 	btn("Livello   ·   "+RHYTHM.LEVEL_NAMES[rhythm_level],470,478,338,cycle_rhythm_level).name="RhythmLevel"
 	txt(["Più tempo, meno note, 8 errori concessi.","5 errori di fila = duello perso.","Finestre strette, note più fitte.","Note velocissime, 3 errori di fila."][rhythm_level],470,540,338,40,15,PALE)
 	for i in QTE_PACKS.size():
@@ -436,12 +450,12 @@ func match_menu():
 		txt(rules[i],64,140+i*32,1150,30,18,Color.WHITE if i<3 else GOLD)
 	var all:=match_list()
 	for i in all.size():
-		var x:int=64+i*390
-		box(x,290,370,270,Color("10233a"))
-		box(x,290,370,5,GOLD)
-		Art.headline(txt(str(all[i].title).replace("Partita · ",""),x+16,302,340,44,24,GOLD))
-		txt(str(all[i].get("intro","")),x+16,348,340,90,16,PALE)
-		btn("Gioca"+stars_text(str(all[i].id)),x+16,486,338,start_match.bind(i),i==0).name="Match"+str(i)
+		var x:int=64+i*290
+		box(x,290,272,270,Color("10233a"))
+		box(x,290,272,5,GOLD)
+		Art.headline(txt(str(all[i].title),x+14,302,248,44,22,GOLD))
+		txt(str(all[i].get("intro","")),x+14,348,248,110,16,PALE)
+		btn("Gioca"+stars_text(str(all[i].id)),x+14,486,244,start_match.bind(i),i==0).name="Match"+str(i)
 	btn("Livello   ·   "+RHYTHM.LEVEL_NAMES[rhythm_level],64,596,338,cycle_match_level).name="MatchLevel"
 	btn("Minigiochi",885,648,330,minigames)
 
@@ -468,6 +482,10 @@ func start_match(index:int):
 func shift_latency(step:int):
 	latency_ms=clampi(latency_ms+step,-200,200)
 	save_prefs()
+	minigames()
+
+func shift_rhythm_pick(step:int):
+	rhythm_pick=posmod(rhythm_pick+step,RHYTHM_CHARTS.size())
 	minigames()
 
 func cycle_rhythm_level():
@@ -522,6 +540,7 @@ func start_minigame(kind:String,id:String):
 	if kind=="rhythm":
 		node=RHYTHM.new()
 		node.setup(data,false,latency_ms,rhythm_level)
+		node.board_path=prefix+"minigames.cfg"
 	else:
 		node=QTE.new()
 		node.setup(data,assist)
@@ -603,7 +622,9 @@ func route():
 		"brief": briefing()
 		"play": play_task()
 		"result": result_screen()
-		"final": ending()
+		"final":
+			if state.ch==7 and not state.flags.get("rhythm7",false) and not state.flags.get("signed",false): story_rhythm()
+			else: ending()
 
 func extras():
 	screen("extras","ARCHIVIO   /   DIALOGHI")
@@ -994,7 +1015,8 @@ func next_line():
 			return
 		if archive: archive=false; extras(); return
 		state.stage="final" if state.ch==7 else ("play" if state.ch==0 else "brief")
-		if state.ch==0: advance(); return
+		route()
+		return
 	else: state.line+=1
 	if archive: dialogue()
 	else: route()
@@ -1455,7 +1477,7 @@ func charge()->int:
 # Stars earned in the story minigames: best per chapter and per game.
 func chapter_stars(ch:int=-1)->int:
 	if ch<0: ch=state.ch
-	return int(state.flags.get("stars_rhythm%d"%ch,0))+int(state.flags.get("stars_striker%d"%ch,0))
+	return int(state.flags.get("stars_rhythm%d"%ch,0))+int(state.flags.get("stars_kaiser%d"%ch,0))
 
 func total_stars()->int:
 	var n:=0
@@ -1472,21 +1494,25 @@ func reward_xp()->int:
 	return (50 if state.won else 15)+chapter_stars()*STAR_XP
 
 func plan_steps()->Array:
-	match state.ch:
-		1,3: return ["Ritmo   ·   "+rhythm_title(state.ch),"Ego Striker   ·   "+striker_title(state.ch)]
-		2: return ["Partita 3 contro 3   ·   sei azioni"]
-		4: return ["Smarcamento   ·   segui Isagi","2 contro 2"]
-		5: return ["Ritmo   ·   "+rhythm_title(5),"Partita 4 contro 4   ·   sei azioni"]
-		6: return ["Provino   ·   "+state.club,"Mercato e sfida con Kaiser"]
-	return []
+	var steps:=["Ritmo   ·   "+rhythm_title(state.ch)+"   ·   "+RHYTHM.LEVEL_NAMES[story_level()]]
+	if state.ch==6: steps.append("Mercato e duello con Kaiser")
+	steps.append("Per andare avanti servono %s"%"★".repeat(PASS_STARS))
+	return steps
+
+func story_track(ch:int=-1)->String:
+	if ch<0: ch=state.ch
+	if not STORY_RHYTHM.has(ch): return ""
+	if ch==6:
+		if state.flags.get("nel_duel",false): return "ch06_kaiser"
+		return "ch06_"+str(selected_club().id)
+	return STORY_RHYTHM[ch]
+
+func story_level(ch:int=-1)->int:
+	if ch<0: ch=state.ch
+	return maxi(rhythm_level,MIN_LEVEL[clampi(ch,0,MIN_LEVEL.size()-1)])
 
 func rhythm_title(ch:int)->String:
-	return str(minigame_data("rhythm",STORY_RHYTHM[ch]).get("title","Ritmo")).get_slice("·",1).strip_edges()
-
-func striker_title(ch:int)->String:
-	var all:Array=HERO_MODE.new(prefix+"hero.json").levels()
-	var i:int=STORY_STRIKER[ch]
-	return str(all[i].title) if i<all.size() else "Tiro"
+	return str(minigame_data("rhythm",story_track(ch)).get("title","Ritmo")).get_slice("·",1).strip_edges()
 
 # Short stop between the last dialogue and the trial. The block is optional.
 func briefing():
@@ -1503,15 +1529,73 @@ func briefing():
 		box(72,262+i*70,5,58,CYAN)
 		txt("%d   ·   %s"%[i+1,steps[i]],92,262+i*70,730,58,22)
 	if STORY_RHYTHM.has(state.ch):
-		btn("Ritmo   ·   "+RHYTHM.LEVEL_NAMES[rhythm_level],860,266,330,cycle_story_rhythm_level).name="BriefLevel"
-	txt("Stelle %d   ·   Flow iniziale %d%%"%[total_stars(),charge()],860,340,340,48,20,GOLD)
-	txt("Ogni stella dei minigiochi: +%d XP a fine capitolo e +%d%% di Flow nelle partite."%[STAR_XP,STAR_FLOW],72,420,1100,44,18,PALE)
+		var level_btn:=btn("Livello   ·   "+RHYTHM.LEVEL_NAMES[story_level()],860,266,330,cycle_story_rhythm_level)
+		level_btn.name="BriefLevel"
+		level_btn.disabled=MIN_LEVEL[state.ch]>=RHYTHM.LEVEL_NAMES.size()-1
+		if MIN_LEVEL[state.ch]>0: txt("Da qui niente "+RHYTHM.LEVEL_NAMES[MIN_LEVEL[state.ch]-1],860,312,340,28,16,PALE)
+	txt("Stelle %d   ·   XP %d"%[total_stars(),state.xp],860,340,340,48,20,GOLD)
+	txt("Ogni stella: +%d XP a fine capitolo. Gli XP sbloccano le abilità Ego."%STAR_XP,72,420,760,44,18,PALE)
+	if STORY_RHYTHM.has(state.ch):
+		var names:=[]
+		for id in equipped_ego(): names.append(ego_info(id).name)
+		btn("Abilità Ego   ·   %d/%d"%[names.size(),ego_slots()],860,500,330,ego_screen).name="BriefEgo"
+		txt(", ".join(names) if names else "Nessuna abilità attiva",860,548,340,40,16,PALE)
 	btn("Inizia la prova   →",72,600,380,begin,true).name="BriefStart"
 	btn("Blocco 09   ·   facoltativo",470,600,360,open_block).name="BriefBlock"
 	btn("Salva",1050,600,150,manual)
 
+# Ego abilities unlock with campaign XP (never spent) and are equipped in
+# a limited number of slots: one, two from chapter 05.
+func ego_slots()->int:
+	return 2 if state.ch>=5 else 1
+
+func ego_info(id:String)->Dictionary:
+	for e in RHYTHM.EGO:
+		if e.id==id: return e
+	return {}
+
+func ego_unlocked(id:String)->bool:
+	var e:=ego_info(id)
+	return not e.is_empty() and int(state.xp)>=int(e.xp)
+
+func equipped_ego()->Array:
+	var out:=[]
+	for id in state.flags.get("ego",[]):
+		if ego_unlocked(str(id)) and not out.has(str(id)) and out.size()<ego_slots(): out.append(str(id))
+	return out
+
+func toggle_ego(id:String):
+	var list:=equipped_ego()
+	if list.has(id): list.erase(id)
+	elif ego_unlocked(id):
+		if list.size()>=ego_slots(): list.pop_front()
+		list.append(id)
+	state.flags["ego"]=list
+	write_slot()
+	ego_screen()
+
+func ego_screen():
+	screen("ego","ABILITÀ EGO")
+	txt("XP %d   ·   slot %d   ·   le abilità si sbloccano con l’esperienza e valgono in tutti i brani della storia."%[state.xp,ego_slots()],64,96,1150,40,20,PALE)
+	var on:=equipped_ego()
+	for i in RHYTHM.EGO.size():
+		var e:Dictionary=RHYTHM.EGO[i]
+		var x:int=48+i*300
+		var open:=ego_unlocked(e.id)
+		box(x,150,284,420,Color("10233a") if open else Color("0b1726"))
+		box(x,150,284,5,GOLD if on.has(e.id) else (CYAN if open else Color("2a3d52")))
+		Art.headline(txt(str(e.name).to_upper(),x+14,166,260,60,24,CYAN if open else Color("4c6178")))
+		txt(str(e.text),x+14,236,256,120,18,Color.WHITE if open else Color("4c6178"))
+		txt("%d XP"%int(e.xp),x+14,380,256,40,22,GOLD)
+		var b:=btn("Togli" if on.has(e.id) else ("Equipaggia" if open else "Bloccata"),x+14,490,256,toggle_ego.bind(e.id),on.has(e.id))
+		b.name="Ego_"+str(e.id)
+		b.disabled=not open
+	btn("Torna al briefing",885,648,330,briefing,true).name="EgoBack"
+
 func cycle_story_rhythm_level():
-	rhythm_level=(rhythm_level+1)%RHYTHM.LEVEL_NAMES.size()
+	var low:int=MIN_LEVEL[state.ch]
+	var span:int=RHYTHM.LEVEL_NAMES.size()-low
+	rhythm_level=low+(story_level()-low+1)%span
 	save_prefs()
 	briefing()
 
@@ -1526,51 +1610,67 @@ func begin():
 func play_task():
 	if state.ch==5 and state.match.is_empty() and state.tries==0 and not state.flags.get("u20_intro_seen",false):
 		u20_shot(0)
-	elif STORY_RHYTHM.has(state.ch) and state.match.is_empty() and not state.flags.has("rhythm"+str(state.ch)):
+	elif story_track()!="":
 		story_rhythm()
-	elif STORY_STRIKER.has(state.ch):
-		launch_striker()
-	elif state.ch==4 and not state.flags.has("trial4"):
-		trial("Smarcamento",false)
 	else: launch(false)
 
-# Rhythm warm-up inside a chapter. Stars are kept; losing still lets the
-# player continue (without stars), as the old lane trial did after a retry.
+# Every story trial is a Rhythm track. The chapter goes on only with
+# PASS_STARS stars; the end panel otherwise offers only Retry and Exit.
 func story_rhythm():
-	var id:String=STORY_RHYTHM[state.ch]
+	var id:=story_track()
 	var data:=minigame_data("rhythm",id)
 	if data.is_empty():
-		state.flags["rhythm"+str(state.ch)]=true
-		play_task()
+		push_warning("Missing story track "+id)
+		finish(true,"")
 		return
 	screen("rhythm","%02d   /   %s"%[state.ch,str(data.get("title","RITMO")).to_upper()])
 	score.silence()
 	var node:=RHYTHM.new()
-	node.setup(data,false,latency_ms,rhythm_level)
+	node.setup(data,false,latency_ms,story_level())
 	node.story_mode=true
+	node.pass_stars=PASS_STARS
+	node.ego=equipped_ego()
+	node.board_path=prefix+"minigames.cfg"
 	node.name="Minigame"
-	node.finished.connect(func(_ok,stars,_stats): keep_stars("stars_rhythm%d"%state.ch,stars); write_slot())
+	node.finished.connect(func(_ok,stars,_stats): story_stars(stars))
 	node.continue_requested.connect(rhythm_continue.call_deferred)
 	node.exit_requested.connect(rhythm_leave.call_deferred)
 	minigame=node
 	layer.add_child(node)
 
-func rhythm_continue():
-	if page!="rhythm" or state.stage!="play": return
-	remove_minigame()
-	state.flags["rhythm"+str(state.ch)]=true
+func story_stars_key()->String:
+	return "stars_kaiser6" if state.ch==6 and state.flags.get("nel_duel",false) else "stars_rhythm%d"%state.ch
+
+func story_stars(stars:int):
+	state.flags["last_stars"]=stars
+	keep_stars(story_stars_key(),stars)
 	write_slot()
-	play_task()
+
+func rhythm_continue():
+	if page!="rhythm" or state.stage not in ["play","final"]: return
+	var stars:int=int(state.flags.get("last_stars",0))
+	if stars<PASS_STARS: return
+	var title:=rhythm_title(state.ch)
+	remove_minigame()
+	state.flags.erase("last_stars")
+	if state.ch==0:
+		write_slot()
+		advance()
+	elif state.ch==7:
+		state.flags["rhythm7"]=true
+		route()
+	else:
+		finish(true,"%s   ·   %s"%[title,"★".repeat(stars)])
 
 func rhythm_leave():
 	if page!="rhythm": return
 	remove_minigame()
+	state.flags.erase("last_stars")
+	if state.ch in [0,7]:
+		write_slot()
+		home()
+		return
 	abort_task()
-
-func launch_striker():
-	launch(true,true)
-	field.enable_hero(prefix+"hero.json")
-	field.hero_load_level(STORY_STRIKER[state.ch],true)
 
 # Chapter 05 entrance: a skippable, save-safe real-time manga sequence.
 # Reuses the existing sprite library and location atlas until bespoke art arrives.
@@ -2156,7 +2256,7 @@ func duel_result():
 	txt(state.result,230,230,950,50,24,BLUE)
 	txt("Kaiser  /  Non male, piccolo egoista." if state.won else "Kaiser  /  Succede. Il contratto resta, la prossima volta no.",230,300,950,80,26,BLACK)
 	txt("+%d XP"%(25 if state.won else 10),230,400,300,50,26,BLUE)
-	btn("Riprova",72,600,250,start_duel)
+	btn("Riprova",72,600,250,begin)
 	btn("Conferma   /   Firma",420,600,360,finish_duel,true)
 
 func finish_duel():

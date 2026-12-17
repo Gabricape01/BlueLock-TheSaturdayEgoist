@@ -27,7 +27,7 @@ func step_to(r, time: float) -> void:
 func perfect(r) -> void:
 	var events: Array = []
 	for n in r.notes:
-		if n.type == "fake": continue
+		if n.type == "fake" or n.type == "foul": continue
 		var thumb: int = r.thumb_for(n.side, n.t)
 		if n.type == "swipe":
 			events.append([n.t, 2, thumb])
@@ -64,6 +64,8 @@ func rhythm_tests() -> void:
 		for raw in data.notes:
 			var tags: Array = [str(raw.type)]
 			if raw.get("late", false): tags.append("late")
+			if raw.has("chain"): tags.append("chain")
+			if raw.get("jump", false): tags.append("jump")
 			for tag in tags:
 				if tag == "shot": continue
 				if float(raw.b) < finale_b: before[tag] = true
@@ -216,6 +218,95 @@ func rhythm_tests() -> void:
 	for k in 4: r.fail("MANCATO")
 	check(not r.done and r.pressure == 4, "a hit resets the pressure")
 	r.free()
+	# chains: all or nothing
+	var d1c := chart("ch01_varchi")
+	r = make(d1c)
+	var cid := -1
+	for x in r.notes:
+		if x.chain >= 0: cid = x.chain; break
+	check(cid >= 0, "ch01 has chains")
+	var links: Array = r.notes.filter(func(x): return x.chain == cid)
+	for x in links:
+		step_to(r, x.t)
+		r.press(r.thumb_for(x.side, x.t))
+		r.release(r.thumb_for(x.side, x.t))
+	check(r.stats.chains == 1 and links.all(func(x): return x.state == "hit"), "a full chain pays the chain bonus")
+	r.free()
+	r = make(d1c)
+	links = r.notes.filter(func(x): return x.chain == cid)
+	for k in links.size() - 1:
+		step_to(r, links[k].t)
+		r.press(r.thumb_for(links[k].side, links[k].t))
+		r.release(r.thumb_for(links[k].side, links[k].t))
+	step_to(r, links[-1].t + 0.5)
+	check(r.stats.chains_broken == 1 and links.all(func(x): return x.state == "broken") and r.stats.perfect == 0, "missing the last link breaks the whole chain")
+	r.free()
+	# fouls: +2 pressure, passing them is clean
+	r = make(data)
+	var foul: Dictionary = first(r, "foul")
+	check(not foul.is_empty(), "ch03 has foul notes")
+	step_to(r, foul.t)
+	var p0: int = r.pressure
+	r.press(foul.side)
+	check(foul.state == "foul_hit" and r.pressure == p0 + 2 and r.stats.fouls == 1, "touching a foul costs 2 Pressione")
+	r.free()
+	r = make(data)
+	foul = first(r, "foul")
+	step_to(r, foul.t + 0.5)
+	check(foul.state == "dodged", "letting a foul pass is clean")
+	r.free()
+	# blocked lane: the note travels in the other lane, then jumps
+	r = make(data)
+	var jump: Dictionary = {}
+	for x in r.notes:
+		if x.jump: jump = x; break
+	check(not jump.is_empty(), "ch03 has blocked-lane notes")
+	check(r.note_x(jump, 0.3) == r.LANE_X[1 - jump.side] and r.note_x(jump, 0.95) == r.LANE_X[jump.side], "jump note moves to its real lane at the wall")
+	step_to(r, jump.t)
+	r.press(1 - jump.side)
+	check(jump.state == "wait", "the starting lane does not count for a jump note")
+	r.press(jump.side)
+	check(jump.state == "hit", "the real lane hits the jump note")
+	r.free()
+	# tempo: the finale is faster
+	var d3: Dictionary = chart("ch03_cambi")
+	r = make(d3)
+	var tb: float = float(d3.tempo[0].b)
+	var before_change: float = r.beat_time(tb) - r.beat_time(tb - 1.0)
+	var after_change: float = r.beat_time(tb + 1.0) - r.beat_time(tb)
+	check(absf(before_change - 60.0 / 116.0) < 0.001 and absf(after_change - 60.0 / 124.0) < 0.001, "BPM change speeds up the beat grid")
+	r.free()
+	# boss: Rin steals the combo, 8 hits in a row take it back
+	r = make(d1c)
+	r.boss_on = true
+	r.stats.combo = 20
+	r.fail("MANCATO")
+	check(r.stolen == 20 and r.stats.steals == 1 and r.stats.combo == 0, "boss steals the combo on a mistake")
+	for k in r.RECOVER: r.success("BUONO", Color.WHITE, 150)
+	check(r.stolen == 0 and r.stats.combo == 28 and r.stats.recovered == 1, "eight hits in a row take the combo back")
+	r.free()
+	# challenge gates the third star
+	r = make(d1c)
+	perfect(r)
+	check(r.challenge_met() and r.star_count() == 3, "perfect run meets the zero-error challenge")
+	r.stats.miss = 1
+	check(not r.challenge_met() and r.star_count() == 2, "one error keeps the third star locked")
+	r.free()
+	# personal leaderboard
+	var board_file := "user://board_%d.cfg" % Time.get_ticks_usec()
+	for k in 7:
+		r = make(d1c, 2)
+		r.board_path = board_file
+		r.points = 1000 * (k + 1)
+		r.complete()
+		r.free()
+	r = make(d1c, 2)
+	r.board_path = board_file
+	var top: Array = r.load_board()
+	check(top.size() == 5 and int(top[0].score) == 7000 and int(top[4].score) == 3000, "leaderboard keeps the personal top 5 per track and level")
+	r.level = 1
+	check(r.load_board().is_empty(), "each level has its own leaderboard")
+	r.free()
 	# marking: the note shows up only in the last part of the lane
 	var d1 := chart("ch01_varchi")
 	r = make(d1)
@@ -305,7 +396,12 @@ func menu_tests() -> void:
 	a.home()
 	check(a.layer.find_child("Minigames", true, false) != null, "home has the Minigiochi entry")
 	a.minigames()
-	check(a.page == "minigames" and a.layer.find_child("Shot", true, false) != null and a.layer.find_child("Rhythm2", true, false) != null and a.layer.find_child("Qte4", true, false) != null, "menu lists shot, 3 rhythm and 5 QTE")
+	check(a.page == "minigames" and a.layer.find_child("Shot", true, false) != null and a.layer.find_child("RhythmPlay", true, false) != null and a.layer.find_child("Qte4", true, false) != null, "menu lists shot, rhythm tracks and 5 QTE")
+	a.shift_rhythm_pick(-1)
+	check(a.layer.find_child("RhythmTrack", true, false).text.contains("replay"), "track selector reaches chapter 00")
+	a.shift_rhythm_pick(-1)
+	check(a.layer.find_child("RhythmTrack", true, false).text.contains("settimo"), "track selector wraps to chapter 07")
+	a.shift_rhythm_pick(2)
 	for id in CHARTS:
 		a.start_minigame("rhythm", id)
 		check(a.page == "minigame" and is_instance_valid(a.minigame) and a.minigame.is_inside_tree(), "rhythm %s opens" % id)
@@ -327,7 +423,9 @@ func menu_tests() -> void:
 	check(a.minigame_best("ch03_cambi") == 3, "best stars saved outside the campaign")
 	r.exit_requested.emit()
 	await process_frame
-	check(a.page == "minigames" and a.layer.find_child("Rhythm1", true, false).text.contains("★★★"), "exit returns to the menu with stars")
+	a.rhythm_pick = 3
+	a.minigames()
+	check(a.page == "minigames" and a.layer.find_child("RhythmPlay", true, false).text.contains("★★★"), "exit returns to the menu with stars")
 	for id in PACKS:
 		a.start_minigame("qte", id)
 		check(is_instance_valid(a.minigame) and a.minigame.is_inside_tree() and a.minigame.find_child("Option0", true, false) != null, "QTE %s opens with options" % id)

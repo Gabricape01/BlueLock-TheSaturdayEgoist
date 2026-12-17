@@ -51,7 +51,12 @@ func run():
 			check(a.line_label.text==c.reply[pick],"saved choice")
 		a.next_line()
 	check(count==22 and a.page=="brief","22 spoken beats and match briefing")
-	check(a.chapter().task=="Gioca il 3 contro 3","unchanged match objective")
+	check(a.chapter().task=="Triangola a ritmo con Bachira","rhythm objective")
+	var brief:Dictionary=a.state.duplicate(true)
+	a.begin()
+	check(a.page=="rhythm" and a.minigame.chart.id=="ch02_terzo_uomo" and a.minigame.calls.size()>0,"Bachira call and response track")
+	a.remove_minigame()
+	a.state=brief
 	for outcome in ["win","draw","loss"]:
 		a.finish(outcome=="win",{"win":"VITTORIA 3 – 2","draw":"PAREGGIO 2 – 2","loss":"SCONFITTA 1 – 3"}[outcome])
 		var before:Dictionary=a.state.duplicate(true)

@@ -62,16 +62,17 @@ jobs:
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/import.log; then exit 1; fi
       - name: Campaign save, routing and playable pair drill
         run: |
-          for test in test_adventure test_story_pair test_story_content test_visual test_immersion test_polish test_balance test_ch00 test_ch01 test_ch02 test_ch03 test_ch04 test_ch05 test_ch06 test_ch06_market test_sprite_library test_minigames test_hero; do
+          for test in test_adventure test_story_pair test_story_content test_visual test_immersion test_polish test_balance test_ch00 test_ch01 test_ch02 test_ch03 test_ch04 test_ch05 test_ch06 test_ch06_market test_sprite_library test_minigames test_hero test_story_rhythm; do
             timeout 90s godot --headless --path . --script tests/$test.gd 2>&1 | tee ci-logs/$test.log
             if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/$test.log; then exit 1; fi
           done
           grep '^PASS signed contract' ci-logs/test_adventure.log
-          grep '^PASS Rhythm continues to the chapter game' ci-logs/test_adventure.log
-          grep '^PASS Ego Striker finisher attached' ci-logs/test_adventure.log
+          grep '^PASS chapter track 7' ci-logs/test_adventure.log
+          grep '^PASS chapter 07 finale only in World Class' ci-logs/test_adventure.log
           test "$(grep -c '^PASS 2v2' ci-logs/test_story_pair.log)" -eq 4
           grep '^PASS minigames: rhythm, QTE and menu' ci-logs/test_minigames.log
-          test "$(grep -c '^PASS ' ci-logs/test_minigames.log)" -eq 129
+          test "$(grep -c '^PASS ' ci-logs/test_minigames.log)" -eq 148
+          grep '^PASS story rhythm: tracks, levels, gate and Ego abilities' ci-logs/test_story_rhythm.log
           grep '^PASS hero: drawn path, levels, stars and menu' ci-logs/test_hero.log
           test "$(grep -c '^PASS ' ci-logs/test_hero.log)" -eq 100
       - name: Inspect character lab and preserve paused match
@@ -262,11 +263,11 @@ jobs:
           path: ci-ch06/
           if-no-files-found: error
           retention-days: 7
-      - name: Capture the 11 minigame controlled frames
+      - name: Capture the 14 minigame controlled frames
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_minigames.gd 2>&1 | tee ci-logs/minigames-render.log
-          grep '^PASS captured 11 minigame screenshots' ci-logs/minigames-render.log
-          test "$(find ci-minigames -name '*.png' | wc -l)" -eq 11
+          grep '^PASS captured 14 minigame screenshots' ci-logs/minigames-render.log
+          test "$(find ci-minigames -name '*.png' | wc -l)" -eq 14
       - uses: actions/upload-artifact@v4
         with:
           name: Minigames-Controlled-Screenshots
@@ -278,7 +279,7 @@ jobs:
           timeout 90s godot --headless --path . --script tests/test_rhythm_match.gd 2>&1 | tee ci-logs/test_rhythm_match.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/test_rhythm_match.log; then exit 1; fi
           grep '^PASS rhythm match: actions, goals, counters, Flow, penalties, menu' ci-logs/test_rhythm_match.log
-          test "$(grep -c '^PASS ' ci-logs/test_rhythm_match.log)" -eq 48
+          test "$(grep -c '^PASS ' ci-logs/test_rhythm_match.log)" -eq 57
       - name: Capture the 9 rhythm match controlled frames
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_rhythm_match.gd 2>&1 | tee ci-logs/rhythm-match-render.log
@@ -301,11 +302,11 @@ jobs:
           path: ci-hero/
           if-no-files-found: error
           retention-days: 7
-      - name: Capture the 7 story minigame controlled frames
+      - name: Capture the 11 story Rhythm controlled frames
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_story_minigames.gd 2>&1 | tee ci-logs/story-minigames-render.log
-          grep '^PASS story minigame captures: 7' ci-logs/story-minigames-render.log
-          test "$(find ci-story-minigames -name '*.png' | wc -l)" -eq 7
+          grep '^PASS story minigame captures: 11' ci-logs/story-minigames-render.log
+          test "$(find ci-story-minigames -name '*.png' | wc -l)" -eq 11
       - uses: actions/upload-artifact@v4
         with:
           name: Story-Minigames-Controlled-Screenshots

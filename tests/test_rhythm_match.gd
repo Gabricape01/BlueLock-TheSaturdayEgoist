@@ -1,7 +1,7 @@
 extends SceneTree
 # Headless checks for the experimental rhythm match (story/minigames/rhythm_match.gd).
 const MATCH = preload("res://story/minigames/rhythm_match.gd")
-const CHARTS = ["ch01_varchi", "ch03_cambi", "ch05_tunnel"]
+const CHARTS = ["ch02_terzo_uomo", "ch05_tunnel", "ch06_kaiser", "ch07_settimo"]
 var errors := 0
 
 func check(ok: bool, desc: String) -> void:
@@ -27,7 +27,7 @@ func step_to(m, time: float) -> void:
 func play(m, list: Array, offset: float = 0.0) -> void:
 	var events: Array = []
 	for n in list:
-		if n.type == "fake": continue
+		if n.type == "fake" or n.type == "foul": continue
 		var thumb: int = m.thumb_for(n.side, n.t)
 		if n.type == "swipe":
 			events.append([n.t + offset, 2, thumb])
@@ -62,7 +62,7 @@ func structure_tests() -> void:
 			m.free()
 
 func full_match_tests() -> void:
-	var data := chart("ch01_varchi")
+	var data := chart("ch02_terzo_uomo")
 	var m = make(data)
 	var result := []
 	m.finished.connect(func(ok, stars, stats): result.append([ok, stars, stats]))
@@ -167,18 +167,18 @@ func menu_tests() -> void:
 	a.minigames()
 	check(a.layer.find_child("RhythmMatch", true, false) != null, "Minigiochi menu has the rhythm match entry")
 	a.match_menu()
-	check(a.page == "match_menu" and a.layer.find_child("Match2", true, false) != null and a.layer.find_child("MatchLevel", true, false) != null, "match menu lists 3 matches and the level")
-	for i in 3:
+	check(a.page == "match_menu" and a.layer.find_child("Match3", true, false) != null and a.layer.find_child("MatchLevel", true, false) != null, "match menu lists 4 matches and the level")
+	for i in 4:
 		a.start_match(i)
 		check(a.page == "minigame" and is_instance_valid(a.minigame) and a.minigame.is_inside_tree() and a.minigame.find_child("Score", true, false) != null, "match %d opens with the scoreboard" % i)
 	var m = a.minigame
 	m.pressure_on = false
 	play(m, m.notes)
 	step_to(m, m.song_length() + 0.2)
-	check(m.done and m.won and is_instance_valid(m.end_panel) and a.minigame_best("match_ch05") == 3, "won match shows result and saves stars")
+	check(m.done and m.won and is_instance_valid(m.end_panel) and a.minigame_best("match_ch07") == 3, "won match shows result and saves stars")
 	m.exit_requested.emit()
 	await process_frame
-	check(a.page == "match_menu" and a.layer.find_child("Match2", true, false).text.contains("★★★"), "exit returns to the match menu")
+	check(a.page == "match_menu" and a.layer.find_child("Match3", true, false).text.contains("★★★"), "exit returns to the match menu")
 	check(a.read_slot("auto").is_empty(), "campaign save untouched")
 	a.queue_free()
 

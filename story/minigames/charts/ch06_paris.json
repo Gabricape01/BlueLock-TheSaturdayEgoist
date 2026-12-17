@@ -1,0 +1,793 @@
+{
+ "id": "ch06_paris",
+ "chapter": 6,
+ "title": "Cap. 06 · Provino Paris X Gen",
+ "place": "arena",
+ "rival": "loki",
+ "rival_pose": "neutral",
+ "bpm": 118,
+ "duel_label": "Talento",
+ "subtitle": "Loki è il più veloce: falli, catene e la sua sfida.",
+ "win_text": "Provino superato",
+ "lose_text": "Loki è già lontano",
+ "challenge": {
+  "type": "combo",
+  "value": 100
+ },
+ "music": "res://story/minigames/music/ch06_paris.ogg",
+ "lead_in": 2.0,
+ "offset": 0.0,
+ "stars": [
+  0.6,
+  0.8,
+  0.92
+ ],
+ "phases": [
+  {
+   "b": 0.0,
+   "name": "Tocco",
+   "intro": "Talento puro.",
+   "scroll": 1.5
+  },
+  {
+   "b": 20.0,
+   "name": "Falli",
+   "intro": "Non toccare i FALLI rossi.",
+   "scroll": 1.42
+  },
+  {
+   "b": 44.0,
+   "name": "Catene",
+   "intro": "Loki ti sfida: se sbagli ti ruba la combo.",
+   "scroll": 1.36
+  },
+  {
+   "b": 72.0,
+   "name": "Competizione",
+   "intro": "Tutto insieme e più veloce. Chiudi con il tiro.",
+   "scroll": 1.24
+  }
+ ],
+ "inverts": [],
+ "boss": [
+  [
+   48.0,
+   72.0
+  ]
+ ],
+ "tempo": [
+  {
+   "b": 72.0,
+   "bpm": 126
+  }
+ ],
+ "notes": [
+  {
+   "b": 4.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 5.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 6.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 7.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 8.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 9.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 10.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 11.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 12.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 13.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 14.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 15.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 16.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 17.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 18.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 19.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 24.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 24.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 25.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 25.5,
+   "side": "L",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 26.0,
+   "side": "R",
+   "type": "foul"
+  },
+  {
+   "b": 27.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 27.5,
+   "side": "L",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 28.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 28.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 29.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 29.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 30.0,
+   "side": "R",
+   "type": "foul"
+  },
+  {
+   "b": 31.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 31.5,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 32.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 33.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 33.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 34.0,
+   "side": "R",
+   "type": "foul"
+  },
+  {
+   "b": 35.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 35.5,
+   "side": "L",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 36.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 36.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 37.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 37.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 38.0,
+   "side": "R",
+   "type": "foul"
+  },
+  {
+   "b": 39.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 39.5,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 40.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 40.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 41.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 41.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 42.0,
+   "side": "L",
+   "type": "foul"
+  },
+  {
+   "b": 43.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 43.5,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 48.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 0
+  },
+  {
+   "b": 48.5,
+   "side": "L",
+   "type": "tap",
+   "chain": 0
+  },
+  {
+   "b": 49.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 0
+  },
+  {
+   "b": 49.5,
+   "side": "L",
+   "type": "tap",
+   "chain": 0
+  },
+  {
+   "b": 50.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 0
+  },
+  {
+   "b": 50.5,
+   "side": "L",
+   "type": "tap",
+   "chain": 0
+  },
+  {
+   "b": 52.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 1
+  },
+  {
+   "b": 52.5,
+   "side": "L",
+   "type": "tap",
+   "chain": 1
+  },
+  {
+   "b": 53.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 1
+  },
+  {
+   "b": 53.5,
+   "side": "L",
+   "type": "tap",
+   "chain": 1
+  },
+  {
+   "b": 56.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 2
+  },
+  {
+   "b": 56.5,
+   "side": "L",
+   "type": "tap",
+   "chain": 2
+  },
+  {
+   "b": 57.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 2
+  },
+  {
+   "b": 57.5,
+   "side": "L",
+   "type": "tap",
+   "chain": 2
+  },
+  {
+   "b": 58.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 2
+  },
+  {
+   "b": 58.5,
+   "side": "L",
+   "type": "tap",
+   "chain": 2
+  },
+  {
+   "b": 60.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 3
+  },
+  {
+   "b": 60.5,
+   "side": "L",
+   "type": "tap",
+   "chain": 3
+  },
+  {
+   "b": 61.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 3
+  },
+  {
+   "b": 61.5,
+   "side": "L",
+   "type": "tap",
+   "chain": 3
+  },
+  {
+   "b": 62.0,
+   "side": "R",
+   "type": "tap",
+   "chain": 3
+  },
+  {
+   "b": 64.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 4
+  },
+  {
+   "b": 64.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 4
+  },
+  {
+   "b": 65.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 4
+  },
+  {
+   "b": 65.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 4
+  },
+  {
+   "b": 66.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 4
+  },
+  {
+   "b": 66.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 4
+  },
+  {
+   "b": 68.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 5
+  },
+  {
+   "b": 68.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 5
+  },
+  {
+   "b": 69.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 5
+  },
+  {
+   "b": 69.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 5
+  },
+  {
+   "b": 76.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 76.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 77.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 77.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 78.0,
+   "side": "R",
+   "type": "foul"
+  },
+  {
+   "b": 79.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 79.5,
+   "side": "L",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 80.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 6
+  },
+  {
+   "b": 80.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 6
+  },
+  {
+   "b": 81.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 6
+  },
+  {
+   "b": 81.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 6
+  },
+  {
+   "b": 82.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 6
+  },
+  {
+   "b": 82.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 6
+  },
+  {
+   "b": 84.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 84.5,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 85.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 85.5,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 86.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 86.5,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 87.5,
+   "side": "L",
+   "type": "fake"
+  },
+  {
+   "b": 88.0,
+   "side": "L",
+   "type": "double"
+  },
+  {
+   "b": 88.0,
+   "side": "R",
+   "type": "double"
+  },
+  {
+   "b": 89.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 89.5,
+   "side": "L",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 90.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 90.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 91.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 91.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 92.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 7
+  },
+  {
+   "b": 92.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 7
+  },
+  {
+   "b": 93.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 7
+  },
+  {
+   "b": 93.5,
+   "side": "R",
+   "type": "tap",
+   "chain": 7
+  },
+  {
+   "b": 94.0,
+   "side": "L",
+   "type": "tap",
+   "chain": 7
+  },
+  {
+   "b": 94.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 96.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 96.5,
+   "side": "R",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 97.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 97.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 98.0,
+   "side": "L",
+   "type": "foul"
+  },
+  {
+   "b": 99.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 99.5,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 100.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 100.5,
+   "side": "R",
+   "type": "tap",
+   "min": 3
+  },
+  {
+   "b": 101.0,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 101.5,
+   "side": "L",
+   "type": "tap",
+   "min": 2
+  },
+  {
+   "b": 102.0,
+   "side": "R",
+   "type": "foul"
+  },
+  {
+   "b": 103.0,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 103.5,
+   "side": "R",
+   "type": "tap",
+   "min": 1
+  },
+  {
+   "b": 106.0,
+   "side": "L",
+   "type": "shot"
+  },
+  {
+   "b": 106.0,
+   "side": "R",
+   "type": "shot"
+  }
+ ]
+}

@@ -1,11 +1,31 @@
 extends SceneTree
-# Controlled captures of the minigames inside the campaign: briefing, Rhythm
-# warm-up, its end panel, the Ego Striker finisher and the result with stars.
-# The rhythm clock is stepped by the script; the finisher result is forced.
+# Controlled captures of the story played as Rhythm: briefing, tracks of
+# several chapters, the two-star gate, the result with stars and the Ego
+# abilities. The rhythm clock is stepped by the script.
 var count := 0
 
 func _initialize():
 	call_deferred("run")
+
+func story_at(a, ch: int, stage: String) -> void:
+	a.remove_minigame()
+	a.state = a.initial_state()
+	a.state.ch = ch
+	a.state.part = 2
+	a.state.line = a.chapter().scenes[2].lines.size()
+	a.state.stage = stage
+	a.state.xp = 150 if ch >= 5 else 60
+	a.state.flags["u20_intro_seen"] = true
+	a.state.flags["ego"] = ["meta", "vita"] if ch >= 5 else ["vita"]
+
+func open_track(a, phase: int):
+	a.play_task()
+	var r = a.minigame
+	r.set_process(false)
+	r.use_audio = false
+	if r.player != null: r.player.stop()
+	play_until(r, r.phases[mini(phase, r.phases.size() - 1)].t + 2.0)
+	return r
 
 func run():
 	root.size = Vector2i(1280, 720)
@@ -15,39 +35,43 @@ func run():
 	root.add_child(a)
 	a.score.enabled = false
 	a.slow = true
-	a.state = a.initial_state()
-	a.state.ch = 1
-	a.state.part = 2
-	a.state.line = a.chapter().scenes[2].lines.size()
-	a.state.stage = "brief"
+	story_at(a, 1, "brief")
 	a.route()
 	await shot("01_briefing_ch01")
-	a.begin()
-	var r = a.minigame
+	a.state.stage = "play"
+	var r = open_track(a, 1)
+	await shot("02_story_rhythm_ch01")
+	r.complete()
+	await shot("03_gate_two_stars")
+	r.restart()
 	r.set_process(false)
 	r.use_audio = false
 	if r.player != null: r.player.stop()
-	play_until(r, r.phases[1].t + 2.0)
-	await shot("02_story_rhythm_ch01")
-	play_until(r, r.notes.back().t + 1.0)
-	r.complete()
-	await shot("03_story_rhythm_continue")
+	r.autoplay()
+	await shot("04_story_rhythm_continue")
 	a.rhythm_continue()
-	await shot("04_story_striker_card")
-	var g = a.field
-	g.hero_hud.show_result(true, "PROVA SUPERATA", [true, true, false], "2 stelle su 3", 2, true)
-	g.hero_hud.result_next.text = "Continua →"
-	await shot("05_story_striker_result")
-	g.hero_state = "result"
-	g.story_hero_stars = 2
-	g.hero_next()
 	for i in 3: await process_frame
 	a.chapter1_result(a.chapter().post_vn.win.size() - 1)
-	await shot("06_result_stars_xp")
-	a.state.ch = 5
-	a.state.stage = "brief"
-	a.route()
+	await shot("05_result_stars_xp")
+	story_at(a, 5, "brief")
+	a.ego_screen()
+	await shot("06_ego_abilities")
+	a.briefing()
 	await shot("07_briefing_ch05")
+	story_at(a, 2, "play")
+	open_track(a, 1)
+	await shot("08_ch02_call_response")
+	story_at(a, 4, "play")
+	open_track(a, 1)
+	await shot("09_ch04_blind_side")
+	story_at(a, 6, "play")
+	a.state.flags["nel_duel"] = true
+	open_track(a, 2)
+	await shot("10_ch06_kaiser_boss")
+	story_at(a, 7, "final")
+	a.state.flags["ego"] = []
+	open_track(a, 3)
+	await shot("11_ch07_world_class")
 	print("PASS story minigame captures: %d" % count)
 	a.queue_free()
 	await create_timer(0.2).timeout
@@ -58,7 +82,7 @@ func play_until(r, time: float) -> void:
 	var k := 0
 	for n in r.notes:
 		k += 1
-		if n.state != "wait" or n.type == "fake" or k % 9 == 0: continue
+		if n.state != "wait" or n.type == "fake" or n.type == "foul" or k % 9 == 0: continue
 		if n.t > time: break
 		var thumb: int = r.thumb_for(n.side, n.t)
 		if n.type == "swipe": events.append([n.t, 2, thumb])

@@ -10,6 +10,10 @@
  "subtitle": "Il pubblico rumoreggia. Segui il battito e respira.",
  "win_text": "Il pubblico sparisce",
  "lose_text": "Il battito è ancora alto",
+ "challenge": {
+  "type": "perfect",
+  "value": 0.9
+ },
  "music": "res://story/minigames/music/ch05_tunnel.ogg",
  "lead_in": 2.0,
  "offset": 0.0,
@@ -28,13 +32,13 @@
   {
    "b": 24.0,
    "name": "Respiro",
-   "intro": "Note lunghe: inspira tenendo premuto, lascia alla fine.",
+   "intro": "Il battito rallenta. Note lunghe: inspira tenendo premuto, lascia alla fine.",
    "scroll": 1.7
   },
   {
    "b": 52.0,
    "name": "Pressione",
-   "intro": "I flash del pubblico sono FINTE: non toccarle.",
+   "intro": "Il cuore riparte. I flash del pubblico sono FINTE: non toccarle.",
    "scroll": 1.55
   },
   {
@@ -46,7 +50,7 @@
   {
    "b": 108.0,
    "name": "In campo",
-   "intro": "Tutto insieme: battito, respiro, flash, inversione. Poi swipe ed entra in campo.",
+   "intro": "Il battito accelera. Tutto insieme: battito, respiro, flash, inversione.",
    "scroll": 1.35
   }
  ],
@@ -63,6 +67,21 @@
    139.75,
    143.75
   ]
+ ],
+ "boss": [],
+ "tempo": [
+  {
+   "b": 24.0,
+   "bpm": 78
+  },
+  {
+   "b": 52.0,
+   "bpm": 88
+  },
+  {
+   "b": 108.0,
+   "bpm": 98
+  }
  ],
  "notes": [
   {

@@ -1,6 +1,6 @@
 # Changelog
 
-## V9.9.1-match · Partita a ritmo (sperimentale)
+## V9.9.3-match · Partita a ritmo (sperimentale)
 
 Prova separata, solo nel menu Minigiochi (non nella storia). Da tenere solo se funziona sul telefono.
 - **Partita a ritmo**: stesso motore del Ritmo (story/minigames/rhythm.gd, comportamento invariato), estesa in story/minigames/rhythm_match.gd. Il brano è diviso in azioni di 8-16 note, alternate attacco/difesa. Attacco: precisione ≥85% = GOL, sotto = azione sfumata. Difesa: sotto il 70% = gol subito. Le ultime due azioni chiedono +5%.
@@ -8,8 +8,33 @@ Prova separata, solo nel menu Minigiochi (non nella storia). Da tenere solo se f
 - **Rigori** se pari a fine brano: 5 note singole, segna solo il PERFETTO. Il rigorista avversario è un'estrazione con seme fisso (50/60/70/80% per livello), poi morte improvvisa; dopo 10 tiri l'avversario non segna più, dopo 15 ancora pari = sconfitta.
 - **Vittoria** necessaria per salvare le stelle; le stelle misurano la precisione del brano (rigori esclusi). Pressione (errori di fila) resta: pressato = partita persa.
 - Interfaccia: tabellone con minuto e risultato, striscia delle azioni (azzurro attacco, rosso difesa, oro gol/contropiede, verde difesa riuscita), riga live con precisione e soglia, GOL! grande con palla in volo.
-- Tre partite su brani esistenti (contro Rin, Barou, Isagi): story/minigames/matches.json. Voce "Partita a ritmo · prova" in Minigiochi.
-Test: tests/test_rhythm_match.gd 48 PASS headless (Godot 4.6 locale); test_minigames 129 e test_adventure 99 invariati. 9 catture controllate (tests/render_rhythm_match.gd; il pareggio dei rigori è impostato dallo script). Nessuna prova su dispositivo.
+- Quattro partite sui brani dei cap. 02, 05, 06 (Kaiser) e 07: story/minigames/matches.json. Voce "Partita a ritmo · prova" in Minigiochi. Il livello scelto vale anche qui.
+Test: tests/test_rhythm_match.gd 57 PASS headless (Godot 4.6 locale, sopra V9.9.3); test_minigames 148, test_adventure 105, test_story_rhythm 56 invariati. 9 catture controllate (tests/render_rhythm_match.gd; il pareggio dei rigori è impostato dallo script). Nessuna prova su dispositivo.
+
+## V9.9.3 · Tutta la storia a Ritmo, sblocco con 2 stelle, abilità Ego
+
+- **Ogni prova della storia è un brano Ritmo**, dialoghi e panel invariati prima e dopo. Cap. 00 "Il replay" (tutorial, chiusura col sinistro). Cap. 01 "Tre varchi" contro Rin. Cap. 02 "Il terzo uomo": botta e risposta con Bachira (le sue frasi sono cerchi vuoti, poi le ripeti). Cap. 03 "Quattro cambi di lato". Cap. 04 "Punto cieco": note che compaiono tardi e muro. Cap. 05: intro manga, poi "Il tunnel" (battito, respiro, partita). Cap. 06: un brano per club (München, Manshine, Barcha, Ubers, Paris X Gen) per il provino, poi "Kaiser" con boss per tutto il brano e tempo che sale 120 → 144 BPM. Cap. 07 "Il settimo": tutte le meccaniche, prima del contratto.
+- Ego Striker esce dalla storia (resta nel menu Minigiochi). Partite 3v3/4v4, Smarcamento e 2v2 non sono più usati nella campagna; il codice resta.
+- **Sblocco con 2 stelle**: senza ★★ il risultato mostra solo Riprova ed Esci. Il capitolo successivo si apre solo dopo.
+- **Livello minimo crescente**: cap. 00–03 da Facile, cap. 04–06 da Normale, finale cap. 07 solo World Class. Nel riepilogo il pulsante Livello salta i livelli non ammessi.
+- **Abilità Ego** sbloccate con gli XP della campagna (non si spendono): Seconda vita (40 XP, un errore in più), Istinto da bomber (80 XP, Flow più rapido), Metavisione (140 XP, 3 s al 75% una volta per brano, pulsante META o tasto S), Corpo a corpo (200 XP, primo fallo gratis). Uno slot, due dal cap. 05. Si equipaggiano dal riepilogo della prova.
+- **Menu Minigiochi**: selettore ◀ ▶ con tutti i 13 brani, stelle totali.
+- Compiti dei cap. 01–05 riscritti per il Ritmo. Le stelle di Kaiser contano nel cap. 06.
+- Musica: 10 brani segnaposto nuovi generati (sostituibili: file, BPM, offset e mappa del tempo nella traccia).
+Test headless: test_story_rhythm 56 PASS (nuovo), test_minigames 148, test_adventure 105, test_immersion 60, test_hero 100, test_polish 34, test_ch00–06 e test_ch06_market superati. 11 catture storia + 14 minigiochi controllate. Nessuna prova su dispositivo.
+
+## V9.9.2 · Ritmo: catene, falli, muro, cambio di tempo, boss, sfide, classifica
+
+- **Catene** (note legate in oro): vanno prese tutte, se ne manchi una si perde l'intera catena, colpi compresi. Bonus se completa.
+- **Falli** (note rosse con X): toccarli costa 2 Pressione, lasciarli passare è pulito.
+- **Muro**: la nota scende nella corsia sbagliata e passa in quella vera all'ultimo, quando compare il muro del difensore.
+- **Cambio di tempo**: il BPM cambia a metà brano (cap. 01 finale 112, cap. 03 finale 124, cap. 05 respiro 78 → 88 → 98). Griglia, note e musica seguono la stessa mappa ("tempo" nella traccia).
+- **Boss rivale**: nelle fasi centrali del cap. 01, se sbagli con almeno 5 di combo Rin te la ruba. 8 colpi di fila la riprendono, altrimenti a fine fase è persa.
+- **Sfide per la terza stella**: cap. 01 zero errori, cap. 03 combo 100, cap. 05 PERFETTO almeno 90%. Visibili in alto e nel risultato.
+- **Classifica personale**: top 5 per traccia e livello (punteggio, precisione, stelle), salvata in minigames.cfg, evidenziata nel risultato.
+- Nuove fasi: cap. 01 Catene (con Rin boss); cap. 03 Falli e Muro. I finali combinano tutte le meccaniche della traccia.
+- La musica resta sostituibile: ogni traccia indica file, BPM, offset, lead_in e mappa del tempo. I brani generati sono segnaposto.
+Test: tests/test_minigames.gd 146 PASS headless; test_adventure 99, test_polish 34, test_ch01/03/05 superati; 14 catture controllate. Nessuna prova su dispositivo.
 
 ## V9.9.1 · Ritmo: musiche nuove e livello World Class
 

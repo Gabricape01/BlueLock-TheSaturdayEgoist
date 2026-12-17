@@ -37,7 +37,7 @@ var pen_rng := RandomNumberGenerator.new()
 var saved_pressure := true
 var won := false
 var match_log: Array = []  # [result, minute] per judged action or kick
-var board: Label
+var scoreboard: Label
 var action_tag: Label
 var big: Label
 var ball: Control
@@ -125,7 +125,7 @@ func action_accuracy(a: Dictionary, live: bool = false) -> float:
 func action_misses(a: Dictionary) -> int:
 	var count := 0
 	for n in a.notes:
-		if n.state in ["miss", "fake_hit"]: count += 1
+		if n.state in ["miss", "fake_hit", "foul_hit", "broken"]: count += 1
 	return count
 
 func match_end() -> float:
@@ -195,7 +195,7 @@ func complete() -> void:
 		return
 	if penalties: return  # the shoot-out ends through finish()
 	for n in notes:
-		if n.state == "wait": n.state = "dodged" if n.type == "fake" else "miss"
+		if n.state == "wait": n.state = "dodged" if n.type in ["fake", "foul"] else "miss"
 		elif n.state == "holding": n.state = "hit"
 	judge_ready(t - latency)
 	if goals[0] == goals[1]:
@@ -208,7 +208,7 @@ func finish() -> void:
 	done = true
 	running = false
 	for n in notes:
-		if n.state == "wait": n.state = "dodged" if n.type == "fake" else "miss"
+		if n.state == "wait": n.state = "dodged" if n.type in ["fake", "foul"] else "miss"
 		elif n.state == "holding": n.state = "hit"
 	if player != null: player.stop()
 	won = not knocked and (goals[0] > goals[1] or (penalties and pen_score[0] > pen_score[1]))
@@ -252,7 +252,9 @@ func start_penalties() -> void:
 	shout("RIGORI", GOLD, "%d–%d a fine partita. Solo il PERFETTO segna." % [goals[0], goals[1]])
 
 func add_kick(at: float) -> void:
-	var note := {"t": at, "side": pen_rng.randi_range(0, 1), "type": "tap", "len": 0.0, "state": "wait", "grade": "", "late": false, "pen": true}
+	# start from a real note so every key the engine reads is present
+	var note: Dictionary = notes[0].duplicate() if not notes.is_empty() else {}
+	note.merge({"t": at, "side": pen_rng.randi_range(0, 1), "type": "tap", "len": 0.0, "state": "wait", "grade": "", "late": false, "chain": -1, "jump": false, "pen": true}, true)
 	notes.append(note)
 	pens.append({"note": note, "ours": null, "theirs": null, "reply_at": 0.0})
 
@@ -303,10 +305,10 @@ func build() -> void:
 		if child is Label and child.text == title_text: child.size.x = 400
 	var plate := rect(Vector2(440, 6), Vector2(400, 42), Color("0b1f36"))
 	plate.name = "Scoreboard"
-	board = label("", 440, 6, 400, 42, 26, Color.WHITE)
-	board.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	board.name = "Score"
-	outline(board, 6)
+	scoreboard = label("", 440, 6, 400, 42, 26, Color.WHITE)
+	scoreboard.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	scoreboard.name = "Score"
+	outline(scoreboard, 6)
 	strip = Control.new()
 	strip.size = Vector2(1280, 720)
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -332,13 +334,13 @@ func build() -> void:
 	refresh_hud(t - latency)
 
 func refresh_hud(now: float) -> void:
-	if not is_instance_valid(board): return
+	if not is_instance_valid(scoreboard): return
 	if penalties:
-		board.text = "RIGORI %d–%d   ·   GRISE %d–%d %s" % [pen_score[0], pen_score[1], goals[0], goals[1], rival_name()]
-		board.add_theme_font_size_override("font_size", 20)
+		scoreboard.text = "RIGORI %d–%d   ·   GRISE %d–%d %s" % [pen_score[0], pen_score[1], goals[0], goals[1], rival_name()]
+		scoreboard.add_theme_font_size_override("font_size", 20)
 	else:
-		board.text = "%d'   GRISE  %d – %d  %s" % [minute(maxf(now, 0.0)), goals[0], goals[1], rival_name()]
-		board.add_theme_font_size_override("font_size", 26)
+		scoreboard.text = "%d'   GRISE  %d – %d  %s" % [minute(maxf(now, 0.0)), goals[0], goals[1], rival_name()]
+		scoreboard.add_theme_font_size_override("font_size", 26)
 	var a := current_action()
 	if penalties:
 		action_tag.text = "RIGORE %d · solo il PERFETTO segna" % pens.size()
