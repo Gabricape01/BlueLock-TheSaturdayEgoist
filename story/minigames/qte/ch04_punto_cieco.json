@@ -1,0 +1,169 @@
+{
+ "id": "ch04_punto_cieco",
+ "chapter": 4,
+ "title": "Cap. 04 · Punto cieco",
+ "subtitle": "Il difensore guarda Isagi. Scegli lo spazio dove non può vederti né arrivare.",
+ "place": "campo",
+ "time": 3.5,
+ "moments": [
+  {
+   "prompt": "Il difensore segue Isagi con la testa.",
+   "ball": "isagi",
+   "grise": [
+    28,
+    15
+   ],
+   "mates": {
+    "isagi": [
+     21,
+     9
+    ]
+   },
+   "rivals": [
+    [
+     26,
+     12.5
+    ],
+    [
+     32,
+     9.5
+    ]
+   ],
+   "keeper": [
+    38.6,
+    12.6
+   ],
+   "options": [
+    {
+     "label": "Alle sue spalle",
+     "kind": "cut",
+     "to": [
+      31,
+      17
+     ]
+    },
+    {
+     "label": "Davanti a lui",
+     "kind": "cut",
+     "to": [
+      25,
+      10.5
+     ]
+    },
+    {
+     "label": "Verso il primo palo",
+     "kind": "cut",
+     "to": [
+      33,
+      11
+     ]
+    }
+   ]
+  },
+  {
+   "prompt": "Isagi non ti guarda. Quale passaggio?",
+   "ball": "isagi",
+   "grise": [
+    31,
+    16.5
+   ],
+   "mates": {
+    "isagi": [
+     23,
+     11
+    ]
+   },
+   "rivals": [
+    [
+     27.5,
+     9.5
+    ],
+    [
+     29.8,
+     15.8
+    ],
+    [
+     29,
+     18.5
+    ]
+   ],
+   "keeper": [
+    38.6,
+    12.6
+   ],
+   "options": [
+    {
+     "label": "Filtrante dietro la linea",
+     "kind": "pass",
+     "to": [
+      34,
+      15
+     ]
+    },
+    {
+     "label": "Sui piedi",
+     "kind": "pass",
+     "to": "grise"
+    },
+    {
+     "label": "Alto sul secondo palo",
+     "kind": "pass",
+     "to": [
+      33,
+      21
+     ]
+    }
+   ]
+  },
+  {
+   "prompt": "Ricevi nello spazio. Chiudi.",
+   "grise": [
+    34,
+    15
+   ],
+   "mates": {
+    "isagi": [
+     28,
+     10
+    ]
+   },
+   "rivals": [
+    [
+     35.5,
+     16.8
+    ],
+    [
+     32,
+     17.5
+    ]
+   ],
+   "keeper": [
+    38.6,
+    14.3
+   ],
+   "options": [
+    {
+     "label": "Tiro sul secondo palo",
+     "kind": "shot",
+     "to": [
+      40,
+      9.8
+     ]
+    },
+    {
+     "label": "Tiro sul primo palo",
+     "kind": "shot",
+     "to": [
+      40,
+      15.6
+     ]
+    },
+    {
+     "label": "Ridai a Isagi",
+     "kind": "pass",
+     "to": "isagi"
+    }
+   ]
+  }
+ ]
+}

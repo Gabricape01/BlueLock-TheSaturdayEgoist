@@ -62,12 +62,14 @@ jobs:
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/import.log; then exit 1; fi
       - name: Campaign save, routing and playable pair drill
         run: |
-          for test in test_adventure test_story_pair test_story_content test_visual test_immersion test_polish test_balance test_ch00 test_ch01 test_ch02 test_ch03 test_ch04 test_ch05 test_ch06 test_ch06_market test_sprite_library; do
+          for test in test_adventure test_story_pair test_story_content test_visual test_immersion test_polish test_balance test_ch00 test_ch01 test_ch02 test_ch03 test_ch04 test_ch05 test_ch06 test_ch06_market test_sprite_library test_minigames; do
             timeout 90s godot --headless --path . --script tests/$test.gd 2>&1 | tee ci-logs/$test.log
             if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/$test.log; then exit 1; fi
           done
           grep '^PASS signed contract' ci-logs/test_adventure.log
           test "$(grep -c '^PASS 2v2' ci-logs/test_story_pair.log)" -eq 4
+          grep '^PASS minigames: rhythm, QTE and menu' ci-logs/test_minigames.log
+          test "$(grep -c '^PASS ' ci-logs/test_minigames.log)" -eq 121
       - name: Inspect character lab and preserve paused match
         run: |
           godot --headless --path . --script tests/test_motion_lab.gd 2>&1 | tee ci-logs/motion-lab.log
@@ -256,6 +258,17 @@ jobs:
           path: ci-ch06/
           if-no-files-found: error
           retention-days: 7
+      - name: Capture the 11 minigame controlled frames
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_minigames.gd 2>&1 | tee ci-logs/minigames-render.log
+          grep '^PASS captured 11 minigame screenshots' ci-logs/minigames-render.log
+          test "$(find ci-minigames -name '*.png' | wc -l)" -eq 11
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Minigames-Controlled-Screenshots
+          path: ci-minigames/
+          if-no-files-found: error
+          retention-days: 7
       - name: Render Motion Lab controlled demos
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_motion_lab.gd 2>&1 | tee ci-logs/lab-render.log
@@ -364,6 +377,8 @@ jobs:
           grep '^PASS chapter 05: dedicated assets' ci-logs/ch05-pack-android.log
           timeout 90s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_ch06.gd" 2>&1 | tee ci-logs/ch06-pack-android.log
           grep '^PASS chapter 06: five clubs' ci-logs/ch06-pack-android.log
+          timeout 90s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_minigames.gd" 2>&1 | tee ci-logs/minigames-pack-android.log
+          grep '^PASS minigames: rhythm, QTE and menu' ci-logs/minigames-pack-android.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/ch06-pack-android.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/ch05-pack-android.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/ch01-pack-android.log; then exit 1; fi

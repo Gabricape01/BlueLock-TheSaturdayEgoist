@@ -1,0 +1,868 @@
+extends Control
+# Two-thumb rhythm minigame (landscape). Left half of the screen = left foot,
+# right half = right foot. Judgement depends only on chart time and input time,
+# so headless tests can drive it with advance()/press()/release()/swipe().
+# Note types: tap, hold (keep pressed), fake (do not touch), double (both
+# thumbs together), swipe (flick up), shot (final double strike). Marked notes ("late") appear only in
+# the last part of the lane; "inverts" beat ranges swap the thumbs. Levels: 0 Facile,
+# 1 Normale, 2 Egoist (narrower windows, faster scroll, extra notes).
+signal finished(ok: bool, stars: int, stats: Dictionary)
+signal exit_requested
+
+const Art = preload("res://story/art.gd")
+const Sprites = preload("res://story/sprites.gd")
+const PERFECT := 0.05
+const GOOD := 0.11
+const LATE := 0.16
+const HOLD_GRACE := 0.12
+const SWIPE_DISTANCE := 60.0
+const LANE_X: Array[float] = [215.0, 1065.0]
+const LANE_TOP := 96.0
+const HIT_Y := 612.0
+const SPAWN_Y := 120.0
+const RADIUS := 50.0
+const HIT_RADIUS := 74.0
+const CYAN := Color("60ecff")
+const PINK := Color("ff6fb0")
+const GOLD := Color("ffd66b")
+const RED := Color("ff6b6b")
+const GREEN := Color("69ffb7")
+const VIOLET := Color("8f6bff")
+const PALE := Color("afc8dc")
+const INK := Color("061325")
+const RATE := 22050
+const PRESSABLE := ["tap", "hold", "fake", "double", "shot"]
+const LEVEL_NAMES := ["Facile", "Normale", "Egoist"]
+const PERFECT_W := [0.075, 0.05, 0.04]
+const GOOD_W := [0.165, 0.11, 0.09]
+const LATE_W := [0.24, 0.16, 0.13]
+const SCROLL_K := [1.25, 1.0, 0.82]
+const PRESSURE_LIMIT := [8, 5, 5]
+const LATE_SHOW := 0.5
+
+var chart: Dictionary = {}
+var notes: Array = []
+var phases: Array = []
+var phase_index := -1
+var spb := 0.5
+var t := -2.0
+var lead_in := 2.0
+var latency := 0.0
+var assist := false
+var level := 1
+var pressure := 0
+var knocked := false
+var pressure_on := true  # tests can switch the knock-out off
+var hints: Array = []
+var inverts: Array = []  # [start, end] seconds with SX/DX swapped
+var was_inverted := false
+var running := false
+var paused := false
+var done := false
+var held: Array[bool] = [false, false]
+var touches := {}
+var stats := {}
+var canvas: Control
+var flash: Array[float] = [0.0, 0.0]
+var duel := 0.5
+var flow := 0.0
+var flow_time := 0.0
+var points := 0
+var player: AudioStreamPlayer
+var use_audio := false
+var score_label: Label
+var combo_label: Label
+var grade_label: Label
+var plus_label: Label
+var banner: Label
+var banner_sub: Label
+var banner_bg: ColorRect
+var under: Control
+var duel_caption: Label
+var pills: Array = []
+var grise: TextureRect
+var rival: TextureRect
+var aura: ColorRect
+var pause_panel: Control
+var end_panel: Control
+
+func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lvl: int = -1) -> void:
+	chart = data
+	level = clampi(lvl, 0, 2) if lvl >= 0 else (0 if assisted else 1)
+	assist = level == 0
+	latency = latency_ms / 1000.0
+	lead_in = float(chart.get("lead_in", 2.0))
+	spb = 60.0 / float(chart.get("bpm", 100))
+	notes.clear()
+	held = [false, false]
+	touches.clear()
+	for raw in chart.get("notes", []):
+		if int(raw.get("min", 0)) > level: continue
+		notes.append({
+			"t": beat_time(float(raw.get("b", 0.0))),
+			"side": 0 if str(raw.get("side", "L")) == "L" else 1,
+			"type": str(raw.get("type", "tap")),
+			"len": float(raw.get("len", 0.0)) * spb,
+			"state": "wait",
+			"grade": "",
+			"late": bool(raw.get("late", false)),
+		})
+	notes.sort_custom(func(a, b): return a.t < b.t)
+	phases.clear()
+	for raw in chart.get("phases", [{"b": 0.0, "name": "Ritmo", "intro": "", "scroll": chart.get("scroll", 1.6)}]):
+		phases.append({"t": beat_time(float(raw.get("b", 0.0))), "name": str(raw.get("name", "")), "intro": str(raw.get("intro", "")), "scroll": float(raw.get("scroll", 1.6)), "invert": bool(raw.get("invert", false))})
+	stats = {"perfect": 0, "good": 0, "miss": 0, "fake_hit": 0, "dodged": 0, "combo": 0, "max_combo": 0, "phrases": 0, "flows": 0, "notes": notes.size(), "score": 0, "level": LEVEL_NAMES[level], "knocked": false}
+	pressure = 0
+	knocked = false
+	was_inverted = false
+	inverts.clear()
+	for raw in chart.get("inverts", []):
+		inverts.append([beat_time(float(raw[0])), beat_time(float(raw[1]))])
+	for raw in chart.get("phases", []):
+		# legacy: a whole phase flagged as inverted
+		if bool(raw.get("invert", false)):
+			var k: int = chart.phases.find(raw)
+			var end_b: float = float(chart.phases[k + 1].b) if k + 1 < chart.phases.size() else 99999.0
+			inverts.append([beat_time(float(raw.b)), beat_time(end_b)])
+	t = -lead_in
+	phase_index = -1
+	duel = 0.5
+	flow = 0.0
+	flow_time = 0.0
+	points = 0
+	done = false
+	running = true
+	paused = false
+
+func beat_time(b: float) -> float:
+	return float(chart.get("offset", 0.0)) + b * spb
+
+func window() -> float:
+	return GOOD_W[level]
+
+func perfect_window() -> float:
+	return PERFECT_W[level]
+
+func late_window() -> float:
+	return LATE_W[level]
+
+func inverted_at(time: float) -> bool:
+	for r in inverts:
+		if time >= r[0] and time < r[1]: return true
+	return false
+
+# Lane hit by a thumb (input side): swapped during an inversion phase.
+func lane_for(side: int, time: float) -> int:
+	return 1 - side if inverted_at(time) else side
+
+# Thumb that must hit a lane at a given time (used by tests and demos).
+func thumb_for(lane: int, time: float) -> int:
+	return lane_for(lane, time)
+
+func song_length() -> float:
+	var last := 0.0
+	for n in notes: last = maxf(last, n.t + n.len)
+	return last + 1.5
+
+func phase_at(time: float) -> int:
+	var i := 0
+	for k in phases.size():
+		if time >= phases[k].t: i = k
+	return i
+
+func scroll_at(time: float) -> float:
+	if phases.is_empty(): return 1.6
+	return float(phases[phase_at(time)].scroll) * SCROLL_K[level]
+
+func multiplier() -> int:
+	return mini(4, 1 + int(stats.get("combo", 0) / 10)) * (2 if flow_time > 0.0 else 1)
+
+# ---------------- scene ----------------
+func _ready() -> void:
+	size = Vector2(1280, 720)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	build()
+	use_audio = DisplayServer.get_name() != "headless" and chart.get("music", true) != null
+	if use_audio:
+		player = AudioStreamPlayer.new()
+		var music_path := str(chart.get("music", ""))
+		var music: AudioStream = load(music_path) if music_path != "" and ResourceLoader.exists(music_path) else null
+		player.stream = music if music != null else build_track()
+		add_child(player)
+		player.play()
+
+func build() -> void:
+	var back := Art.art(self, Art.place(str(chart.get("place", "campo"))), 0, 0, 1280, 720)
+	back.modulate = Color(0.36, 0.4, 0.5)
+	rect(Vector2.ZERO, Vector2(1280, 720), Color("04101f8c"))
+	var stage := Control.new()
+	stage.position = Vector2(372, 210)
+	stage.size = Vector2(536, 430)
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(stage)
+	aura = rect(Vector2(0, 40), Vector2(300, 390), Color(CYAN, 0.0), stage)
+	grise = actor(stage, "grise", "focused", 0.32, 410)
+	var rival_name := str(chart.get("rival", ""))
+	if rival_name != "": rival = actor(stage, rival_name, str(chart.get("rival_pose", "focused")), 0.76, 360)
+	under = Control.new()
+	under.size = Vector2(1280, 720)
+	under.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	under.draw.connect(paint_lanes)
+	add_child(under)
+	move_child(under, 2)
+	for side in 2:
+		var hint := label(["SX", "DX"][side], LANE_X[side] - 60, HIT_Y - 30, 120, 40, 32, Color.WHITE)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		outline(hint, 6)
+		var thumb := label(["pollice sinistro", "pollice destro"][side], LANE_X[side] - 90, HIT_Y + 8, 180, 26, 13, Color("d9ecff"))
+		thumb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		outline(thumb, 4)
+		hints.append([hint, thumb])
+	canvas = Control.new()
+	canvas.size = Vector2(1280, 720)
+	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.draw.connect(paint)
+	add_child(canvas)
+	rect(Vector2.ZERO, Vector2(1280, 96), Color("04101fd8"))
+	var title := label(str(chart.get("title", "Ritmo")).to_upper(), 36, 8, 760, 40, 26, CYAN)
+	Art.headline(title)
+	var row := HBoxContainer.new()
+	row.position = Vector2(36, 52)
+	row.add_theme_constant_override("separation", 6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(row)
+	for k in phases.size():
+		var pill := Label.new()
+		pill.text = "%d · %s" % [k + 1, phases[k].name] if k < phases.size() - 1 else str(phases[k].name).to_upper()
+		pill.add_theme_font_size_override("font_size", 14)
+		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(pill)
+		pills.append(pill)
+	style_pills()
+	score_label = label("0", 820, 4, 260, 48, 34, Color.WHITE)
+	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	outline(score_label, 6)
+	var pause_button := button("II", 1150, 18, 90, toggle_pause)
+	pause_button.name = "Pause"
+	pause_button.add_theme_font_size_override("font_size", 26)
+	label("FLOW", 400, 106, 70, 24, 15, CYAN)
+	label("PRESSIONE", 918, 104, 130, 24, 14, RED).name = "PressureTag"
+	var tag := label("LIVELLO " + LEVEL_NAMES[level].to_upper(), 880, 52, 200, 24, 14, GOLD if level == 2 else PALE)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	tag.name = "LevelTag"
+	label("GRISE", 380, 140, 90, 30, 17, CYAN)
+	var rival_tag := label(str(chart.get("rival", "")).to_upper(), 810, 140, 100, 30, 17, RED)
+	rival_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	duel_caption = label(str(chart.get("duel_label", "Spazio guadagnato")) + ": porta la barra a destra", 380, 166, 520, 24, 13, PALE)
+	duel_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	grade_label = label("", 372, 196, 536, 70, 54, CYAN)
+	grade_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	outline(grade_label, 10)
+	plus_label = label("", 372, 262, 536, 34, 22, GOLD)
+	plus_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	outline(plus_label, 6)
+	combo_label = label("", 372, 626, 536, 60, 40, Color.WHITE)
+	combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	outline(combo_label, 10)
+	banner_bg = rect(Vector2(330, 296), Vector2(620, 128), Color("04101fd0"))
+	banner_bg.modulate.a = 0.0
+	banner = label("", 340, 300, 600, 56, 34, GOLD)
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	outline(banner, 10)
+	banner_sub = label("", 340, 356, 600, 64, 20, Color.WHITE)
+	banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	outline(banner_sub, 6)
+
+func rect(pos: Vector2, dim: Vector2, color: Color, parent: Control = self) -> ColorRect:
+	var r := ColorRect.new()
+	r.position = pos
+	r.size = dim
+	r.color = color
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(r)
+	return r
+
+func outline(l: Label, width: int) -> void:
+	l.add_theme_constant_override("outline_size", width)
+	l.add_theme_color_override("font_outline_color", INK)
+
+func style_pills() -> void:
+	for k in pills.size():
+		var box := StyleBoxFlat.new()
+		box.set_corner_radius_all(12)
+		box.content_margin_left = 10
+		box.content_margin_right = 10
+		box.content_margin_top = 2
+		box.content_margin_bottom = 2
+		var color := Color("7f9bb5")
+		box.bg_color = Color("12263d")
+		if k < phase_index:
+			box.bg_color = Color("0f3b4a")
+			color = CYAN
+		elif k == phase_index:
+			box.bg_color = GOLD
+			color = INK
+		pills[k].add_theme_stylebox_override("normal", box)
+		pills[k].add_theme_color_override("font_color", color)
+
+func actor(stage: Control, who: String, pose_name: String, x: float, height: float) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = Sprites.texture(who, pose_name)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.size = Vector2(height * 0.83, height)
+	r.position = Vector2(stage.size.x * x - r.size.x * 0.5, stage.size.y - height)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.set_meta("who", who)
+	r.set_meta("home", r.position)
+	stage.add_child(r)
+	return r
+
+func pose(r: TextureRect, name: String) -> void:
+	if r == null: return
+	var tex := Sprites.texture(str(r.get_meta("who")), name)
+	if tex != null: r.texture = tex
+
+func label(words: String, x: float, y: float, w: float, h: float, px: int, color: Color, parent: Control = self) -> Label:
+	var l := Label.new()
+	l.text = words
+	l.position = Vector2(x, y)
+	l.size = Vector2(w, h)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", px)
+	l.add_theme_color_override("font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+func button(words: String, x: float, y: float, w: float, action: Callable, parent: Control = self, lit: bool = false) -> Button:
+	var b := Button.new()
+	b.text = words
+	b.position = Vector2(x, y)
+	b.size = Vector2(w, 60)
+	Art.button(b, lit)
+	b.pressed.connect(action)
+	parent.add_child(b)
+	return b
+
+# Original percussion generated at runtime, locked to the chart BPM.
+func build_track() -> AudioStreamWAV:
+	var total := int((lead_in + song_length()) * RATE)
+	var data := PackedByteArray()
+	data.resize(total * 2)
+	var kick := PackedFloat32Array()
+	for i in int(0.16 * RATE):
+		var s := float(i) / RATE
+		kick.append(sin(TAU * (50.0 + 90.0 * exp(-s * 28.0)) * s) * exp(-s * 18.0) * 0.8)
+	var hat := PackedFloat32Array()
+	var noise := 12345
+	for i in int(0.035 * RATE):
+		noise = (noise * 1103515245 + 12345) & 0x7fffffff
+		hat.append((float(noise) / 0x7fffffff * 2.0 - 1.0) * exp(-float(i) / RATE * 90.0) * 0.22)
+	var snare := PackedFloat32Array()
+	for i in int(0.09 * RATE):
+		noise = (noise * 1103515245 + 12345) & 0x7fffffff
+		var s := float(i) / RATE
+		snare.append(((float(noise) / 0x7fffffff * 2.0 - 1.0) * 0.5 + sin(TAU * 190.0 * s) * 0.5) * exp(-s * 30.0) * 0.45)
+	var beats := int(ceil(song_length() / spb)) + 4
+	for k in beats:
+		var at := lead_in + beat_time(float(k))
+		var level := phase_at(beat_time(float(k)))
+		write(data, int(at * RATE), snare if k % 2 == 1 and level >= 1 else kick, 1.0 if k % 4 == 0 else 0.75)
+		write(data, int((at + spb * 0.5) * RATE), hat, 1.0)
+		if level >= 3: write(data, int((at + spb * 0.25) * RATE), hat, 0.6)
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = RATE
+	wav.stereo = false
+	wav.data = data
+	return wav
+
+func write(data: PackedByteArray, start: int, samples: PackedFloat32Array, amp: float) -> void:
+	if start < 0: return
+	for i in samples.size():
+		var at := (start + i) * 2
+		if at + 1 >= data.size(): return
+		data.encode_s16(at, int(clampf(samples[i] * amp, -1.0, 1.0) * 32000.0))
+
+# ---------------- clock and judgement ----------------
+func _process(dt: float) -> void:
+	if not running or paused or done: return
+	advance(dt)
+
+func advance(dt: float) -> void:
+	if done or paused: return
+	t += dt
+	if use_audio and player != null and player.playing:
+		var heard := player.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency() - lead_in
+		if absf(heard - t) > 0.03: t = heard
+	var now := t - latency
+	for side in 2: flash[side] = maxf(0.0, flash[side] - dt * 4.0)
+	if flow_time > 0.0:
+		flow_time = maxf(0.0, flow_time - dt)
+		flow = flow_time / 8.0
+		if flow_time == 0.0: set_flow_visual(false)
+	if inverted_at(now) != was_inverted:
+		set_hints(not was_inverted)
+		if was_inverted: show_grade("⇄ INVERSIONE", GOLD)
+	var p := phase_at(now)
+	if p != phase_index and now >= -0.5:
+		phase_index = p
+		announce(p)
+	for n in notes:
+		if done: break
+		if n.state == "wait" and now > n.t + late_window():
+			if n.type == "fake":
+				n.state = "dodged"
+				stats.dodged += 1
+				success("EVITATA", GREEN, 100)
+			else:
+				n.state = "miss"
+				fail("MANCATO")
+		elif n.state == "holding" and now >= n.t + n.len:
+			n.state = "hit"
+			success(n.grade.to_upper(), CYAN, 200)
+	if canvas != null: canvas.queue_redraw()
+	if under != null: under.queue_redraw()
+	if not done and t >= song_length(): complete()
+
+func announce(p: int) -> void:
+	style_pills()
+	if not is_instance_valid(banner) or p >= phases.size(): return
+	banner.text = ("FASE %d · %s" % [p + 1, str(phases[p].name).to_upper()]) if p < phases.size() - 1 else "FINALE · " + str(phases[p].name).to_upper()
+	banner_sub.text = str(phases[p].intro)
+	set_hints(inverted_at(t - latency))
+	for item in [banner, banner_sub, banner_bg]: item.modulate.a = 1.0
+	if is_inside_tree():
+		var tw := create_tween()
+		tw.tween_interval(2.2)
+		tw.tween_property(banner, "modulate:a", 0.0, 0.4)
+		tw.parallel().tween_property(banner_sub, "modulate:a", 0.0, 0.4)
+		tw.parallel().tween_property(banner_bg, "modulate:a", 0.0, 0.4)
+
+func set_hints(inv: bool) -> void:
+	was_inverted = inv
+	for side in hints.size():
+		hints[side][0].text = (["DX", "SX"] if inv else ["SX", "DX"])[side]
+		hints[side][0].add_theme_color_override("font_color", GOLD if inv else Color.WHITE)
+		hints[side][1].text = (["pollice destro", "pollice sinistro"] if inv else ["pollice sinistro", "pollice destro"])[side]
+
+func press(side: int) -> void:
+	if done or paused or not running: return
+	var now := t - latency
+	var lane := lane_for(side, now)
+	held[side] = true
+	flash[lane] = 1.0
+	var best: Dictionary = {}
+	for n in notes:
+		if n.side != lane or n.state != "wait" or not n.type in PRESSABLE: continue
+		if absf(n.t - now) <= window():
+			best = n
+			break
+	if best.is_empty(): return
+	if best.type == "fake":
+		best.state = "fake_hit"
+		stats.fake_hit += 1
+		fail("FINTA!")
+		return
+	var off := absf(best.t - now)
+	best.grade = "perfetto" if off <= perfect_window() else "buono"
+	feint(lane)
+	if best.type == "hold":
+		best.state = "holding"
+		count_grade(best.grade)
+		show_grade("TIENI!", GOLD)
+		return
+	best.state = "hit"
+	count_grade(best.grade)
+	var base := 300 if best.grade == "perfetto" else 150
+	var title: String = best.grade.to_upper() + "!"
+	if best.type == "double" or best.type == "shot":
+		var mate := partner(best)
+		if not mate.is_empty() and mate.state == "hit":
+			title = "GOL!" if best.type == "shot" else "DOPPIO PASSO!"
+			base += 600 if best.type == "shot" else 200
+			if best.type == "shot": push_duel(1.0)
+	success(title, CYAN if best.grade == "perfetto" else Color.WHITE, base)
+
+func partner(n: Dictionary) -> Dictionary:
+	for m in notes:
+		if m != n and m.type == n.type and m.side != n.side and absf(m.t - n.t) < 0.01: return m
+	return {}
+
+func count_grade(grade: String) -> void:
+	if grade == "perfetto": stats.perfect += 1
+	else: stats.good += 1
+
+func swipe(side: int) -> void:
+	if done or paused or not running: return
+	var now := t - latency
+	var lane := lane_for(side, now)
+	for n in notes:
+		if n.side != lane or n.state != "wait" or n.type != "swipe": continue
+		if absf(n.t - now) <= window() * 1.3:
+			n.state = "hit"
+			n.grade = "perfetto" if absf(n.t - now) <= perfect_window() * 1.6 else "buono"
+			count_grade(n.grade)
+			flash[lane] = 1.0
+			success("SALTATA!", VIOLET, 350)
+			return
+
+func release(side: int) -> void:
+	held[side] = false
+	if done or not running: return
+	var now := t - latency
+	var lane := lane_for(side, now)
+	for n in notes:
+		if n.side == lane and n.state == "holding":
+			if now >= n.t + n.len - HOLD_GRACE:
+				n.state = "hit"
+				success(n.grade.to_upper() + "!", CYAN, 300)
+			else:
+				n.state = "miss"
+				if n.grade == "perfetto": stats.perfect -= 1
+				else: stats.good -= 1
+				fail("RILASCIATO")
+
+func push_duel(amount: float) -> void:
+	duel = clampf(duel + amount, 0.0, 1.0)
+	if duel >= 1.0:
+		stats.phrases += 1
+		points += 1000 * multiplier()
+		duel = 0.45
+		show_plus("%s!  +%d" % [str(chart.get("duel_label", "Superato")).to_upper(), 1000 * multiplier()])
+		pose(rival, "surprised")
+
+func success(text: String, color: Color, base: int) -> void:
+	pressure = 0
+	stats.combo += 1
+	stats.max_combo = maxi(stats.max_combo, stats.combo)
+	var gained := base * multiplier()
+	points += gained
+	stats.score = points
+	if flow_time <= 0.0:
+		flow = minf(1.0, flow + 0.035)
+		if flow >= 1.0:
+			flow_time = 8.0
+			stats.flows += 1
+			set_flow_visual(true)
+			text = "FLOW!"
+			color = CYAN
+	show_grade(text, color)
+	show_plus("+%d%s" % [gained, ("  ×%d" % multiplier()) if multiplier() > 1 else ""])
+	push_duel(0.06 if base >= 300 else 0.04)
+	pose(grise, "determined" if stats.combo >= 8 else "focused")
+
+func fail(text: String) -> void:
+	stats.combo = 0
+	if text != "FINTA!": stats.miss += 1
+	if flow_time <= 0.0: flow = maxf(0.0, flow - 0.15)
+	duel = clampf(duel - 0.08, 0.0, 1.0)
+	pressure += 1
+	show_grade(text, RED)
+	show_plus("")
+	pose(grise, "surprised")
+	pose(rival, str(chart.get("rival_pose", "focused")))
+	if pressure_on and pressure >= PRESSURE_LIMIT[level] and not done:
+		knocked = true
+		stats.knocked = true
+		complete()
+
+func set_flow_visual(on: bool) -> void:
+	if is_instance_valid(aura): aura.color = Color(CYAN, 0.18 if on else 0.0)
+	if is_instance_valid(grise): grise.modulate = Color(1.15, 1.3, 1.4) if on else Color.WHITE
+
+func show_grade(text: String, color: Color) -> void:
+	if is_instance_valid(score_label): score_label.text = format_points(points)
+	if not is_instance_valid(grade_label): return
+	grade_label.text = text
+	grade_label.add_theme_color_override("font_color", color)
+	combo_label.text = ("%d COMBO" % stats.combo) if stats.combo >= 3 else ""
+	if is_inside_tree():
+		grade_label.pivot_offset = grade_label.size * 0.5
+		grade_label.scale = Vector2(1.25, 1.25)
+		create_tween().tween_property(grade_label, "scale", Vector2.ONE, 0.12)
+
+func show_plus(text: String) -> void:
+	if is_instance_valid(plus_label): plus_label.text = text
+
+static func format_points(value: int) -> String:
+	var s := str(value)
+	var out := ""
+	while s.length() > 3:
+		out = "." + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return s + out
+
+func feint(side: int) -> void:
+	if grise == null or not is_inside_tree(): return
+	var home: Vector2 = grise.get_meta("home")
+	var tw := grise.create_tween()
+	tw.tween_property(grise, "position", home + Vector2(-34.0 if side == 0 else 34.0, 0), 0.06)
+	tw.tween_property(grise, "position", home, 0.12)
+
+func accuracy() -> float:
+	if notes.is_empty(): return 0.0
+	var total := 0.0
+	for n in notes:
+		match n.state:
+			"hit": total += 1.0 if n.grade == "perfetto" else 0.65
+			"dodged": total += 1.0
+	return total / notes.size()
+
+func star_count() -> int:
+	var acc := accuracy()
+	var count := 0
+	for threshold in chart.get("stars", [0.6, 0.8, 0.92]):
+		if acc >= float(threshold): count += 1
+	return count
+
+func complete() -> void:
+	if done: return
+	done = true
+	running = false
+	for n in notes:
+		if n.state == "wait": n.state = "dodged" if n.type == "fake" else "miss"
+		elif n.state == "holding": n.state = "hit"
+	if player != null: player.stop()
+	stats.accuracy = accuracy()
+	stats.score = points
+	var stars := 0 if knocked else star_count()
+	for l in [grade_label, combo_label, plus_label, banner, banner_sub]:
+		if is_instance_valid(l): l.text = ""
+	if is_instance_valid(banner_bg): banner_bg.modulate.a = 0.0
+	show_end(stars)
+	finished.emit(stars >= 1, stars, stats)
+
+func show_end(stars: int) -> void:
+	if not is_inside_tree(): return
+	end_panel = panel(Vector2(800, 400))
+	var ok := stars >= 1
+	var lost_text := "Pressato! %d errori di fila" % PRESSURE_LIMIT[level] if knocked else str(chart.get("lose_text", "Riprova"))
+	var title := label(str(chart.get("win_text", "Prova superata")) if ok else lost_text, 40, 26, 720, 60, 40, CYAN if ok else RED, end_panel)
+	Art.headline(title)
+	label("★".repeat(stars) + "☆".repeat(3 - stars), 40, 90, 400, 60, 52, GOLD, end_panel).name = "Stars"
+	var total := label(format_points(points), 420, 92, 340, 60, 44, Color.WHITE, end_panel)
+	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label("Precisione %d%%     Combo max %d     %s ×%d     Flow ×%d" % [roundi(stats.accuracy * 100.0), stats.max_combo, str(chart.get("duel_label", "Duelli")), stats.phrases, stats.flows], 40, 168, 720, 34, 19, Color.WHITE, end_panel)
+	label("Perfetti %d     Buoni %d     Mancati %d     Finte prese %d     Livello %s" % [stats.perfect, stats.good, stats.miss, stats.fake_hit, LEVEL_NAMES[level]], 40, 204, 720, 34, 19, PALE, end_panel)
+	button("Riprova", 40, 300, 220, restart, end_panel, true).name = "Retry"
+	button("Menu minigiochi", 280, 300, 300, func(): exit_requested.emit(), end_panel).name = "Exit"
+
+func panel(dim: Vector2) -> Control:
+	var p := Panel.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color("061325f2")
+	box.set_corner_radius_all(18)
+	box.border_color = CYAN
+	box.set_border_width_all(3)
+	p.add_theme_stylebox_override("panel", box)
+	p.size = dim
+	p.position = (Vector2(1280, 720) - dim) * 0.5
+	add_child(p)
+	return p
+
+func restart() -> void:
+	if is_instance_valid(end_panel): end_panel.queue_free()
+	if is_instance_valid(pause_panel): pause_panel.queue_free()
+	setup(chart, assist, latency * 1000.0, level)
+	announce_hints_reset()
+	set_flow_visual(false)
+	pose(grise, "focused")
+	style_pills()
+	for l in [grade_label, combo_label, plus_label, banner, banner_sub]:
+		if is_instance_valid(l): l.text = ""
+	if is_instance_valid(score_label): score_label.text = "0"
+	if player != null:
+		player.stream_paused = false
+		player.play()
+
+func announce_hints_reset() -> void:
+	for side in hints.size():
+		hints[side][0].text = ["SX", "DX"][side]
+		hints[side][0].add_theme_color_override("font_color", Color.WHITE)
+		hints[side][1].text = ["pollice sinistro", "pollice destro"][side]
+
+func toggle_pause() -> void:
+	if done: return
+	paused = not paused
+	if player != null: player.stream_paused = paused
+	if paused:
+		pause_panel = panel(Vector2(800, 260))
+		label("Pausa", 40, 26, 500, 60, 40, Color.WHITE, pause_panel)
+		button("Riprendi", 40, 140, 220, toggle_pause, pause_panel, true)
+		button("Ricomincia", 280, 140, 220, restart, pause_panel)
+		button("Esci", 520, 140, 220, func(): exit_requested.emit(), pause_panel)
+	elif is_instance_valid(pause_panel):
+		pause_panel.queue_free()
+
+# ---------------- input ----------------
+func side_of(x: float) -> int:
+	return 0 if x < 640.0 else 1
+
+func begin_touch(id: int, pos: Vector2) -> void:
+	if pos.y < 96.0: return
+	var side := side_of(pos.x)
+	touches[id] = {"side": side, "y": pos.y, "swiped": false}
+	press(side)
+
+func move_touch(id: int, pos: Vector2) -> void:
+	if not touches.has(id): return
+	if touches[id].swiped: return
+	if touches[id].y - pos.y >= SWIPE_DISTANCE:
+		touches[id].swiped = true
+		swipe(touches[id].side)
+
+func end_touch(id: int) -> void:
+	if not touches.has(id): return
+	release(touches[id].side)
+	touches.erase(id)
+
+func _input(raw: InputEvent) -> void:
+	if not is_visible_in_tree() or done or paused: return
+	if not (raw is InputEventScreenTouch or raw is InputEventScreenDrag or raw is InputEventMouseButton or raw is InputEventMouseMotion): return
+	if (raw is InputEventMouseButton or raw is InputEventMouseMotion) and raw.device == InputEvent.DEVICE_ID_EMULATION: return
+	var event := make_input_local(raw)
+	if event is InputEventScreenTouch:
+		if event.pressed: begin_touch(event.index, event.position)
+		else: end_touch(event.index)
+	elif event is InputEventScreenDrag:
+		move_touch(event.index, event.position)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed: begin_touch(-1, event.position)
+		else: end_touch(-1)
+	elif event is InputEventMouseMotion:
+		move_touch(-1, event.position)
+		return
+	else:
+		return
+	if event.position.y >= 96.0: get_viewport().set_input_as_handled()
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event is InputEventKey or event.echo: return
+	var side := -1
+	if event.keycode in [KEY_A, KEY_LEFT]: side = 0
+	elif event.keycode in [KEY_D, KEY_RIGHT]: side = 1
+	elif event.pressed and event.keycode == KEY_W: swipe(0)
+	elif event.pressed and event.keycode == KEY_UP: swipe(1)
+	elif event.keycode in [KEY_ESCAPE, KEY_P] and event.pressed: toggle_pause()
+	if side < 0: return
+	if event.pressed: press(side)
+	else: release(side)
+
+# ---------------- drawing ----------------
+func progress_of(time: float) -> float:
+	return 1.0 - (time - (t - latency)) / scroll_at(time)
+
+func y_at(progress: float) -> float:
+	return lerpf(SPAWN_Y, HIT_Y, progress)
+
+func half_width(y: float) -> float:
+	return lerpf(42.0, 132.0, clampf((y - LANE_TOP) / (720.0 - LANE_TOP), 0.0, 1.0))
+
+func lane_color(side: int) -> Color:
+	return CYAN if side == 0 else PINK
+
+func paint_lanes() -> void:
+	under.draw_rect(Rect2(470, 112, 300, 12), Color("12263d"))
+	under.draw_rect(Rect2(470, 112, 300 * flow, 12), CYAN if flow_time > 0.0 else Color("3b7cff"))
+	var limit: int = PRESSURE_LIMIT[level]
+	for k in limit:
+		var pip := Vector2(796.0 + k * 110.0 / limit, 118.0)
+		var pr := minf(8.0, 50.0 / limit)
+		under.draw_circle(pip, pr, INK)
+		under.draw_circle(pip, pr - 2.0, RED if k < pressure else Color("2a3f57"))
+	var bar := Rect2(470, 148, 340, 16)
+	under.draw_rect(bar, Color(RED, 0.9))
+	under.draw_rect(Rect2(bar.position, Vector2(bar.size.x * duel, bar.size.y)), CYAN)
+	var knob := Vector2(bar.position.x + bar.size.x * duel, bar.get_center().y)
+	under.draw_circle(knob, 15, INK)
+	under.draw_circle(knob, 11, Color.WHITE)
+	for side in 2:
+		var x: float = LANE_X[side]
+		var c := lane_color(side)
+		var lane := PackedVector2Array([Vector2(x - half_width(LANE_TOP), LANE_TOP), Vector2(x + half_width(LANE_TOP), LANE_TOP), Vector2(x + half_width(720), 720), Vector2(x - half_width(720), 720)])
+		under.draw_colored_polygon(lane, Color(c.darkened(0.55), 0.62 + (0.15 if flow_time > 0.0 else 0.0)))
+		under.draw_polyline(PackedVector2Array([lane[0], lane[3]]), Color(c, 0.5), 2.0)
+		under.draw_polyline(PackedVector2Array([lane[1], lane[2]]), Color(c, 0.5), 2.0)
+		for k in 8:
+			var gy := LANE_TOP + fmod(k * 80.0 + (t * 220.0 if running else 0.0), 624.0)
+			under.draw_line(Vector2(x - half_width(gy), gy), Vector2(x + half_width(gy), gy), Color(1, 1, 1, 0.05), 3.0)
+		if marked(side):
+			var bottom := y_at(LATE_SHOW + 0.04)
+			var shade := PackedVector2Array([Vector2(x - half_width(LANE_TOP), LANE_TOP), Vector2(x + half_width(LANE_TOP), LANE_TOP), Vector2(x + half_width(bottom), bottom), Vector2(x - half_width(bottom), bottom)])
+			under.draw_colored_polygon(shade, Color("1a0710e6"))
+			for k in 6:
+				var sy := LANE_TOP + 20.0 + k * (bottom - LANE_TOP - 30.0) / 5.0
+				under.draw_line(Vector2(x - half_width(sy), sy + 14.0), Vector2(x + half_width(sy), sy - 14.0), Color(RED, 0.35), 3.0)
+			under.draw_string(ThemeDB.fallback_font, Vector2(x - 100, (LANE_TOP + bottom) * 0.5 + 8.0), "MARCATO", HORIZONTAL_ALIGNMENT_CENTER, 200, 26, Color(RED, 0.9))
+		var glow := flash[side]
+		under.draw_circle(Vector2(x, HIT_Y), HIT_RADIUS + 14.0 + glow * 10.0, Color(c, 0.12 + glow * 0.25))
+		under.draw_circle(Vector2(x, HIT_Y), HIT_RADIUS, Color(c.darkened(0.7), 0.85))
+		under.draw_arc(Vector2(x, HIT_Y), HIT_RADIUS, 0, TAU, 64, c.lerp(Color.WHITE, glow), 7.0)
+
+# The rival covers a lane while a marked note is on its way there.
+func marked(side: int) -> bool:
+	for n in notes:
+		if n.late and n.side == side and n.state == "wait":
+			var p := progress_of(n.t)
+			if p > -0.6 and p < 1.0: return true
+	return false
+
+func paint() -> void:
+	var font := ThemeDB.fallback_font
+	var now := t - latency
+	if inverted_at(now) and running:
+		var mid := Vector2(640, HIT_Y - 6)
+		canvas.draw_string(font, mid + Vector2(-200, -40), "⇄  INVERSIONE  ⇄", HORIZONTAL_ALIGNMENT_CENTER, 400, 30, GOLD)
+		canvas.draw_string(font, mid + Vector2(-200, -6), "corsia SX = pollice destro", HORIZONTAL_ALIGNMENT_CENTER, 400, 18, Color.WHITE)
+	for n in notes:
+		if n.state in ["hit", "miss", "dodged", "fake_hit"]: continue
+		var p := progress_of(n.t)
+		if p < -0.02: continue
+		if n.late and p < LATE_SHOW: continue
+		var y := y_at(p)
+		if y > HIT_Y + 110.0 and n.state != "holding": continue
+		var x: float = LANE_X[n.side]
+		var scale := lerpf(0.55, 1.0, clampf(p, 0.0, 1.0))
+		var r := RADIUS * scale
+		var c := lane_color(n.side)
+		var fade := clampf((p - LATE_SHOW) / 0.08, 0.0, 1.0) if n.late else 1.0
+		if n.late: canvas.draw_circle(Vector2(x, y), r + 16.0 * scale, Color(RED, 0.35 * fade))
+		if n.type == "hold":
+			var tail := y_at(progress_of(n.t + n.len))
+			var head := HIT_Y if n.state == "holding" else y
+			if head > tail:
+				var w := r * 0.62
+				canvas.draw_rect(Rect2(x - w, tail, w * 2.0, head - tail), Color(c, 0.55 if n.state == "holding" else 0.4))
+				canvas.draw_circle(Vector2(x, tail), w, Color(c, 0.55))
+				canvas.draw_rect(Rect2(x - w, tail, w * 2.0, head - tail), Color.WHITE, false, 3.0)
+			if n.state == "holding": continue
+		match n.type:
+			"fake":
+				canvas.draw_circle(Vector2(x, y), r, Color("e0a93a"))
+				canvas.draw_circle(Vector2(x, y), r * 0.78, GOLD)
+				canvas.draw_arc(Vector2(x, y), r, 0, TAU, 40, Color.WHITE, 3.0)
+				canvas.draw_string(font, Vector2(x - r, y + 7 * scale), "FINTA", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(20 * scale), INK)
+			"swipe":
+				var d := r * 1.05
+				canvas.draw_colored_polygon(PackedVector2Array([Vector2(x, y - d), Vector2(x + d, y), Vector2(x, y + d), Vector2(x - d, y)]), VIOLET)
+				canvas.draw_polyline(PackedVector2Array([Vector2(x, y - d), Vector2(x + d, y), Vector2(x, y + d), Vector2(x - d, y), Vector2(x, y - d)]), Color.WHITE, 3.0)
+				canvas.draw_colored_polygon(PackedVector2Array([Vector2(x, y - d * 0.55), Vector2(x + d * 0.38, y), Vector2(x - d * 0.38, y)]), Color.WHITE)
+				canvas.draw_rect(Rect2(x - d * 0.12, y, d * 0.24, d * 0.45), Color.WHITE)
+			_:
+				var fill := GOLD if n.type == "shot" else c
+				canvas.draw_circle(Vector2(x, y), r + 6.0 * scale, Color(fill, 0.3))
+				canvas.draw_circle(Vector2(x, y), r, fill)
+				canvas.draw_circle(Vector2(x - r * 0.25, y - r * 0.28), r * 0.35, Color(1, 1, 1, 0.35))
+				canvas.draw_arc(Vector2(x, y), r, 0, TAU, 40, Color.WHITE, 4.0)
+				if n.type in ["double", "shot"]:
+					canvas.draw_arc(Vector2(x, y), r + 10.0 * scale, 0, TAU, 40, Color.WHITE, 4.0)
+				if n.type == "shot":
+					canvas.draw_string(font, Vector2(x - r, y + 9 * scale), "TIRO", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(24 * scale), INK)
+				else:
+					var dir := -1.0 if thumb_for(n.side, n.t) == 0 else 1.0
+					var a := r * 0.42
+					canvas.draw_colored_polygon(PackedVector2Array([Vector2(x + dir * a, y), Vector2(x - dir * a * 0.7, y - a), Vector2(x - dir * a * 0.7, y + a)]), INK)
+

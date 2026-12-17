@@ -10,6 +10,10 @@ const BOOK = preload("res://story/chapter.json")
 const NEL = preload("res://story/nel_clubs.json")
 const MARKET = preload("res://story/nel_market.gd")
 const FIELD = preload("res://gameplay/Training.tscn")
+const RHYTHM = preload("res://story/minigames/rhythm.gd")
+const QTE = preload("res://story/minigames/qte.gd")
+const RHYTHM_CHARTS = ["ch01_varchi","ch03_cambi","ch05_tunnel"]
+const QTE_PACKS = ["ch00_replay","ch02_terzo_uomo","ch04_punto_cieco","ch05_decisivo","ch06_kaiser"]
 const HERO = preload("res://assets/ui/grise.svg")
 const MARKET_STEPS = ["scout","auction","offers","sign","duel"]
 const DUEL_SCENARIO = 9
@@ -33,6 +37,7 @@ var layer: Control
 var field
 var slow := false
 var assist := false
+var rhythm_level := 1
 var line_label: Label
 var hero := Vector2(640,350)
 var target := hero
@@ -68,6 +73,9 @@ var archive := false
 const TEST_CHAPTERS_ENABLED := true
 var test_mode := false
 var save_error := false
+var minigame: Control
+var from_minigames := false
+var latency_ms := 0
 
 var score:=preload("res://story/score.gd").new()
 
@@ -80,6 +88,8 @@ func _ready():
 		score.enabled=cfg.get_value("play","theme",true)
 		slow=cfg.get_value("play","instant",false)
 		assist=cfg.get_value("play","assist",false)
+		rhythm_level=clampi(int(cfg.get_value("play","rhythm_level",1)),0,2)
+		latency_ms=int(cfg.get_value("play","latency_ms",0))
 	resized.connect(center)
 	home()
 
@@ -243,6 +253,8 @@ func home():
 		test_chapters()
 		return
 	if is_instance_valid(field): remove_field()
+	remove_minigame()
+	from_minigames=false
 	archive=false
 	screen("home","THE SATURDAY EGOIST")
 	spread(0)
@@ -257,6 +269,7 @@ func home():
 	btn("Test capitoli" if TEST_CHAPTERS_ENABLED else "Extra  /  Capitoli",355,512,273,test_chapters if TEST_CHAPTERS_ENABLED else extras)
 	btn("Impostazioni",70,577,273,settings)
 	btn("Test touch  ·  V"+str(ProjectSettings.get_setting("application/config/version")),355,577,273,touch_probe)
+	btn("Minigiochi   /   Tiro  ·  Ritmo  ·  QTE",70,642,558,minigames,true).name="Minigames"
 
 func touch_probe():
 	screen("touch_probe","DIAGNOSTICA TOUCH  /  V"+str(ProjectSettings.get_setting("application/config/version")))
@@ -323,12 +336,112 @@ func option(text_mode:bool):
 	save_options()
 
 func save_options():
+	save_prefs()
+	settings()
+
+func save_prefs():
 	var cfg:=ConfigFile.new()
 	cfg.set_value("play","theme",score.enabled)
 	cfg.set_value("play","instant",slow)
 	cfg.set_value("play","assist",assist)
+	cfg.set_value("play","latency_ms",latency_ms)
+	cfg.set_value("play","rhythm_level",rhythm_level)
 	save_error=cfg.save(prefix+"prefs.cfg")!=OK
-	settings()
+
+# Minigame test area: each minigame alone, outside the story and its saves.
+func minigame_data(kind:String,id:String)->Dictionary:
+	var folder:="charts" if kind=="rhythm" else "qte"
+	var res=load("res://story/minigames/%s/%s.json"%[folder,id])
+	return res.data if res is JSON and res.data is Dictionary else {}
+
+func minigame_best(id:String)->int:
+	var cfg:=ConfigFile.new()
+	if cfg.load(prefix+"minigames.cfg")!=OK: return 0
+	return int(cfg.get_value("best",id,0))
+
+func record_minigame(id:String,_ok:bool,stars:int,_stats:Dictionary):
+	if test_mode or stars<=minigame_best(id): return
+	var cfg:=ConfigFile.new()
+	cfg.load(prefix+"minigames.cfg")
+	cfg.set_value("best",id,stars)
+	cfg.save(prefix+"minigames.cfg")
+
+func remove_minigame():
+	if is_instance_valid(minigame):
+		minigame.get_parent().remove_child(minigame)
+		minigame.queue_free()
+	minigame=null
+
+func stars_text(id:String)->String:
+	var n:=minigame_best(id)
+	return "   "+"★".repeat(n)+"☆".repeat(3-n)
+
+func minigames():
+	remove_field()
+	remove_minigame()
+	from_minigames=false
+	screen("minigames","MINIGIOCHI")
+	txt("Prova ogni minigioco da solo. Storia e salvataggi della campagna non cambiano.",64,96,1150,40,22,PALE)
+	var columns:=[["TIRO DISEGNATO","Il gesto attuale: disegna passaggi e tiri sugli scenari."],["RITMO","Due pollici: metà sinistra = sinistro, metà destra = destro."],["QTE","Il tempo rallenta: scegli prima che scada."]]
+	for c in 3:
+		var x:int=64+c*390
+		box(x,140,370,440,Color("10233a"))
+		box(x,140,370,5,CYAN if c!=1 else GOLD)
+		Art.headline(txt(columns[c][0],x+16,152,340,44,28,CYAN if c!=1 else GOLD))
+		txt(columns[c][1],x+16,196,340,56,17,PALE)
+	btn("Allenamento libero",80,270,338,play_shot,true).name="Shot"
+	txt("Scegli scenario e difficoltà dal menu di pausa.",80,332,338,60,17,PALE)
+	for i in RHYTHM_CHARTS.size():
+		var data:=minigame_data("rhythm",RHYTHM_CHARTS[i])
+		btn(str(data.get("title","?")).replace("Cap. ","")+stars_text(RHYTHM_CHARTS[i]),470,270+i*66,338,start_minigame.bind("rhythm",RHYTHM_CHARTS[i]),i==1).name="Rhythm"+str(i)
+	btn("Livello   ·   "+RHYTHM.LEVEL_NAMES[rhythm_level],470,478,338,cycle_rhythm_level).name="RhythmLevel"
+	txt(["Più tempo, meno note, 8 errori concessi.","5 errori di fila = duello perso.","Finestre strette, note più fitte."][rhythm_level],470,540,338,40,15,PALE)
+	for i in QTE_PACKS.size():
+		var data:=minigame_data("qte",QTE_PACKS[i])
+		btn(str(data.get("title","?")).replace("Cap. ","")+stars_text(QTE_PACKS[i]),860,256+i*62,338,start_minigame.bind("qte",QTE_PACKS[i]),i==3).name="Qte"+str(i)
+	txt("Ritardo audio  %+d ms"%latency_ms,64,598,300,50,20)
+	btn("−",330,596,70,shift_latency.bind(-10)).name="LatencyDown"
+	btn("+",410,596,70,shift_latency.bind(10)).name="LatencyUp"
+	btn("QTE assistito   ·   "+("ON" if assist else "OFF"),510,596,330,toggle_minigame_assist).name="Assist"
+	btn("Menu principale",885,648,330,home)
+	txt("Se le note sembrano in ritardo rispetto al suono, alza il ritardo audio.",64,652,800,40,16,PALE)
+
+func shift_latency(step:int):
+	latency_ms=clampi(latency_ms+step,-200,200)
+	save_prefs()
+	minigames()
+
+func cycle_rhythm_level():
+	rhythm_level=(rhythm_level+1)%3
+	save_prefs()
+	minigames()
+
+func toggle_minigame_assist():
+	assist=not assist
+	save_prefs()
+	minigames()
+
+func play_shot():
+	launch(true)
+	from_minigames=true
+
+func start_minigame(kind:String,id:String):
+	var data:=minigame_data(kind,id)
+	if data.is_empty(): return
+	screen("minigame",str(data.get("title","MINIGIOCO")).to_upper())
+	score.silence()
+	var node:Control
+	if kind=="rhythm":
+		node=RHYTHM.new()
+		node.setup(data,false,latency_ms,rhythm_level)
+	else:
+		node=QTE.new()
+		node.setup(data,assist)
+	node.name="Minigame"
+	node.finished.connect(func(ok,stars,stats): record_minigame(id,ok,stars,stats))
+	node.exit_requested.connect(minigames.call_deferred)
+	minigame=node
+	layer.add_child(node)
 
 func confirm_new():
 	if read_slot("auto").is_empty(): fresh(); return
@@ -389,7 +502,7 @@ func chapter()->Dictionary:
 	return BOOK.data[state.ch]
 
 func _notification(what):
-	if what==NOTIFICATION_APPLICATION_PAUSED and not archive and not state.is_empty() and page not in ["home","extras","settings","confirm","test_chapters","sprites","touch_probe"]:
+	if what==NOTIFICATION_APPLICATION_PAUSED and not archive and not state.is_empty() and page not in ["home","extras","settings","confirm","test_chapters","sprites","touch_probe","minigames","minigame"]:
 		write_slot()
 
 func route():
@@ -1517,7 +1630,10 @@ func remove_field():
 func abort_task():
 	var free:bool=is_instance_valid(field) and field.standalone
 	remove_field()
-	if free: home(); return
+	if free:
+		if from_minigames: minigames()
+		else: home()
+		return
 	state.stage="market" if state.flags.get("nel_duel",false) else "hub"
 	route()
 

@@ -1,0 +1,164 @@
+{
+ "id": "ch00_replay",
+ "chapter": 0,
+ "title": "Cap. 00 · Il replay del sabato",
+ "subtitle": "Il video si ferma. Scegli prima che il difensore chiuda. Linee rosse = avversari, cerchio = portiere.",
+ "place": "campetto",
+ "time": 5.0,
+ "moments": [
+  {
+   "prompt": "Ricevi sul sinistro. Il difensore arriva da destra.",
+   "grise": [
+    29,
+    14
+   ],
+   "mates": {
+    "nico": [
+     23,
+     4
+    ]
+   },
+   "rivals": [
+    [
+     32.5,
+     18.5
+    ],
+    [
+     25,
+     7.5
+    ]
+   ],
+   "keeper": [
+    38.6,
+    12.6
+   ],
+   "options": [
+    {
+     "label": "Tira di sinistro",
+     "kind": "shot",
+     "to": [
+      40,
+      10.2
+     ]
+    },
+    {
+     "label": "Sposta sul destro",
+     "kind": "cut",
+     "to": [
+      31.5,
+      17
+     ]
+    },
+    {
+     "label": "Passa a Nico",
+     "kind": "pass",
+     "to": "nico"
+    }
+   ]
+  },
+  {
+   "prompt": "Nico ti serve. Dove vai?",
+   "ball": "nico",
+   "grise": [
+    27,
+    14
+   ],
+   "mates": {
+    "nico": [
+     22,
+     8
+    ]
+   },
+   "rivals": [
+    [
+     29.5,
+     15
+    ],
+    [
+     31.5,
+     17.5
+    ]
+   ],
+   "keeper": [
+    38.6,
+    12.6
+   ],
+   "options": [
+    {
+     "label": "Taglia sul primo palo",
+     "kind": "cut",
+     "to": [
+      33,
+      9.5
+     ]
+    },
+    {
+     "label": "Resta sul destro",
+     "kind": "cut",
+     "to": [
+      30,
+      16
+     ]
+    },
+    {
+     "label": "Vieni incontro",
+     "kind": "cut",
+     "to": [
+      25,
+      13
+     ]
+    }
+   ]
+  },
+  {
+   "prompt": "Ultima occasione al limite dell'area.",
+   "grise": [
+    30,
+    15.5
+   ],
+   "mates": {
+    "sami": [
+     27,
+     6
+    ]
+   },
+   "rivals": [
+    [
+     32,
+     17
+    ],
+    [
+     31.5,
+     19.5
+    ]
+   ],
+   "keeper": [
+    38.4,
+    14.2
+   ],
+   "options": [
+    {
+     "label": "Sinistro sul secondo palo",
+     "kind": "shot",
+     "to": [
+      40,
+      9.8
+     ]
+    },
+    {
+     "label": "Destro sul primo palo",
+     "kind": "shot",
+     "to": [
+      40,
+      15.4
+     ]
+    },
+    {
+     "label": "Scarica su Sami",
+     "kind": "pass",
+     "to": "sami"
+    }
+   ]
+  }
+ ]
+}
