@@ -435,17 +435,17 @@ func hero_map():
 	txt(str(striker.data.get("chapter",""))+"   ·   %d / %d ★"%[striker.total_stars(),striker.levels().size()*3],64,96,1150,40,22,PALE)
 	var all:=striker.levels()
 	for i in all.size():
-		var x:int=64+(i%5)*232
-		var y:int=170+(i/5)*210
+		var x:int=48+(i%6)*200
+		var y:int=170+(i/6)*210
 		var open:=striker.unlocked(i)
 		var n:=striker.stars(str(all[i].id))
-		box(x,y,212,180,Color("10233a") if open else Color("0b1726"))
-		box(x,y,212,5,GOLD if n==3 else (CYAN if open else Color("2a3d52")))
+		box(x,y,188,180,Color("10233a") if open else Color("0b1726"))
+		box(x,y,188,5,GOLD if n==3 else (CYAN if open else Color("2a3d52")))
 		txt("%02d"%(i+1),x+14,y+14,80,40,30,CYAN if open else Color("4c6178"))
-		txt(str(all[i].title),x+14,y+56,190,50,18,Color.WHITE if open else Color("4c6178"))
-		txt("★".repeat(n)+"☆".repeat(3-n),x+14,y+102,190,30,24,GOLD)
-		if open: btn("Gioca",x+14,y+126,184,play_hero.bind(i),n==0).name="HeroLevel"+str(i)
-		else: txt("Bloccato",x+14,y+130,184,40,17,Color("4c6178"))
+		txt(str(all[i].title),x+12,y+56,170,50,17,Color.WHITE if open else Color("4c6178"))
+		txt("★".repeat(n)+"☆".repeat(3-n),x+14,y+102,170,30,24,GOLD)
+		if open: btn("Gioca",x+12,y+126,164,play_hero.bind(i),n==0).name="HeroLevel"+str(i)
+		else: txt("Bloccato",x+12,y+130,164,40,17,Color("4c6178"))
 	btn("Minigiochi",885,648,330,minigames)
 
 func play_hero(index:int):

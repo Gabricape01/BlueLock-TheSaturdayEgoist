@@ -136,10 +136,12 @@ func try_shots(sim) -> bool:
 					sim.rewind()
 	return false
 
-func winnable(positions: Array, holder: int, level: int) -> bool:
+func winnable(positions: Array, holder: int, level: int, mo: Dictionary = {}) -> bool:
 	var sim = Football.new()
 	sim.reset(positions,holder,level)
 	sim.hero_ai = true
+	sim.set_piece = str(mo.get("set_piece",""))
+	sim.wall = mo.get("wall",[]).duplicate()
 	sim.place_keeper()
 	sim.face_goal(holder)
 	if try_shots(sim): return true
@@ -161,7 +163,7 @@ func extra_checks() -> void:
 	for l in h.levels():
 		for m in l.moments.size():
 			var mo: Dictionary = l.moments[m]
-			check(winnable(mo.positions,int(mo.holder),int(l.get("difficulty",1))),"%s moment %d winnable by a drawn line" % [l.id,m+1])
+			check(winnable(mo.positions,int(mo.holder),int(l.get("difficulty",1)),mo),"%s moment %d winnable by a drawn line" % [l.id,m+1])
 	var best := 0.0
 	for power in [0.8,1.0,1.2,1.35]:
 		for bulge in [0.0,-2.0,2.0]:
@@ -176,6 +178,7 @@ func extra_checks() -> void:
 				if sim.phase == "decision" and sim.owner == 1: best = maxf(best,sim.first_touch_point.y)
 	check(best > 1.0,"h06 cross reaches Isagi at heading height (%.2f m)" % best)
 	ai_checks()
+	press_checks()
 	logic_checks()
 	await scene_checks()
 	await menu_checks()
@@ -207,10 +210,69 @@ func ai_checks() -> void:
 		outcome.append(sim.phase)
 	check(outcome[0] != "goal" and outcome[1] == "goal","keeper saves central shot, corner beats him (%s)" % str(outcome))
 
+func press_checks() -> void:
+	# Defenders press the receiver and slide in if he waits.
+	var sim = Football.new()
+	sim.reset([[0,-6],[-10,4],[10,4],[0,-10],[-12,8],[12,8],[0,-21]],0,1)
+	sim.hero_ai = true
+	sim.place_keeper()
+	sim.start_pressure()
+	var gap0: float = sim.players[3].pos.distance_to(sim.players[0].pos)
+	for i in 30: sim.press_tick(Football.STEP)
+	check(sim.players[3].pos.distance_to(sim.players[0].pos) > gap0-0.3,"pressing waits for the reaction delay")
+	for i in 400:
+		sim.press_tick(Football.STEP)
+		if sim.phase != "decision": break
+	check(sim.phase == "lost" and sim.last_contact == "tackle" and sim.tackler == 3,"close defender slides in on a waiting carrier (%s, %s)" % [sim.phase,sim.reason])
+	# Far defenders do not press; a quick kick ends the pressure.
+	sim.reset([[0,-2],[-10,4],[10,4],[0,12],[-12,8],[12,8],[0,-21]],0,1)
+	sim.hero_ai = true
+	sim.start_pressure()
+	for i in 120: sim.press_tick(Football.STEP)
+	check(sim.phase == "decision","no tackle when nobody is within pressing range")
+	# Keeper low exit on a carrier inside the box.
+	sim.reset([[2,-16],[-10,-4],[10,-4],[-12,8],[12,8],[12,12],[0,-21]],0,1)
+	sim.hero_ai = true
+	sim.place_keeper()
+	sim.start_pressure()
+	var k0: Vector3 = sim.players[6].pos
+	for i in 400:
+		sim.press_tick(Football.STEP)
+		if sim.phase != "decision": break
+	check(sim.players[6].pos.z > k0.z+1.0,"keeper rushes out low at a carrier in the box")
+	check(sim.phase == "lost" and sim.tackler == 6,"keeper smothers a hesitant carrier (%s)" % sim.reason)
+	# Allies: one-two for the passer, overlap on the wing, cut inside.
+	sim.reset([[0,-4],[-3,-9],[10,-6],[3,-12],[-6,-15],[8,-14],[0,-21]],0,1)
+	sim.hero_ai = true
+	sim.place_keeper()
+	sim.face_goal(0)
+	var wing0: Vector3 = sim.players[2].pos
+	var at: Vector3 = sim.players[1].pos
+	sim.path_kick(arc(sim.ball,Vector3(at.x,Football.RADIUS,at.z),0.0,20),1.0,0.0)
+	settle(sim)
+	sim.start_pressure()
+	for i in 90: sim.press_tick(Football.STEP)
+	check(sim.players[0].pos.z < -5.0,"passer goes for the return ball (one-two) (%.1f)" % sim.players[0].pos.z)
+	check(sim.players[2].pos.z < wing0.z-0.8,"wide mate overlaps forward (%.1f -> %.1f)" % [wing0.z,sim.players[2].pos.z])
+	# Free kick: the wall jumps; corner: first ball is lofted.
+	sim.reset([[3,-2],[-9,-12],[10,-11],[0.9,-11],[1.7,-11.1],[2.5,-11.2],[0,-21]],0,1)
+	sim.hero_ai = true
+	sim.wall = [3,4,5]
+	sim.set_piece = "free_kick"
+	sim.place_keeper()
+	sim.face_goal(0)
+	sim.path_kick(arc(sim.ball,Vector3(1.6,1.0,-22),0.0,20),1.15,0.0)
+	settle(sim)
+	check(sim.phase != "goal" and sim.last_contact != "","straight low free kick into the wall is blocked (%s %s)" % [sim.phase,sim.last_contact])
+	sim.reset([[13.4,-21.4],[-1,-15],[4,-16],[0,-17.5],[4,-18.5],[-3,-17],[0,-21]],0,1)
+	sim.set_piece = "corner"
+	var cross := arc(sim.ball,Vector3(-1,Football.RADIUS,-15),0.0,20)
+	check(sim.auto_loft(cross) == 1.0,"corner: first ball always lofted")
+
 func logic_checks() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
 	var h := HeroMode.new(TEST_SAVE)
-	check(h.levels().size() == 10,"ten Ego Striker levels")
+	check(h.levels().size() == 12,"twelve Ego Striker levels")
 	for i in h.levels().size():
 		var l: Dictionary = h.levels()[i]
 		check(l.objectives.size() == 2 and l.moments.size() >= 1,"level %d has 2 objectives and moments" % (i+1))
@@ -273,10 +335,12 @@ func scene_checks() -> void:
 	var slowed := false
 	for i in range(900):
 		game._physics_process(1.0/60.0)
-		if Engine.time_scale < 0.9: slowed = true
+		if Engine.time_scale < 0.99: slowed = true
 		if game.hero_state not in ["play"]: break
 	check(game.hero_state in ["goal_last","fail"],"shot resolves (%s, %s)" % [game.hero_state,game.sim.reason])
-	check(slowed,"slow motion near goal")
+	check(not slowed,"no slow motion: game stays at real time")
+	if game.hero_state == "goal_last":
+		check(game.hero_hud.banner.visible and game.hero_hud.banner.text == "GOL!","big GOL! banner on goal")
 	if game.hero_state == "fail":
 		for i in 200: game._physics_process(1.0/60.0)
 		check(game.hero_hud.result.visible and game.hero_hud.result_rewind.visible,"failure offers rewind")

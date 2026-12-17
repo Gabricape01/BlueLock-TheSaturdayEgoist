@@ -12,7 +12,7 @@ func run():
 	root.size = Vector2i(1280, 720)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://ci-hero"))
 	var f := FileAccess.open(HeroMode.SAVE_PATH, FileAccess.WRITE)
-	f.store_string(JSON.stringify({"h01": 3, "h02": 2, "h03": 1, "h04": 2, "h05": 1}))
+	f.store_string(JSON.stringify({"h01": 3, "h02": 2, "h03": 1, "h04": 2, "h05": 1, "h06": 2, "h07": 1, "h08": 1, "h09": 1, "h10": 2, "h11": 1}))
 	f.close()
 	a = load("res://story/Adventure.tscn").instantiate()
 	root.add_child(a)
@@ -48,6 +48,30 @@ func run():
 	g.auto_replay_age = -1.0
 	step(g, 140)
 	await shot("07_result")
+	# Free kick: the wall stands between the ball and goal.
+	a.hero_map()
+	await process_frame
+	a.play_hero(10)
+	g = a.field
+	g.set_physics_process(false)
+	g.hero_play()
+	step(g, 2)
+	await shot("08_free_kick_wall")
+	start = g.camera.unproject_position(g.ball_model.position)
+	corner = g.camera.unproject_position(Vector3(-2.9, 1.6, -22.0))
+	draw(g, start, corner, 90.0, 0.008, 10)
+	g.end_drag(g.drag_points[-1])
+	step(g, 34)
+	await shot("09_free_kick_flight")
+	# Corner from the flag.
+	a.hero_map()
+	await process_frame
+	a.play_hero(11)
+	g = a.field
+	g.set_physics_process(false)
+	g.hero_play()
+	step(g, 2)
+	await shot("10_corner")
 	print("PASS captured %d Ego Striker screenshots (state %s, %s)" % [count, g.hero_state, g.sim.reason])
 	Engine.time_scale = 1.0
 	quit(0)

@@ -44,6 +44,14 @@
     {"intro": "Rin ti marca stretto. Libera un compagno.", "holder": 0, "positions": [[0,-2],[-9,-10],[9,-9],[0,-4],[-5,-13],[5,-14],[0,-21]]},
     {"intro": "Recupero: ancora un pallone.", "holder": 2, "positions": [[-4,-11],[2,-6],[10,-3],[-2,-12],[3,-9],[-8,-8],[0,-21]]},
     {"intro": "Ultima azione: segna il gol decisivo.", "holder": 0, "positions": [[3,-6],[-8,-9],[11,-12],[4,-9],[-3,-13],[8,-15],[0,-21]]}],
-   "objectives": [{"type": "passes", "value": 3, "text": "Almeno 3 passaggi"}, {"type": "no_rewind", "text": "Senza riavvolgere"}]}
+   "objectives": [{"type": "passes", "value": 3, "text": "Almeno 3 passaggi"}, {"type": "no_rewind", "text": "Senza riavvolgere"}]},
+  {"id": "h11", "difficulty": 1, "title": "Punizione", "context": "Selezione Blue Lock · 61'  ·  1 – 1",
+   "moments": [{"intro": "Punizione dal limite. La barriera salta: disegna il giro sopra o attorno.", "holder": 0, "set_piece": "free_kick", "wall": [3, 4, 5],
+     "positions": [[3,-2],[-9,-12],[10,-11],[0.9,-11],[1.7,-11.1],[2.5,-11.2],[0,-21]]}],
+   "objectives": [{"type": "curl", "text": "Tiro a giro"}, {"type": "outside_box", "text": "Gol da fuori area"}]},
+  {"id": "h12", "difficulty": 1, "title": "Calcio d'angolo", "context": "Selezione Blue Lock · 88'  ·  1 – 1",
+   "moments": [{"intro": "Angolo. Il primo pallone parte alto: crossa sulla testa di un compagno.", "holder": 0, "set_piece": "corner",
+     "positions": [[13.4,-21.4],[-1,-15],[4,-16],[0,-17.5],[4,-18.5],[-3,-17],[0,-21]]}],
+   "objectives": [{"type": "header", "text": "Gol di testa"}, {"type": "assist_by", "value": 0, "text": "Assist di Grise"}]}
  ]
 }

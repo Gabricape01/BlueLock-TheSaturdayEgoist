@@ -22,6 +22,8 @@ var power := -1.0
 var power_tier := ""
 var prompt: Label
 var prompt_left := 0.0
+var banner: Label
+var banner_tween: Tween
 var rewind_button: Button
 var pause_button: Button
 var card: PanelContainer
@@ -75,6 +77,16 @@ func _ready() -> void:
 	prompt.add_theme_color_override("font_outline_color", Color("05101c"))
 	prompt.add_theme_constant_override("outline_size", 10)
 	prompt.hide()
+	banner = label(self, "", 96, GOLD)
+	banner.name = "HeroBanner"
+	banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	banner.offset_left = -420; banner.offset_right = 420; banner.offset_top = -150; banner.offset_bottom = -40
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.pivot_offset = Vector2(420, 55)
+	banner.add_theme_color_override("font_outline_color", Color("05101c"))
+	banner.add_theme_constant_override("outline_size", 16)
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.hide()
 	build_card()
 	build_result()
 
@@ -209,6 +221,20 @@ func set_feedback(new_power: float, tier: String, new_danger: Array[Vector2], ne
 	landing = new_landing
 	landing_ok = ok
 	queue_redraw()
+
+## Big punchy banner (GOL!, PARATA!, SCIVOLATA!): pops in, holds, fades.
+func flash(text: String, color: Color = GOLD) -> void:
+	banner.text = text
+	banner.add_theme_color_override("font_color", color)
+	banner.show()
+	banner.modulate.a = 1.0
+	banner.scale = Vector2(1.6, 1.6)
+	if banner_tween != null: banner_tween.kill()
+	banner_tween = create_tween()
+	banner_tween.tween_property(banner, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	banner_tween.tween_interval(0.7)
+	banner_tween.tween_property(banner, "modulate:a", 0.0, 0.35)
+	banner_tween.tween_callback(banner.hide)
 
 func clear_feedback() -> void:
 	set_feedback(-1.0, "", [] as Array[Vector2], Vector2(-1, -1), false)

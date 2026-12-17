@@ -95,6 +95,18 @@ var path_height := 0.0
 var hero_ai := false
 const HERO_SLOTS := [Vector3(-2.8,0,-18.6),Vector3(2.8,0,-18.6),Vector3(0,0,-15.6),Vector3(-7.0,0,-14.5),Vector3(7.0,0,-14.5)]
 const DIVE_REACH := 1.3
+# Pressure on the ball carrier after a reception (real time, fixed steps).
+const PRESS_RANGE := 7.0
+const PRESS_DELAY := 0.6
+const PRESS_PACE := 0.45
+const TACKLE_RANGE := 0.95
+var pressing := false
+var press_time := 0.0
+var one_two := -1
+var tackler := -1
+# Set pieces: "free_kick" (wall jumps on the kick) or "corner" (first ball lofted).
+var set_piece := ""
+var wall: Array = []
 func benched(i: int) -> bool:
 	return pair_drill and i in [2,5]
 
@@ -201,6 +213,12 @@ func reset(positions: Array, holder: int, level: int) -> void:
 	trail.clear()
 	spin_schedule=PackedFloat32Array()
 	schedule_step=0
+	pressing=false
+	press_time=0.0
+	tackler=-1
+	one_two=-1
+	set_piece=""
+	wall=[]
 	attach_ball()
 
 # Called only by integrated match orchestration after a scenario reset.
@@ -228,7 +246,7 @@ func attach_ball() -> void:
 		ball = p.pos + p.face * 0.42 + Vector3.UP * RADIUS
 
 func snapshot() -> Dictionary:
-	return {"move_used":move_used,"players":players.duplicate(true),"ball":ball,"owner":owner,"passes":passes,"interceptions":interceptions,"last_receiver":last_receiver,"first_touch_point":first_touch_point,"first_touch_available":first_touch_available,"flow_charge":flow_charge,"flow_armed":flow_armed,"rival_charge":rival_charge,"rival_uses":rival_uses,"observed_lanes":observed_lanes.duplicate()}
+	return {"move_used":move_used,"players":players.duplicate(true),"ball":ball,"owner":owner,"passes":passes,"interceptions":interceptions,"last_receiver":last_receiver,"first_touch_point":first_touch_point,"first_touch_available":first_touch_available,"flow_charge":flow_charge,"flow_armed":flow_armed,"rival_charge":rival_charge,"rival_uses":rival_uses,"observed_lanes":observed_lanes.duplicate(),"pressing":pressing}
 
 func rewind() -> bool:
 	if history.is_empty():
@@ -281,6 +299,10 @@ func rewind() -> bool:
 	first_time_kick=false
 	first_touch_point=state.get("first_touch_point",Vector3.ZERO)
 	first_touch_available=state.get("first_touch_available",false)
+	pressing=bool(state.get("pressing",false))
+	press_time=0.0
+	tackler=-1
+	one_two=-1
 	return true
 
 # A wide directional sector centred on the holder's facing, in world metres.
@@ -301,6 +323,8 @@ func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 
 	if flat.length() < 0.7 or (kind=="auto" and not gesture_allowed(destination)):
 		return false
 	history.append(snapshot())
+	pressing=false
+	one_two=-1
 	move_used=false
 	flow_actor=owner if flow_enabled and flow_armed and flow_charge>=100 else -1
 	if flow_actor>=0: flow_charge=0
@@ -405,6 +429,7 @@ func stroke_length(points: PackedVector3Array) -> float:
 
 # A ground ball that would cross a defender, or a long ball, is lifted.
 func auto_loft(points: PackedVector3Array) -> float:
+	if set_piece == "corner" and passes == 0: return 1.0
 	var arc := single_arc(points)
 	if stroke_length(arc) > LONG_BALL: return 1.0
 	var end := arc[-1]
@@ -755,6 +780,70 @@ func hero_slot(i: int, chaser: int) -> Vector3:
 		if j == i: return HERO_SLOTS[best]
 	return Vector3(INF,0,INF)
 
+# Off-ball runs (Ego Striker): the passer goes for the one-two, wide players
+# overlap down the wing, central players cut to the far post.
+func hero_run(i: int, chaser: int) -> Vector3:
+	var a: Vector3 = support_anchor[i] if i < support_anchor.size() else players[i].pos
+	var side := signf(a.x) if absf(a.x) > 0.3 else (1.0 if i%2==0 else -1.0)
+	var dest := Vector3.ZERO
+	if (i == kicker or i == one_two) and i != chaser:
+		dest = Vector3(clampf(target.x-side*4.0,-9.0,9.0),0,maxf(target.z-6.0,-17.5))
+	elif absf(a.x) > 6.0:
+		dest = Vector3(side*10.5,0,clampf(ball.z-7.0,-18.0,10.0))
+	else:
+		dest = Vector3(-side*2.8,0,-17.2)
+	return Vector3(clampf(dest.x,-HALF_WIDTH+0.5,HALF_WIDTH-0.5),0,clampf(dest.z,-HALF_LENGTH+1.0,HALF_LENGTH-0.5))
+
+func start_pressure() -> void:
+	pressing = hero_ai
+	press_time = 0.0
+	tackler = -1
+	support_anchor.clear()
+	for p in players: support_anchor.append(p.pos)
+	# The passer keeps running for the return ball (give-and-go).
+	one_two = kicker if allied(kicker) and kicker != owner else -1
+	kicker = -1
+	target = ball
+
+# While the carrier decides, nearby defenders close him down and slide in;
+# the keeper comes out low when he is in the box; teammates keep moving.
+func press_tick(dt: float) -> void:
+	if not pressing or phase != "decision" or owner < 0 or not allied(owner): return
+	press_time += dt
+	var carrier: Vector3 = players[owner].pos
+	var in_box := carrier.z < -15.0 and absf(carrier.x) < 9.0
+	for i in range(players.size()):
+		if benched(i) or i == owner: continue
+		var p: Dictionary = players[i]
+		var dest: Vector3 = p.pos
+		var pace := PRESS_PACE
+		if i == 6:
+			dest = carrier if in_box else keeper_angle(Vector3(carrier.x,0,carrier.z))
+			pace = 0.6 if in_box else 0.5
+		elif not allied(i):
+			if carrier.distance_to(p.pos) > PRESS_RANGE: continue
+			dest = carrier
+		else:
+			dest = hero_run(i,-1)
+			pace = 0.5
+		if press_time < PRESS_DELAY + reaction(i): continue
+		var delta: Vector3 = dest-p.pos
+		delta.y = 0.0
+		var desired := delta.normalized()*minf(speed_limit(i)*pace,delta.length()*4.0)
+		p.vel = p.vel.move_toward(desired,p.accel*dt)
+		p.pos += p.vel*dt
+		if p.vel.length() > 0.2: p.face = p.vel.normalized()
+		if not allied(i) and p.pos.distance_to(carrier) < (1.1 if i == 6 else TACKLE_RANGE):
+			tackler = i
+			contact_serial += 1
+			last_contact = "tackle"
+			interceptions += 1
+			owner = i
+			pressing = false
+			finish("lost","Uscita bassa di "+str(p.name)+"!" if i == 6 else "Scivolata di "+str(p.name)+"!")
+			attach_ball()
+			return
+
 func reaction(i: int) -> float:
 	return maxf(0.035, (players[i].react + (LEVELS[difficulty][1] if not allied(i) else 0.0))*(0.50 if i==3 and flow_for(i) else 1.0))
 
@@ -839,14 +928,18 @@ func tactical_destination(i: int, ally_chaser: int, rival_chaser: int, samples: 
 	var p: Dictionary = players[i]
 	var ground := Vector3(ball.x,0,ball.z)
 	if i==6:
-		if hero_ai and kick_type!="shot": return keeper_angle(ground)
+		if hero_ai and kick_type!="shot":
+			# Claims a ball played into his area, otherwise narrows the angle.
+			if target.z < -16.5 and absf(target.x) < 6.0:
+				var claim := intercept_point(i,samples)
+				return Vector3(clampf(claim.x,-6.0,6.0),0,clampf(claim.z,-21.5,-15.0))
+			return keeper_angle(ground)
 		var keeper_target := intercept_point(i,samples)
 		return Vector3(clampf(keeper_target.x,-GOAL_HALF-0.65,GOAL_HALF+0.65),0,clampf(keeper_target.z,-21.5,-17.5))
 	if i==ally_chaser or i==rival_chaser:
 		return intercept_point(i,samples)
 	if hero_ai and allied(i) and ground.z<0.0:
-		var slot := hero_slot(i,ally_chaser)
-		if slot.is_finite(): return slot
+		return hero_run(i,ally_chaser)
 	var anchor: Vector3 = support_anchor[i]
 	var dest := anchor
 	if allied(i):
@@ -915,6 +1008,7 @@ func control_limit(i: int, height: float) -> float:
 	return limit
 
 func keeper_response(relative_speed: float, height: float, distance: float) -> String:
+	if hero_ai: return "catch" if relative_speed <= 15.0 and distance < 0.45 else "parry"
 	var limit := lerpf(28.0,22.0,smoothstep(0.55,2.4,height))
 	limit-=4.0*smoothstep(0.2,0.65,distance)
 	return "catch" if relative_speed<=limit else "parry"
@@ -1030,6 +1124,7 @@ func tick(dt: float = STEP) -> void:
 		# A diving keeper covers more, but only after reacting and not in the top corners.
 		if i == 6 and hero_ai and kick_type == "shot" and elapsed > reaction(6)+0.08 and ball.y < 1.9: radius = DIVE_REACH
 		var max_height := 2.42 if i == 6 else (1.65 if i==5 and flow_for(i) else 1.28)
+		if i in wall and elapsed < 0.7: max_height = 1.95
 		var t := contact_fraction(old,ball,positions[i],p.pos,radius,max_height)
 		if t<0.0 or t>crossing: continue
 		var point := old.lerp(ball,t)

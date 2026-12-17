@@ -1,5 +1,15 @@
 # Changelog
 
+## V9.8.2 · Ego Striker: niente rallentatore, pressing, piazzati
+
+Su richiesta: rallentatore tolto, gioco sempre a velocità reale.
+- **Feedback forti**: scritta grande che compare e sfuma (GOL!, PARATA!, RESPINTA!, INTERCETTO!, SCIVOLATA!, USCITA BASSA!), vibrazione su Android (gol, contatti, ricezione).
+- **Pressing**: quando un compagno riceve, i difensori entro 7 m lo attaccano dopo il loro tempo di reazione e, se aspetti troppo, entrano in scivolata (azione persa, si può riavvolgere). Il portiere esce basso sul portatore dentro l'area. Il giocatore che scivola si abbassa e si inclina.
+- **Compagni**: dopo il passaggio chi ha passato va a prendersi il ritorno (dai-e-vai), chi è largo si sovrappone sulla fascia, chi è centrale taglia verso il primo palo.
+- **Portiere**: tiri forti o lontani dal corpo vengono respinti (non bloccati) e la palla resta giocabile per la ribattuta.
+- **Calci piazzati**: livello 11 Punizione (barriera di 3 a 9 m che salta sul tiro) e livello 12 Calcio d'angolo (il primo pallone parte sempre alto). Mappa a 12 livelli (36 stelle).
+Test: test_hero 100 PASS (pressing e scivolata, uscita bassa, dai-e-vai, sovrapposizione, barriera, angolo alto, nessun rallentatore, 15/15 momenti vincibili), test_football, minigames 121, adventure, hud, replay, defense, 4v4, flow, camera, capitoli 00-06 ok. 10 catture controllate. Nessuna prova su dispositivo.
+
 ## V9.8.1 · Ego Striker: lunghezza del tratto, tiro solo verso porta, AI
 
 Su richiesta: la velocità del dito non conta più.

@@ -71,7 +71,7 @@ jobs:
           grep '^PASS minigames: rhythm, QTE and menu' ci-logs/test_minigames.log
           test "$(grep -c '^PASS ' ci-logs/test_minigames.log)" -eq 121
           grep '^PASS hero: drawn path, levels, stars and menu' ci-logs/test_hero.log
-          test "$(grep -c '^PASS ' ci-logs/test_hero.log)" -eq 85
+          test "$(grep -c '^PASS ' ci-logs/test_hero.log)" -eq 100
       - name: Inspect character lab and preserve paused match
         run: |
           godot --headless --path . --script tests/test_motion_lab.gd 2>&1 | tee ci-logs/motion-lab.log
@@ -275,7 +275,7 @@ jobs:
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_hero.gd 2>&1 | tee ci-logs/hero-render.log
           grep '^PASS captured 7 Ego Striker screenshots' ci-logs/hero-render.log
-          test "$(find ci-hero -name '*.png' | wc -l)" -eq 7
+          test "$(find ci-hero -name '*.png' | wc -l)" -eq 10
       - uses: actions/upload-artifact@v4
         with:
           name: Ego-Striker-Controlled-Screenshots

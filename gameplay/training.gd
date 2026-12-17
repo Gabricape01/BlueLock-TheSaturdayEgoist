@@ -124,6 +124,9 @@ var hero_state := ""
 var hero_age := 0.0
 var hero_acc := 0.0
 var hero_last_feedback := 0
+var hero_seen_contact := 0
+var tackle_age := 10.0
+var tackle_actor := -1
 const RECEIVE_SETTLE := 0.12
 var direct_gesture := false
 var keeper_pose_age := 10.0
@@ -392,7 +395,6 @@ func reset_scenario() -> void:
 
 func _physics_process(dt: float) -> void:
 	if editor_active: return
-	if hero!=null and (paused or tape.playing or sim.phase not in ["windup","flight"]): Engine.time_scale=1.0
 	if tape.playing:
 		step_replay(dt)
 		return
@@ -404,6 +406,7 @@ func _physics_process(dt: float) -> void:
 	if not paused:
 		if not direct_gesture: receive_age+=dt
 		keeper_pose_age+=dt
+		tackle_age+=dt
 		if last_phase=="windup" and sim.phase=="flight":
 			sound.cue("shot" if sim.kick_type=="shot" else "pass",sim.ball)
 			if absf(sim.spin)>8.0: sound.cue("curve",sim.ball)
@@ -487,6 +490,10 @@ func update_scene(dt: float) -> void:
 		if i==6:
 			var lean: float = sin(clampf(keeper_pose_age/0.55,0.0,1.0)*PI)*float(sim.keeper_side)*0.65
 			actors[i].rotation.z=lean
+		# Sliding tackle / low keeper exit: body drops and tilts back for a moment.
+		var slide: float = sin(clampf(tackle_age/0.6,0.0,1.0)*PI) if i==tackle_actor else 0.0
+		actors[i].rotation.x=-slide*0.9
+		actors[i].position.y-=slide*0.35
 	if sim.phase=="decision" and receive_age<touch_window()+RECEIVE_SETTLE:
 		ball_model.position=receive_origin.lerp(sim.ball,smoothstep(touch_window(),touch_window()+RECEIVE_SETTLE,receive_age))
 	else:
@@ -1872,7 +1879,6 @@ func show_manga(tile:int, caption:String) -> void:
 	manga_anim.tween_callback(manga.queue_free)
 
 func _notification(what: int) -> void:
-	if what==NOTIFICATION_EXIT_TREE and hero!=null: Engine.time_scale=1.0
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		reset_pointer_state()
 
@@ -1901,7 +1907,6 @@ func enable_hero(save_path: String = HeroMode.SAVE_PATH) -> void:
 	touch_debug.hide()
 
 func hero_exit() -> void:
-	Engine.time_scale=1.0
 	story_exit.emit()
 
 func hero_load_level(index: int) -> void:
@@ -1916,11 +1921,15 @@ func hero_load_level(index: int) -> void:
 func hero_load_moment() -> void:
 	holder_override=int(hero.moment_data().get("holder",0))
 	level=int(hero.level().get("difficulty",1))
-	Engine.time_scale=1.0
 	hero_acc=0.0
+	hero_seen_contact=0
+	tackle_actor=-1
 	reset_scenario()
 	sim.flow_enabled=false
 	sim.hero_ai=true
+	var m: Dictionary=hero.moment_data()
+	sim.set_piece=str(m.get("set_piece",""))
+	sim.wall=m.get("wall",[]).duplicate()
 	sim.place_keeper()
 	sim.face_goal(sim.owner)
 	update_scene(0.0)
@@ -1938,25 +1947,18 @@ func hero_play() -> void:
 	hero_state="play"
 	update_hud()
 
-# Fixed 60 Hz simulation steps; slow motion only stretches real time between them.
+# Fixed 60 Hz simulation steps at real time (no slow motion).
 func hero_step(dt: float) -> void:
 	hero_acc+=dt
 	var before: String=sim.phase
 	while hero_acc>=Football.STEP*0.999:
 		sim.tick(Football.STEP)
+		if sim.phase=="decision": sim.press_tick(Football.STEP)
 		hero_acc-=Football.STEP
-	# The receiver opens his body to goal, so a first-time finish is always drawable.
+	# The receiver opens his body to goal and the defence starts to press.
 	if before=="flight" and sim.phase=="decision" and Football.allied(sim.owner):
 		sim.face_goal(sim.owner)
-	var target := 1.0
-	if sim.phase=="flight":
-		var flat := Vector2(sim.velocity.x,sim.velocity.z).length()
-		var a: int=sim.active_ally
-		if a>=0 and a!=sim.kicker and flat>1.0:
-			var gap := Vector2(sim.ball.x-sim.players[a].pos.x,sim.ball.z-sim.players[a].pos.z).length()
-			if gap/flat<0.5: target=0.3
-		if sim.kick_type=="shot" and sim.ball.z<-16.5: target=0.35
-	Engine.time_scale=move_toward(Engine.time_scale,target,0.12)
+		sim.start_pressure()
 
 # Drawn screen line -> pitch line. The end can sit on the goal mouth.
 func hero_points() -> PackedVector3Array:
@@ -2048,22 +2050,40 @@ func hero_rewind() -> void:
 	if hero_state not in ["play","fail","failed"] or sim.history.is_empty() or sim.phase in ["windup","flight"]: return
 	if not hero.use_rewind(): return
 	if tape.playing: stop_replay()
-	Engine.time_scale=1.0
 	if sim.rewind(): after_rewind()
 	hero_hud.hide_panels()
 	hero_state="play"
 	update_hud()
+
+func buzz(ms: int) -> void:
+	if mobile_input: Input.vibrate_handheld(ms)
+
+func hero_contact_feedback(kind: String) -> void:
+	match kind:
+		"catch": hero_hud.flash("PARATA!",Color("ff9f91")); buzz(160)
+		"parry": hero_hud.flash("RESPINTA!",Color("ffb36b")); buzz(160)
+		"interception": hero_hud.flash("INTERCETTO!",Color("ff6b6b")); buzz(200)
+		"tackle":
+			hero_hud.flash("SCIVOLATA!" if sim.tackler!=6 else "USCITA BASSA!",Color("ff6b6b"))
+			buzz(220)
+			if sim.tackler>=0: tackle_age=0.0; tackle_actor=sim.tackler
+		"receive": buzz(30)
 
 func hero_check() -> void:
 	if hero_hud==null: return
 	var dt := get_physics_process_delta_time()
 	match hero_state:
 		"play":
+			if sim.contact_serial!=hero_seen_contact:
+				hero_seen_contact=sim.contact_serial
+				hero_contact_feedback(sim.last_contact)
 			var window: bool = sim.phase=="decision" and sim.first_touch_available and receive_age<HERO_TOUCH_WINDOW and sim.passes>0
 			var height: float=sim.first_touch_point.y
 			hero_hud.show_prompt(1.0-receive_age/HERO_TOUCH_WINDOW if window else 0.0,"DI TESTA!" if height>1.0 else ("AL VOLO!" if height>0.35 else "DI PRIMA!"))
 			if sim.phase=="goal":
 				hero_hud.show_prompt(0.0)
+				hero_hud.flash("GOL!",Color("ffd24a"))
+				buzz(450)
 				hero_state="goal_last" if hero.record_goal(sim.passes) else "goal"
 				hero_age=0.0
 			elif sim.phase in ["lost","out"]:
@@ -2073,7 +2093,6 @@ func hero_check() -> void:
 		"goal","goal_last":
 			hero_age+=dt
 			if hero_age<1.4 or tape.recording or tape.playing or auto_replay_age>=0.0: return
-			Engine.time_scale=1.0
 			if hero_state=="goal_last":
 				var flags: Array=hero.evaluate()
 				var n: int=hero.finish()
@@ -2088,7 +2107,6 @@ func hero_check() -> void:
 		"fail":
 			hero_age+=dt
 			if hero_age<1.0 or tape.recording or tape.playing: return
-			Engine.time_scale=1.0
 			hero_hud.show_result(false,"AZIONE FALLITA",[],sim.reason+"  Riavvolgi l'ultimo colpo o riprova il livello.",hero.rewinds_left,false)
 			hero_hud.result_rewind.disabled=hero.rewinds_left<=0 or sim.history.is_empty()
 			hero_state="failed"
@@ -2112,6 +2130,8 @@ func hero_update_hud() -> void:
 	var text := ""
 	if hero_state=="play" and sim.phase=="decision":
 		text="Disegna dal pallone. Fine su un compagno = passaggio, fine nella porta = tiro. Tratto lungo = più forte."
-		if sim.owner>=0 and sim.owner!=int(hero.moment_data().get("holder",0)): text="Palla a "+str(sim.players[sim.owner].name)+": continua l'azione."
+		if sim.owner>=0 and sim.owner!=int(hero.moment_data().get("holder",0)): text="Palla a "+str(sim.players[sim.owner].name)+": decidi prima che ti pressino!"
+		if sim.set_piece=="free_kick" and sim.passes==0: text="Punizione: gira il tiro sopra o attorno alla barriera."
+		if sim.set_piece=="corner" and sim.passes==0: text="Calcio d'angolo: disegna il cross in area, la palla si alza da sola."
 	elif sim.phase=="flight" and sim.reason!="": text=sim.reason
 	hero_hud.hint.text=text

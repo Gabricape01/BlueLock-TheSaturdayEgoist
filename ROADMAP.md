@@ -3,6 +3,9 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.8.2 · Ego Striker: pressing, movimenti, portiere, piazzati (sviluppata, CI da verificare)
+Rallentatore tolto, scritte e vibrazione su gol e contatti, pressing con scivolata, uscita bassa del portiere, respinte, dai-e-vai/sovrapposizioni/tagli, punizione con barriera e calcio d'angolo. Gate: test_hero 100 PASS, 10 catture, APK in CI. Da fare: prova su Android, inserimento di Ego Striker nei capitoli della storia.
+
 ## V9.8.1 · Ego Striker: lunghezza del tratto, tiro verso porta, AI (sviluppata, CI da verificare)
 Potenza dalla lunghezza, palla alta automatica, tiro solo entro 25 m con porta davanti, curva unica fisica, portiere che chiude l'angolo e si tuffa, inserimenti in area. Gate: test_hero 85 PASS, catture controllate, APK in CI. Da fare: prova su Android.
 
