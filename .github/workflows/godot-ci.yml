@@ -271,7 +271,7 @@ jobs:
           path: ci-minigames/
           if-no-files-found: error
           retention-days: 7
-      - name: Capture the 7 Ego Striker controlled frames
+      - name: Capture the 10 Ego Striker controlled frames
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_hero.gd 2>&1 | tee ci-logs/hero-render.log
           grep '^PASS captured 7 Ego Striker screenshots' ci-logs/hero-render.log
