@@ -6,6 +6,9 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 ## V9.8.0 · Ego Striker, tiro disegnato stile Score! Hero (sviluppata, CI da verificare)
 Palla che segue la linea, forza dalla velocità dello swipe, palla alta, aggancio al compagno, colpi di prima con rallentatore, mappa di 10 livelli a 3 stelle, riavvolgimenti limitati. Gate: test_hero 75 PASS, 7 catture controllate, APK debug in CI. Da fare: taratura soglie swipe su Android reale, livelli per i capitoli 02–07, inserimento nei capitoli della storia, musica e difficoltà del Ritmo.
 
+## V9.7.8 · Ritmo: finale con tutte le meccaniche (sviluppata, CI da verificare)
+Cambio lato rimosso. Il finale di ogni traccia combina tutti i comandi. Gate: test_minigames 121 PASS, 11 catture.
+
 ## V9.7.7 · Ritmo v3 (sviluppata, CI da verificare)
 Livelli Facile/Normale/Egoist, barra Pressione, musica originale a strati, Marcatura, Cambio lato, Inversione. Gate: test_minigames 118 PASS, 11 catture controllate, APK debug in CI. Da fare: prova su Android reale (latenza musica, trascinamento), ridisegno del QTE.
 

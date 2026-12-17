@@ -11,6 +11,13 @@ Nuova modalità **Ego Striker** (Minigiochi → Ego Striker) che riprende il cic
 - Allenamento libero e campagna invariati: il nuovo percorso si attiva solo in Ego Striker.
 Test: nuova suite tests/test_hero.gd (75 PASS headless, Godot 4.6 locale): linea seguita entro 0,45 m, tiro a giro nell'angolo disegnato, determinismo, forza da swipe, palla alta che scavalca, rewind, layout dei 10 livelli, tutti i 13 momenti vincibili con una linea disegnata, cross di h06 colpibile di testa (1,28 m), stelle e salvataggio, scena e menu. Regressioni locali: test_football 1095, test_minigames 92, adventure 80, hud, replay, defense, 4v4, match, editor, AI, camera, flow, capitoli 00–06 superati; smoke test ok. test_audio fallisce anche sulla base (audio non generato in locale). Sette catture controllate (tests/render_hero.gd, simulazione avanzata dallo script, linee sintetiche). Nessuna prova su dispositivo: feeling dello swipe e soglie di velocità da tarare su Android.
 
+## V9.7.8 · Ritmo: niente Cambio lato, finale con tutte le meccaniche
+
+- Rimosso il Cambio lato (nota da trascinare) da gioco, tracce e test, su richiesta.
+- Ogni fase introduce un comando. La fase finale li ripete tutti a blocchi e poi insieme nello stesso blocco: cap. 01 finte, marcatura e doppio passo; cap. 03 lunghe, finte, doppio passo e scivolata; cap. 05 battito, respiro, flash e due blocchi di inversione. L'inversione ora è un intervallo di battute ("inverts" nella traccia), non solo una fase intera.
+- Tracce rigenerate: cap. 01 ~84 s, cap. 03 ~94 s, cap. 05 ~105 s. Musica rigenerata sulla nuova griglia.
+Test: tests/test_minigames.gd 121 PASS headless, con un controllo per traccia che il finale contenga ogni meccanica delle fasi precedenti. Undici catture controllate. Nessuna prova su dispositivo.
+
 ## V9.7.7 · Ritmo v3: livelli, musica originale e nuove meccaniche
 
 - **Musica**: tre brani originali generati da tools/minigames/gen_music.py (numpy, Ogg Vorbis in story/minigames/music/). Sono costruiti sulla griglia della traccia: ogni fase aggiunge uno strato (cassa e basso, rullante e accordi, charleston e arpeggio, melodia, finale con sedicesimi). Ci sono un crescendo prima di ogni fase e un piatto sul primo colpo. Le percussioni generate a runtime restano come riserva.

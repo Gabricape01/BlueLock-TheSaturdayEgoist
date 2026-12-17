@@ -3,9 +3,8 @@ extends Control
 # right half = right foot. Judgement depends only on chart time and input time,
 # so headless tests can drive it with advance()/press()/release()/swipe().
 # Note types: tap, hold (keep pressed), fake (do not touch), double (both
-# thumbs together), swipe (flick up), slide (press, then drag the thumb to the
-# other half), shot (final double strike). Marked notes ("late") appear only in
-# the last part of the lane; "invert" phases swap the thumbs. Levels: 0 Facile,
+# thumbs together), swipe (flick up), shot (final double strike). Marked notes ("late") appear only in
+# the last part of the lane; "inverts" beat ranges swap the thumbs. Levels: 0 Facile,
 # 1 Normale, 2 Egoist (narrower windows, faster scroll, extra notes).
 signal finished(ok: bool, stars: int, stats: Dictionary)
 signal exit_requested
@@ -32,7 +31,7 @@ const VIOLET := Color("8f6bff")
 const PALE := Color("afc8dc")
 const INK := Color("061325")
 const RATE := 22050
-const PRESSABLE := ["tap", "hold", "fake", "double", "shot", "slide"]
+const PRESSABLE := ["tap", "hold", "fake", "double", "shot"]
 const LEVEL_NAMES := ["Facile", "Normale", "Egoist"]
 const PERFECT_W := [0.075, 0.05, 0.04]
 const GOOD_W := [0.165, 0.11, 0.09]
@@ -55,6 +54,8 @@ var pressure := 0
 var knocked := false
 var pressure_on := true  # tests can switch the knock-out off
 var hints: Array = []
+var inverts: Array = []  # [start, end] seconds with SX/DX swapped
+var was_inverted := false
 var running := false
 var paused := false
 var done := false
@@ -113,6 +114,16 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 	stats = {"perfect": 0, "good": 0, "miss": 0, "fake_hit": 0, "dodged": 0, "combo": 0, "max_combo": 0, "phrases": 0, "flows": 0, "notes": notes.size(), "score": 0, "level": LEVEL_NAMES[level], "knocked": false}
 	pressure = 0
 	knocked = false
+	was_inverted = false
+	inverts.clear()
+	for raw in chart.get("inverts", []):
+		inverts.append([beat_time(float(raw[0])), beat_time(float(raw[1]))])
+	for raw in chart.get("phases", []):
+		# legacy: a whole phase flagged as inverted
+		if bool(raw.get("invert", false)):
+			var k: int = chart.phases.find(raw)
+			var end_b: float = float(chart.phases[k + 1].b) if k + 1 < chart.phases.size() else 99999.0
+			inverts.append([beat_time(float(raw.b)), beat_time(end_b)])
 	t = -lead_in
 	phase_index = -1
 	duel = 0.5
@@ -136,7 +147,9 @@ func late_window() -> float:
 	return LATE_W[level]
 
 func inverted_at(time: float) -> bool:
-	return not phases.is_empty() and bool(phases[phase_at(time)].get("invert", false))
+	for r in inverts:
+		if time >= r[0] and time < r[1]: return true
+	return false
 
 # Lane hit by a thumb (input side): swapped during an inversion phase.
 func lane_for(side: int, time: float) -> int:
@@ -390,6 +403,9 @@ func advance(dt: float) -> void:
 		flow_time = maxf(0.0, flow_time - dt)
 		flow = flow_time / 8.0
 		if flow_time == 0.0: set_flow_visual(false)
+	if inverted_at(now) != was_inverted:
+		set_hints(not was_inverted)
+		if was_inverted: show_grade("⇄ INVERSIONE", GOLD)
 	var p := phase_at(now)
 	if p != phase_index and now >= -0.5:
 		phase_index = p
@@ -407,11 +423,6 @@ func advance(dt: float) -> void:
 		elif n.state == "holding" and now >= n.t + n.len:
 			n.state = "hit"
 			success(n.grade.to_upper(), CYAN, 200)
-		elif n.state == "sliding" and now > n.t + n.len + late_window():
-			n.state = "miss"
-			if n.grade == "perfetto": stats.perfect -= 1
-			else: stats.good -= 1
-			fail("CAMBIO MANCATO")
 	if canvas != null: canvas.queue_redraw()
 	if under != null: under.queue_redraw()
 	if not done and t >= song_length(): complete()
@@ -421,11 +432,7 @@ func announce(p: int) -> void:
 	if not is_instance_valid(banner) or p >= phases.size(): return
 	banner.text = ("FASE %d · %s" % [p + 1, str(phases[p].name).to_upper()]) if p < phases.size() - 1 else "FINALE · " + str(phases[p].name).to_upper()
 	banner_sub.text = str(phases[p].intro)
-	var inv := bool(phases[p].get("invert", false))
-	for side in hints.size():
-		hints[side][0].text = (["DX", "SX"] if inv else ["SX", "DX"])[side]
-		hints[side][0].add_theme_color_override("font_color", GOLD if inv else Color.WHITE)
-		hints[side][1].text = (["pollice destro", "pollice sinistro"] if inv else ["pollice sinistro", "pollice destro"])[side]
+	set_hints(inverted_at(t - latency))
 	for item in [banner, banner_sub, banner_bg]: item.modulate.a = 1.0
 	if is_inside_tree():
 		var tw := create_tween()
@@ -434,13 +441,19 @@ func announce(p: int) -> void:
 		tw.parallel().tween_property(banner_sub, "modulate:a", 0.0, 0.4)
 		tw.parallel().tween_property(banner_bg, "modulate:a", 0.0, 0.4)
 
+func set_hints(inv: bool) -> void:
+	was_inverted = inv
+	for side in hints.size():
+		hints[side][0].text = (["DX", "SX"] if inv else ["SX", "DX"])[side]
+		hints[side][0].add_theme_color_override("font_color", GOLD if inv else Color.WHITE)
+		hints[side][1].text = (["pollice destro", "pollice sinistro"] if inv else ["pollice sinistro", "pollice destro"])[side]
+
 func press(side: int) -> void:
 	if done or paused or not running: return
 	var now := t - latency
 	var lane := lane_for(side, now)
 	held[side] = true
 	flash[lane] = 1.0
-	if arrive(lane): return
 	var best: Dictionary = {}
 	for n in notes:
 		if n.side != lane or n.state != "wait" or not n.type in PRESSABLE: continue
@@ -456,11 +469,6 @@ func press(side: int) -> void:
 	var off := absf(best.t - now)
 	best.grade = "perfetto" if off <= perfect_window() else "buono"
 	feint(lane)
-	if best.type == "slide":
-		best.state = "sliding"
-		count_grade(best.grade)
-		show_grade("TRASCINA ⇄", GOLD)
-		return
 	if best.type == "hold":
 		best.state = "holding"
 		count_grade(best.grade)
@@ -477,17 +485,6 @@ func press(side: int) -> void:
 			base += 600 if best.type == "shot" else 200
 			if best.type == "shot": push_duel(1.0)
 	success(title, CYAN if best.grade == "perfetto" else Color.WHITE, base)
-
-# Thumb reaches the target half of a change of side (drag or other key).
-func arrive(lane: int) -> bool:
-	for n in notes:
-		if n.state == "sliding" and 1 - n.side == lane:
-			n.state = "hit"
-			flash[lane] = 1.0
-			feint(lane)
-			success("CAMBIO LATO!", GOLD, 400)
-			return true
-	return false
 
 func partner(n: Dictionary) -> Dictionary:
 	for m in notes:
@@ -712,12 +709,6 @@ func begin_touch(id: int, pos: Vector2) -> void:
 
 func move_touch(id: int, pos: Vector2) -> void:
 	if not touches.has(id): return
-	var now_side := side_of(pos.x)
-	if now_side != touches[id].side:
-		held[touches[id].side] = false
-		touches[id].side = now_side
-		held[now_side] = true
-		arrive(lane_for(now_side, t - latency))
 	if touches[id].swiped: return
 	if touches[id].y - pos.y >= SWIPE_DISTANCE:
 		touches[id].swiped = true
@@ -827,9 +818,6 @@ func paint() -> void:
 		canvas.draw_string(font, mid + Vector2(-200, -40), "⇄  INVERSIONE  ⇄", HORIZONTAL_ALIGNMENT_CENTER, 400, 30, GOLD)
 		canvas.draw_string(font, mid + Vector2(-200, -6), "corsia SX = pollice destro", HORIZONTAL_ALIGNMENT_CENTER, 400, 18, Color.WHITE)
 	for n in notes:
-		if n.state == "sliding":
-			paint_slide(n, now)
-			continue
 		if n.state in ["hit", "miss", "dodged", "fake_hit"]: continue
 		var p := progress_of(n.t)
 		if p < -0.02: continue
@@ -842,15 +830,6 @@ func paint() -> void:
 		var c := lane_color(n.side)
 		var fade := clampf((p - LATE_SHOW) / 0.08, 0.0, 1.0) if n.late else 1.0
 		if n.late: canvas.draw_circle(Vector2(x, y), r + 16.0 * scale, Color(RED, 0.35 * fade))
-		if n.type == "slide":
-			var dir := 1.0 if n.side == 0 else -1.0
-			var tip := Vector2(x + dir * (r + 150.0 * scale), y)
-			canvas.draw_line(Vector2(x, y), tip, Color(GOLD, 0.8), 14.0 * scale)
-			canvas.draw_colored_polygon(PackedVector2Array([tip + Vector2(dir * 26.0 * scale, 0), tip + Vector2(0, -20.0 * scale), tip + Vector2(0, 20.0 * scale)]), GOLD)
-			canvas.draw_circle(Vector2(x, y), r, c)
-			canvas.draw_arc(Vector2(x, y), r, 0, TAU, 40, GOLD, 5.0)
-			canvas.draw_string(font, Vector2(x - r, y + 10 * scale), "⇄", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(34 * scale), INK)
-			continue
 		if n.type == "hold":
 			var tail := y_at(progress_of(n.t + n.len))
 			var head := HIT_Y if n.state == "holding" else y
@@ -887,14 +866,3 @@ func paint() -> void:
 					var a := r * 0.42
 					canvas.draw_colored_polygon(PackedVector2Array([Vector2(x + dir * a, y), Vector2(x - dir * a * 0.7, y - a), Vector2(x - dir * a * 0.7, y + a)]), INK)
 
-func paint_slide(n: Dictionary, now: float) -> void:
-	var from := Vector2(LANE_X[n.side], HIT_Y)
-	var to := Vector2(LANE_X[1 - n.side], HIT_Y)
-	var k := clampf((now - n.t) / maxf(n.len, 0.01), 0.0, 1.0)
-	canvas.draw_line(from, to, Color(GOLD, 0.25), 26.0)
-	canvas.draw_line(from, from.lerp(to, k), Color(GOLD, 0.85), 26.0)
-	var dir := signf(to.x - from.x)
-	canvas.draw_colored_polygon(PackedVector2Array([to + Vector2(-dir * 96.0, -34.0), to + Vector2(-dir * 96.0, 34.0), to + Vector2(-dir * 52.0, 0)]), GOLD)
-	var pulse := 0.5 + 0.5 * sin(now * 18.0)
-	canvas.draw_arc(to, HIT_RADIUS + 8.0 + pulse * 8.0, 0, TAU, 64, GOLD, 6.0)
-	canvas.draw_string(ThemeDB.fallback_font, from.lerp(to, 0.5) + Vector2(-200, -26), "TRASCINA DALL'ALTRA PARTE", HORIZONTAL_ALIGNMENT_CENTER, 400, 22, Color.WHITE)

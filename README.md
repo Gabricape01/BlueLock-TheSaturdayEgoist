@@ -6,7 +6,7 @@ Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android
 Menu principale → **Minigiochi → Ego Striker**. Scegli un livello sulla mappa, leggi gli obiettivi e premi Gioca. Trascina dal pallone: la palla segue la linea. Swipe lento = rasoterra, veloce = più forte; sui passaggi molto veloce = palla alta. Finisci la linea dentro la porta per tirare. Quando un compagno riceve, disegna subito per il colpo di prima (DI TESTA / AL VOLO). ↶ riavvolge l'ultimo colpo (2 per livello). Windows: stesso gesto col mouse.
 
 ## V9.7.7 · Ritmo v3
-Minigiochi → **Livello** sceglie Facile, Normale o Egoist. 5 errori di fila (8 in Facile) fanno perdere il duello. **Marcatura**: le note nella corsia coperta compaiono tardi. **Cambio lato** (⇄): tocca e trascina il pollice nell'altra metà (tastiera: premi anche l'altro tasto). **Inversione**: corsia sinistra = pollice destro e viceversa. Per rigenerare tracce e musica: `python3 tools/minigames/gen_charts.py` (richiede numpy e ffmpeg).
+Minigiochi → **Livello** sceglie Facile, Normale o Egoist. 5 errori di fila (8 in Facile) fanno perdere il duello. **Marcatura**: le note nella corsia coperta compaiono tardi. **Inversione**: corsia sinistra = pollice destro e viceversa. La fase finale di ogni traccia combina tutti i comandi. Per rigenerare tracce e musica: `python3 tools/minigames/gen_charts.py` (richiede numpy e ffmpeg).
 
 ## V9.7.6 · Ritmo v2
 Ritmo: tocca la metà sinistra/destra quando la nota arriva sul cerchio; tieni le note lunghe; non toccare le finte (oro, FINTA); sulla scivolata (viola) scorri verso l'alto (W/Su); doppio e tiro = due lati insieme. Riempi il Flow per punti ×2 e vinci il duello completando le frasi.
