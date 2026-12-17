@@ -54,7 +54,9 @@ const LEVEL_NAMES := ["Facile", "Normale", "Egoist", "World Class"]
 const PERFECT_W := [0.075, 0.05, 0.04, 0.032]
 const GOOD_W := [0.165, 0.11, 0.09, 0.075]
 const LATE_W := [0.24, 0.16, 0.13, 0.11]
-const SCROLL_K := [1.25, 1.0, 0.82, 0.7]
+const SCROLL_K := [1.25, 1.0, 0.92, 0.85]
+# Slowest a lane may get: hardness comes from patterns, not from speed.
+const MIN_SCROLL := 1.3
 const PRESSURE_LIMIT := [8, 5, 5, 3]
 const LATE_SHOW := 0.25
 const JUMP_AT := 0.3
@@ -277,7 +279,7 @@ func phase_at(time: float) -> int:
 
 func scroll_at(time: float) -> float:
 	if phases.is_empty(): return 1.6
-	return float(phases[phase_at(time)].scroll) * SCROLL_K[level]
+	return maxf(MIN_SCROLL, float(phases[phase_at(time)].scroll)) * SCROLL_K[level]
 
 func multiplier() -> int:
 	return mini(4, 1 + int(stats.get("combo", 0) / 10)) * (2 if flow_time > 0.0 else 1)
