@@ -1,5 +1,16 @@
 # Changelog
 
+## V9.8.0 · Ego Striker: tiro disegnato stile Score! Hero
+
+Nuova modalità **Ego Striker** (Minigiochi → Ego Striker) che riprende il ciclo di gioco di Score! Hero con nomi, grafica e storia nostri. Codice e documenti di Score! Hero non sono pubblici: meccaniche ricavate da recensioni e gameplay.
+- **La palla segue la linea disegnata**: il tratto viene proiettato sul campo e trasformato, prima del calcio, in un programma di effetto per ogni passo (inseguimento della linea con lo stesso integratore del gioco). In volo nessuna correzione; qualsiasi contatto annulla il programma, quindi difensori e portiere possono sempre intercettare. Se la linea è troppo stretta per la velocità, il tiro rallenta finché la palla riesce a seguirla.
+- **Velocità dello swipe = forza**: lento rasoterra morbido, veloce più forte; sui passaggi uno swipe molto veloce alza la palla (scavalca la linea). Linea che finisce nello specchio = tiro all'altezza disegnata. Barra forza e indicazioni RASOTERRA / PALLA ALTA / TIRO mentre disegni.
+- **Aggancio morbido**: se la linea finisce entro 2,6 m da un compagno, la coda piega sui suoi piedi. Cerchio di arrivo e cerchi rossi sui difensori che toccherebbero la palla.
+- **Ricezione e colpi di prima**: chi riceve si gira verso la porta; finestra di 1,5 s con indicatore DI PRIMA / AL VOLO / DI TESTA. Rallentatore quando la palla arriva al compagno e sul tiro in porta (passi fissi a 60 Hz, solo il tempo reale si allunga: fisica deterministica).
+- **Livelli**: mappa con 10 livelli del cap. 01 (gameplay/hero_levels.json), sbloccati in fila; scheda pre-livello con contesto e obiettivi; livelli a 1-3 momenti; 3 stelle (completa + 2 obiettivi tra tiro a giro, senza riavvolgere, assist, di prima, di testa, al volo, da fuori area, passaggio alto, numero di passaggi, marcatore). 2 riavvolgimenti per livello; azione fallita → Riavvolgi o Riprova; gol → replay, stelle, Avanti. Progressi offline in user://hero_progress_v1.json. Niente energia, monete o pubblicità.
+- Allenamento libero e campagna invariati: il nuovo percorso si attiva solo in Ego Striker.
+Test: nuova suite tests/test_hero.gd (75 PASS headless, Godot 4.6 locale): linea seguita entro 0,45 m, tiro a giro nell'angolo disegnato, determinismo, forza da swipe, palla alta che scavalca, rewind, layout dei 10 livelli, tutti i 13 momenti vincibili con una linea disegnata, cross di h06 colpibile di testa (1,28 m), stelle e salvataggio, scena e menu. Regressioni locali: test_football 1095, test_minigames 92, adventure 80, hud, replay, defense, 4v4, match, editor, AI, camera, flow, capitoli 00–06 superati; smoke test ok. test_audio fallisce anche sulla base (audio non generato in locale). Sette catture controllate (tests/render_hero.gd, simulazione avanzata dallo script, linee sintetiche). Nessuna prova su dispositivo: feeling dello swipe e soglie di velocità da tarare su Android.
+
 ## V9.7.6 · Ritmo v2: grafica e fasi progressive
 
 Ritmo rifatto graficamente e più lungo: corsie in prospettiva con griglia che scorre, cerchi di colpo a terra, barre Flow e Duello, pillole delle fasi in alto, fascia di annuncio a ogni nuova fase, sprite di Grise e del rivale con aura in Flow, risultato con stelle e statistiche.

@@ -62,7 +62,7 @@ jobs:
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/import.log; then exit 1; fi
       - name: Campaign save, routing and playable pair drill
         run: |
-          for test in test_adventure test_story_pair test_story_content test_visual test_immersion test_polish test_balance test_ch00 test_ch01 test_ch02 test_ch03 test_ch04 test_ch05 test_ch06 test_ch06_market test_sprite_library test_minigames; do
+          for test in test_adventure test_story_pair test_story_content test_visual test_immersion test_polish test_balance test_ch00 test_ch01 test_ch02 test_ch03 test_ch04 test_ch05 test_ch06 test_ch06_market test_sprite_library test_minigames test_hero; do
             timeout 90s godot --headless --path . --script tests/$test.gd 2>&1 | tee ci-logs/$test.log
             if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/$test.log; then exit 1; fi
           done
@@ -70,6 +70,8 @@ jobs:
           test "$(grep -c '^PASS 2v2' ci-logs/test_story_pair.log)" -eq 4
           grep '^PASS minigames: rhythm, QTE and menu' ci-logs/test_minigames.log
           test "$(grep -c '^PASS ' ci-logs/test_minigames.log)" -eq 92
+          grep '^PASS hero: drawn path, levels, stars and menu' ci-logs/test_hero.log
+          test "$(grep -c '^PASS ' ci-logs/test_hero.log)" -eq 75
       - name: Inspect character lab and preserve paused match
         run: |
           godot --headless --path . --script tests/test_motion_lab.gd 2>&1 | tee ci-logs/motion-lab.log
@@ -267,6 +269,17 @@ jobs:
         with:
           name: Minigames-Controlled-Screenshots
           path: ci-minigames/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Capture the 7 Ego Striker controlled frames
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_hero.gd 2>&1 | tee ci-logs/hero-render.log
+          grep '^PASS captured 7 Ego Striker screenshots' ci-logs/hero-render.log
+          test "$(find ci-hero -name '*.png' | wc -l)" -eq 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ego-Striker-Controlled-Screenshots
+          path: ci-hero/
           if-no-files-found: error
           retention-days: 7
       - name: Render Motion Lab controlled demos

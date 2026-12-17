@@ -79,6 +79,14 @@ static func rival_outfield(i: int) -> bool:
 
 # Retain fixed actor IDs and keeper 6 in the campaign's two-a-side drill.
 var pair_drill := false
+# Hero mode (Score!-Hero-style draw): a per-step lateral acceleration schedule
+# solved before the kick with the same integrator. Replayed verbatim in flight;
+# cleared by any contact, so defenders and keeper still contest the ball.
+const PATH_MAX_SPIN := 90.0
+const PATH_MAX_STEPS := 420
+var spin_schedule := PackedFloat32Array()
+var schedule_step := 0
+var path_height := 0.0
 func benched(i: int) -> bool:
 	return pair_drill and i in [2,5]
 
@@ -183,6 +191,8 @@ func reset(positions: Array, holder: int, level: int) -> void:
 	first_time_kick=false
 	history.clear()
 	trail.clear()
+	spin_schedule=PackedFloat32Array()
+	schedule_step=0
 	attach_ball()
 
 # Called only by integrated match orchestration after a scenario reset.
@@ -196,6 +206,13 @@ func configure_memory(enabled: bool, confirmed: Array) -> void:
 
 func preferred_lane() -> int:
 	return TacticalMemory.tendency(prior_lanes) if memory_enabled else -1
+
+# Hero moments open with the holder turned towards goal (crosses from the wing).
+func face_goal(i: int) -> void:
+	var p: Vector3 = players[i].pos
+	var d := Vector3(-p.x,0,-HALF_LENGTH-p.z)
+	if d.length() > 0.5: players[i].face = d.normalized()
+	if i == owner: attach_ball()
 
 func attach_ball() -> void:
 	if owner >= 0:
@@ -239,6 +256,8 @@ func rewind() -> bool:
 	phase = "decision"
 	reason = "Rewind: prova un'altra traiettoria."
 	trail.clear()
+	spin_schedule=PackedFloat32Array()
+	schedule_step=0
 	contact_cooldown.clear()
 	ball_deflected = false
 	active_ally = -1
@@ -313,9 +332,160 @@ func kick(destination: Vector3, kind: String, bend: float = 0.0, power: float = 
 	first_time_kick=false
 	first_time_kick=direct
 	trail.clear()
+	spin_schedule=PackedFloat32Array()
+	schedule_step=0
+	path_height=0.0
 	phase = "windup"
 	reason = ""
 	return true
+
+# Hero kick: the drawn line on the pitch (ground points, last one may be a goal
+# point with height) guides the ball. power 0.7-1.35 from swipe speed, loft 0-1.
+func path_kick(points: PackedVector3Array, power: float, loft: float, first_time: bool = false) -> bool:
+	if phase != "decision" or owner < 0 or points.size() < 2: return false
+	var plan := path_plan(points,power,loft,first_time)
+	if plan.is_empty(): return false
+	var destination: Vector3 = points[-1]
+	if not kick(destination,"auto",0.0,power,first_time): return false
+	kick_type = "shot" if bool(plan.goal) else ("lob" if loft>0.5 else "pass")
+	players[kicker].face = plan.face
+	ball = plan.origin
+	launch_velocity = plan.velocity
+	launch_spin = 0.0
+	spin_schedule = plan.schedule
+	schedule_step = 0
+	path_height = float(plan.apex)
+	return true
+
+static func resample(points: PackedVector3Array, step: float) -> PackedVector3Array:
+	var out := PackedVector3Array([points[0]])
+	var carry := 0.0
+	for i in range(1,points.size()):
+		var a := points[i-1]
+		var b := points[i]
+		var seg := Vector2(b.x-a.x,b.z-a.z).length()
+		if seg < 0.0001: continue
+		var d := step-carry
+		while d <= seg:
+			out.append(a.lerp(b,d/seg))
+			d += step
+		carry = seg-(d-step)
+	if out[-1].distance_to(points[-1]) > 0.05: out.append(points[-1])
+	return out
+
+# Pure-pursuit steering solved before the kick, recorded as a spin schedule.
+func steer(origin: Vector3, v0: Vector3, path: PackedVector3Array, goal: bool) -> Dictionary:
+	var p := origin
+	var v := v0
+	var schedule := PackedFloat32Array()
+	var index := 0
+	var apex := p.y
+	var end := path[-1]
+	var crossing := {}
+	var miss := INF
+	for step in range(PATH_MAX_STEPS):
+		miss = minf(miss,Vector2(end.x-p.x,end.z-p.z).length())
+		var flat := Vector3(v.x,0,v.z)
+		var speed := flat.length()
+		if speed < 0.4: break
+		while index < path.size()-1 and Vector2(path[index+1].x-p.x,path[index+1].z-p.z).length() <= Vector2(path[index].x-p.x,path[index].z-p.z).length():
+			index += 1
+		var look_ahead := clampf(speed*0.22,1.1,3.2)
+		var look := end
+		for j in range(index,path.size()):
+			if Vector2(path[j].x-p.x,path[j].z-p.z).length() >= look_ahead:
+				look = path[j]
+				break
+		var curve := 0.0
+		var remaining := Vector2(end.x-p.x,end.z-p.z)
+		var heading := flat/speed
+		if remaining.length() > 0.6 and Vector2(heading.x,heading.z).dot(remaining.normalized()) > 0.0:
+			var d := Vector3(look.x-p.x,0,look.z-p.z)
+			var dist := maxf(d.length(),0.3)
+			var lateral := Vector3(-heading.z,0,heading.x)
+			curve = clampf(2.0*speed*speed*d.normalized().dot(lateral)/dist,-PATH_MAX_SPIN,PATH_MAX_SPIN)
+		elif goal:
+			curve = 0.0
+		else:
+			schedule.append(0.0)
+			break
+		schedule.append(curve)
+		var next := advance_ball(p,v,curve,STEP)
+		var q: Vector3 = next.pos
+		if goal and p.z > -HALF_LENGTH and q.z <= -HALF_LENGTH:
+			var f := (-HALF_LENGTH-p.z)/(q.z-p.z)
+			crossing = {"pos":p.lerp(q,f),"time":(step+f)*STEP}
+			break
+		p = q
+		v = next.vel
+		apex = maxf(apex,p.y)
+		if absf(p.x) > HALF_WIDTH or absf(p.z) > HALF_LENGTH: break
+	if not crossing.is_empty(): miss = absf(float(crossing.pos.x)-end.x)
+	return {"schedule":schedule,"crossing":crossing,"apex":apex,"end":p,"miss":miss}
+
+func path_plan(points: PackedVector3Array, power: float, loft: float, first_time: bool = false) -> Dictionary:
+	if owner < 0 or points.size() < 2: return {}
+	for q in points:
+		if not q.is_finite(): return {}
+	var destination: Vector3 = points[-1]
+	if not gesture_allowed(destination): return {}
+	var goal := automatic_goal(destination)
+	var path := resample(points,0.5)
+	if path.size() < 2: return {}
+	var length := 0.0
+	for i in range(1,path.size()): length += Vector2(path[i].x-path[i-1].x,path[i].z-path[i-1].z).length()
+	if length < 0.7: return {}
+	var direct := first_time and first_touch_available
+	var first := Vector3(path[1].x-path[0].x,0,path[1].z-path[0].z).normalized()
+	var origin: Vector3 = first_touch_point if direct else players[owner].pos + first*0.42 + Vector3.UP*RADIUS
+	var p := clampf(power,0.7,1.35)
+	var speed := sqrt(2.0*2.9*length+5.5*5.5)
+	if loft > 0.0 or goal: speed = lerpf(speed,clampf(length*0.85+10.0,12.0,32.0),smoothstep(6.0,26.0,length))
+	if goal: speed = maxf(speed,clampf(length*1.1+10.0,12.0,32.0))
+	speed *= p*shot_bonus(direct,goal)
+	if loft > 0.0 and not goal: speed *= lerpf(1.0,0.82,loft)
+	var time := length/speed
+	var up := 0.0
+	if goal: up = (destination.y-origin.y)/maxf(time,0.1)+0.5*9.81*time
+	elif loft > 0.0: up = loft*maxf(0.5*9.81*time,sqrt(2.0*9.81*2.5))
+	# A tight line drawn too fast cannot be followed: ease the pace until the
+	# ball can actually bend along it (all before the kick, no correction in flight).
+	var result := {}
+	var base_up := up
+	for pace in [1.0,0.9,0.8,0.7,0.62]:
+		var v: float = speed*float(pace)
+		up = base_up*(1.0/float(pace) if loft > 0.0 and not goal else 1.0)
+		if goal:
+			var t: float = length/v
+			up = (destination.y-origin.y)/maxf(t,0.1)+0.5*9.81*t
+		for attempt in range(5):
+			result = steer(origin,first*v+Vector3.UP*up,path,goal)
+			if not goal or result.crossing.is_empty(): break
+			var error: float = destination.y-float(result.crossing.pos.y)
+			if absf(error) < 0.05: break
+			up = clampf(up+clampf(error/maxf(float(result.crossing.time),0.05),-4.0,4.0),-8.0,18.0)
+		if float(result.miss) < (0.5 if goal else 1.0):
+			speed = v
+			break
+		speed = v
+	return {"origin":origin,"face":first,"velocity":first*speed+Vector3.UP*up,"schedule":result.schedule,"goal":goal,"apex":result.apex,"end":result.end,"crossing":result.crossing}
+
+# Side-effect-free flight preview of a path plan (same integrator and schedule).
+func path_preview(plan: Dictionary) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if plan.is_empty(): return out
+	var p: Vector3 = plan.origin
+	var v: Vector3 = plan.velocity
+	var schedule: PackedFloat32Array = plan.schedule
+	out.append(p)
+	for i in range(240):
+		var c := schedule[i] if i < schedule.size() else 0.0
+		var next := advance_ball(p,v,c,STEP)
+		p = next.pos
+		v = next.vel
+		if i%3==2: out.append(p)
+		if absf(p.x)>HALF_WIDTH or absf(p.z)>HALF_LENGTH or v.length()<0.2: break
+	return out
 
 # Shared, side-effect-free launch calculation for the gesture preview and actual kick.
 func launch_plan(destination: Vector3, kind: String, bend: float, power: float, first_time: bool = false) -> Dictionary:
@@ -681,6 +851,9 @@ func tick(dt: float = STEP) -> void:
 	if phase != "flight": return
 	elapsed += dt
 	var old := ball
+	if not spin_schedule.is_empty():
+		spin = spin_schedule[schedule_step] if schedule_step < spin_schedule.size() else 0.0
+		schedule_step += 1
 	var next := advance_ball(ball,velocity,spin,dt)
 	ball = next.pos
 	velocity = next.vel
@@ -766,6 +939,7 @@ func tick(dt: float = STEP) -> void:
 		hits.append({"i":i,"t":t,"dist":gap,"clean":relative.length() <= limit,"speed":relative.length()})
 	if not hits.is_empty():
 		observation_pending=false
+		spin_schedule=PackedFloat32Array()
 		hits.sort_custom(func(a,b): return a.i<b.i if absf(a.t-b.t)<0.000001 else a.t<b.t)
 		var hit: Dictionary = hits[0]
 		var i: int = hit.i

@@ -58,6 +58,9 @@ var custom_action: Dictionary = {}
 var editor_button: Button
 var before_editor_paused := false
 func scenario_data() -> Array:
+	if hero!=null and hero.level_index>=0:
+		var m: Dictionary=hero.moment_data()
+		return [str(hero.level().get("title","")),str(m.get("intro","")),m.get("positions",Scenarios.DATA[0][2]),0,true,-1]
 	if defense_mode:
 		var d: Array=Defense.DATA[defense_index]
 		return [d[0],d[1],d[2],0,true,-1]
@@ -112,6 +115,16 @@ var receive_age := 10.0
 var receive_actor := -1
 var receive_origin := Vector3.ZERO
 const FIRST_TOUCH_WINDOW := 0.45
+const HERO_TOUCH_WINDOW := 1.5
+const HeroMode = preload("res://gameplay/hero_mode.gd")
+const HeroHud = preload("res://interface/hero_hud.gd")
+var hero: HeroMode = null
+var hero_hud: HeroHud
+var hero_state := ""
+var hero_age := 0.0
+var hero_acc := 0.0
+var hero_last_feedback := 0
+var drag_times := PackedFloat64Array()
 const RECEIVE_SETTLE := 0.12
 var direct_gesture := false
 var keeper_pose_age := 10.0
@@ -380,11 +393,13 @@ func reset_scenario() -> void:
 
 func _physics_process(dt: float) -> void:
 	if editor_active: return
+	if hero!=null and (paused or tape.playing or sim.phase not in ["windup","flight"]): Engine.time_scale=1.0
 	if tape.playing:
 		step_replay(dt)
 		return
 	if not paused and not completed:
 		if defense_mode and sim.phase=="defense_run": defense.tick(sim,dt)
+		elif hero!=null: hero_step(dt)
 		else: sim.tick(dt)
 	sound.update_mix(dt,sim.phase in ["windup","flight","defense_run","burst"] or sim.flow_armed,paused)
 	if not paused:
@@ -473,8 +488,8 @@ func update_scene(dt: float) -> void:
 		if i==6:
 			var lean: float = sin(clampf(keeper_pose_age/0.55,0.0,1.0)*PI)*float(sim.keeper_side)*0.65
 			actors[i].rotation.z=lean
-	if sim.phase=="decision" and receive_age<FIRST_TOUCH_WINDOW+RECEIVE_SETTLE:
-		ball_model.position=receive_origin.lerp(sim.ball,smoothstep(FIRST_TOUCH_WINDOW,FIRST_TOUCH_WINDOW+RECEIVE_SETTLE,receive_age))
+	if sim.phase=="decision" and receive_age<touch_window()+RECEIVE_SETTLE:
+		ball_model.position=receive_origin.lerp(sim.ball,smoothstep(touch_window(),touch_window()+RECEIVE_SETTLE,receive_age))
 	else:
 		ball_model.position=sim.ball
 	if sim.velocity.length()>0.1 and dt>0.0:
@@ -492,6 +507,9 @@ func update_scene(dt: float) -> void:
 		mesh.surface_end()
 
 func check_objective() -> void:
+	if hero!=null:
+		hero_check()
+		return
 	if match_mode and match_model.integrated:
 		check_full_match()
 		return
@@ -794,6 +812,9 @@ func build_outcome(root: Control) -> void:
 
 func update_outcome() -> void:
 	if outcome_panel==null: return
+	if hero!=null:
+		outcome_panel.visible=false
+		return
 	if match_mode:
 		update_match_outcome()
 		return
@@ -847,6 +868,9 @@ func center_camera() -> void:
 	update_hud()
 func rewind() -> void:
 	clear_manga()
+	if hero!=null:
+		hero_rewind()
+		return
 	if match_mode and match_model.integrated:
 		if match_model.finished(): return
 		if defense_mode or sim.history.is_empty():
@@ -859,25 +883,28 @@ func rewind() -> void:
 	if tape.playing: stop_replay()
 	if sim.rewind():
 		if match_mode: match_model.discard()
-		sound.clear()
-		sound.cue("rewind",sim.ball,false)
-		audio_events.clear()
-		tape.clear()
-		auto_replay_age=-1.0
-		arena.clear_effects()
-		completed=false
-		for i in range(clips.size()): clips[i]=""
-		paused=false
-		last_phase=""
-		receive_age=10.0
-		receive_actor=-1
-		keeper_pose_age=10.0
-		seen_contact=0
-		camera_follow=false
-		cancel_gesture()
-		center_camera()
-		update_flow_visuals(0.0)
-		update_hud()
+		after_rewind()
+
+func after_rewind() -> void:
+	sound.clear()
+	sound.cue("rewind",sim.ball,false)
+	audio_events.clear()
+	tape.clear()
+	auto_replay_age=-1.0
+	arena.clear_effects()
+	completed=false
+	for i in range(clips.size()): clips[i]=""
+	paused=false
+	last_phase=""
+	receive_age=10.0
+	receive_actor=-1
+	keeper_pose_age=10.0
+	seen_contact=0
+	camera_follow=false
+	cancel_gesture()
+	center_camera()
+	update_flow_visuals(0.0)
+	update_hud()
 func next_scenario() -> void:
 	if adventure:
 		if paused or tape.playing: return
@@ -927,6 +954,9 @@ func toggle_pause() -> void:
 	update_hud()
 func update_hud() -> void:
 	if heading==null: return
+	if hero!=null:
+		hero_update_hud()
+		return
 	var d: Array = scenario_data()
 	heading.text=("CUSTOM  /  "+str(d[0])) if not custom_action.is_empty() else "ALLENAMENTO  %02d  /  %s"%[scenario+1,d[0]]
 	objective.text=d[1]+"   |   Passaggi: %d / %d"%[sim.passes,d[3]]
@@ -991,6 +1021,7 @@ func update_offscreen() -> void:
 			label.position=edge
 
 func cancel_gesture() -> void:
+	if hero_hud!=null: hero_hud.clear_feedback()
 	direct_gesture=false
 	drag_kind=""
 	if camera!=null: camera.set_aim_locked(false)
@@ -1001,7 +1032,7 @@ func cancel_gesture() -> void:
 func near_ball(point: Vector2) -> bool:
 	return sim.phase=="decision" and receive_age>=RECEIVE_SETTLE and not completed and sim.owner>=0 and not camera.is_position_behind(ball_model.position) and camera.unproject_position(ball_model.position).distance_to(point)<(84.0 if mobile_input else 58.0)
 func start_drag(point: Vector2, forced: String="") -> void:
-	if paused: return
+	if paused or (hero!=null and (hero_state!="play" or sim.phase!="decision")): return
 	drag_kind=forced if forced!="" else ("defend" if near_defender(point) else ("aim" if near_ball(point) else "orbit"))
 	if drag_kind=="defend":
 		camera.set_aim_locked(true)
@@ -1009,9 +1040,10 @@ func start_drag(point: Vector2, forced: String="") -> void:
 		aim_overlay.set_points(drag_points)
 	if drag_kind=="aim":
 		camera.set_aim_locked(true)
-		direct_gesture=sim.first_touch_available and receive_age<FIRST_TOUCH_WINDOW
+		direct_gesture=sim.first_touch_available and receive_age<touch_window()
 		drag_points=PackedVector2Array([camera.unproject_position(ball_model.position)])
-		aim_overlay.set_sector(gesture_sector())
+		drag_times=PackedFloat64Array([now_seconds()])
+		if hero==null: aim_overlay.set_sector(gesture_sector())
 		aim_overlay.set_points(drag_points)
 func drag(point: Vector2, relative: Vector2) -> void:
 	if paused: return
@@ -1019,7 +1051,9 @@ func drag(point: Vector2, relative: Vector2) -> void:
 		"aim","defend":
 			if drag_points.is_empty() or drag_points[-1].distance_to(point)>3.0:
 				drag_points.append(point)
+				drag_times.append(now_seconds())
 				aim_overlay.set_points(drag_points)
+				if hero!=null and drag_kind=="aim": hero_feedback(false)
 		"orbit": camera.orbit(relative); view_button.text="Libera"
 		"pan": camera.pan(relative); view_button.text="Libera"
 func gesture_sector() -> PackedVector2Array:
@@ -1116,6 +1150,13 @@ func end_drag(point: Vector2) -> void:
 			submit_defense_gesture()
 		cancel_gesture()
 		return
+	if hero!=null and drag_kind=="aim":
+		if drag_points[-1].distance_to(point)>0.1:
+			drag_points.append(point)
+			drag_times.append(now_seconds())
+		hero_kick()
+		cancel_gesture()
+		return
 	if drag_kind=="aim" and not drag_points.is_empty() and drag_points[0].distance_to(point)>20.0:
 		if drag_points[-1].distance_to(point)>0.1: drag_points.append(point)
 		var plan := aim_plan(point)
@@ -1174,7 +1215,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # Capture native and emulated Android pointers before GUI dispatch. A pointer
 # beginning on an actual button belongs to that button, not to the field.
 func touch_hits_hud(point: Vector2) -> bool:
-	for control in [live_top, live_bottom, outcome_panel]:
+	for control in [live_top, live_bottom, outcome_panel, hero_hud]:
 		if is_instance_valid(control) and interactive_at(control,point):
 			return true
 	return false
@@ -1835,5 +1876,244 @@ func show_manga(tile:int, caption:String) -> void:
 	manga_anim.tween_callback(manga.queue_free)
 
 func _notification(what: int) -> void:
+	if what==NOTIFICATION_EXIT_TREE and hero!=null: Engine.time_scale=1.0
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		reset_pointer_state()
+
+
+# ---------------- Ego Striker (Score!-Hero-style draw mode) ----------------
+func now_seconds() -> float:
+	return Time.get_ticks_usec()/1000000.0
+
+func touch_window() -> float:
+	return HERO_TOUCH_WINDOW if hero!=null else FIRST_TOUCH_WINDOW
+
+func enable_hero(save_path: String = HeroMode.SAVE_PATH) -> void:
+	hero=HeroMode.new(save_path)
+	hero_hud=HeroHud.new()
+	hero_hud.name="HeroHud"
+	ui.get_child(0).add_child(hero_hud)
+	hero_hud.play_pressed.connect(hero_play)
+	hero_hud.retry_pressed.connect(func(): hero_load_level(hero.level_index))
+	hero_hud.rewind_pressed.connect(hero_rewind)
+	hero_hud.next_pressed.connect(func(): hero_load_level(hero.level_index+1))
+	hero_hud.map_pressed.connect(hero_exit)
+	hero_hud.pause_pressed.connect(toggle_pause)
+	live_top.hide()
+	live_bottom.hide()
+	info.hide()
+	touch_debug.hide()
+
+func hero_exit() -> void:
+	Engine.time_scale=1.0
+	story_exit.emit()
+
+func hero_load_level(index: int) -> void:
+	if not hero.start(index): return
+	hero_load_moment()
+	var l: Dictionary=hero.level()
+	var rows: Array=["Completa il livello"]
+	for o in l.get("objectives",[]): rows.append(str(o.text))
+	hero_hud.show_card(str(l.get("context","")),"%02d  ·  %s"%[index+1,str(l.title)],str(hero.moment_data().get("intro","")),rows,"GIOCA")
+	hero_state="card"
+
+func hero_load_moment() -> void:
+	holder_override=int(hero.moment_data().get("holder",0))
+	level=int(hero.level().get("difficulty",1))
+	Engine.time_scale=1.0
+	hero_acc=0.0
+	reset_scenario()
+	sim.flow_enabled=false
+	sim.face_goal(sim.owner)
+	update_scene(0.0)
+	# Low camera behind the holder, looking along his line to goal.
+	var face: Vector3=sim.players[sim.owner].face
+	camera.story_angle=true
+	camera.reset_view(sim.players[sim.owner].pos+face*CameraRig.HERO_LOOK_AHEAD,face)
+	camera.story_view()
+	camera.yaw=atan2(-face.x,-face.z)
+	camera.update_view(true)
+	update_hud()
+
+func hero_play() -> void:
+	hero_hud.hide_panels()
+	hero_state="play"
+	update_hud()
+
+# Fixed 60 Hz simulation steps; slow motion only stretches real time between them.
+func hero_step(dt: float) -> void:
+	hero_acc+=dt
+	var before: String=sim.phase
+	while hero_acc>=Football.STEP*0.999:
+		sim.tick(Football.STEP)
+		hero_acc-=Football.STEP
+	# The receiver opens his body to goal, so a first-time finish is always drawable.
+	if before=="flight" and sim.phase=="decision" and Football.allied(sim.owner):
+		sim.face_goal(sim.owner)
+	var target := 1.0
+	if sim.phase=="flight":
+		var flat := Vector2(sim.velocity.x,sim.velocity.z).length()
+		var a: int=sim.active_ally
+		if a>=0 and a!=sim.kicker and flat>1.0:
+			var gap := Vector2(sim.ball.x-sim.players[a].pos.x,sim.ball.z-sim.players[a].pos.z).length()
+			if gap/flat<0.5: target=0.3
+		if sim.kick_type=="shot" and sim.ball.z<-16.5: target=0.35
+	Engine.time_scale=move_toward(Engine.time_scale,target,0.12)
+
+func swipe_speed() -> float:
+	if drag_points.size()<2 or drag_times.size()<2: return 0.0
+	var length := 0.0
+	for i in range(1,drag_points.size()): length+=drag_points[i].distance_to(drag_points[i-1])
+	var duration := maxf(drag_times[-1]-drag_times[0],0.05)
+	return length/duration/maxf(get_viewport().get_visible_rect().size.y,1.0)
+
+# Drawn screen line -> pitch line. The end can sit on the goal mouth.
+func hero_points() -> PackedVector3Array:
+	var pts := PackedVector3Array([Vector3(sim.ball.x,Football.RADIUS,sim.ball.z)])
+	for i in range(1,drag_points.size()):
+		var t = screen_target(drag_points[i])
+		if not t is Vector3: continue
+		if sim.automatic_goal(t):
+			pts.append(t)
+			return pts
+		if Vector2(t.x-pts[-1].x,t.z-pts[-1].z).length()>0.25: pts.append(Vector3(t.x,Football.RADIUS,t.z))
+	if pts.size()<2: return pts
+	# Soft magnet: a line ending near a teammate bends its tail onto his feet.
+	var end := pts[-1]
+	var best := -1
+	var best_gap := 2.6
+	for i in sim.team_ids(0):
+		if i==sim.owner: continue
+		var gap := Vector2(sim.players[i].pos.x-end.x,sim.players[i].pos.z-end.z).length()
+		if gap<best_gap:
+			best=i
+			best_gap=gap
+	if best>=0:
+		var shift: Vector3=sim.players[best].pos-Vector3(end.x,0,end.z)
+		shift.y=0.0
+		for k in range(pts.size()):
+			pts[k]+=shift*smoothstep(0.45,1.0,float(k)/(pts.size()-1))
+	return pts
+
+func hero_power(goal: bool) -> Dictionary:
+	var speed := swipe_speed()
+	var level := smoothstep(0.8,3.4,speed)
+	var loft := 1.0 if not goal and speed>2.5 else 0.0
+	return {"power":lerpf(0.78,1.32,level),"loft":loft,"level":level,"tier":"TIRO" if goal else ("PALLA ALTA" if loft>0.5 else "RASOTERRA")}
+
+func hero_feedback(final: bool) -> void:
+	hero_last_feedback+=1
+	if not final and hero_last_feedback%3!=0: return
+	var pts := hero_points()
+	if pts.size()<2:
+		hero_hud.clear_feedback()
+		return
+	var goal: bool=sim.automatic_goal(pts[-1])
+	var pw := hero_power(goal)
+	var plan: Dictionary=sim.path_plan(pts,pw.power,pw.loft,direct_gesture)
+	var danger: Array[Vector2]=[]
+	var landing := camera.unproject_position(pts[-1])
+	if not plan.is_empty():
+		var flight: PackedVector3Array=sim.path_preview(plan)
+		for i in sim.team_ids(1):
+			var q: Vector3=sim.players[i].pos
+			for f in flight:
+				if f.y<1.3 and Vector2(f.x-q.x,f.z-q.z).length()<1.3:
+					if not camera.is_position_behind(q): danger.append(camera.unproject_position(q))
+					break
+	hero_hud.set_feedback(pw.level,pw.tier,danger,landing,not plan.is_empty())
+
+func hero_kick() -> void:
+	var pts := hero_points()
+	if pts.size()<2 or drag_points[0].distance_to(drag_points[-1])<20.0:
+		hero_hud.hint.text="Traccia troppo corta: parti dal pallone e trascina."
+		return
+	var goal: bool=sim.automatic_goal(pts[-1])
+	var pw := hero_power(goal)
+	var contact: float=sim.first_touch_point.y if direct_gesture else 0.0
+	if not sim.path_kick(pts,pw.power,pw.loft,direct_gesture):
+		hero_hud.hint.text="Fuori portata: disegna in avanti, dentro il campo."
+		return
+	var curl := 0.0
+	for c in sim.spin_schedule: curl=maxf(curl,absf(c))
+	hero.record_kick({"kicker":sim.kicker,"first_time":sim.first_time_kick,"contact":contact,"origin":sim.ball,"curl":curl,"lob":pw.loft>0.5,"moment":hero.moment})
+	kick_age=0.0
+	auto_replay_age=-1.0
+	audio_events.clear()
+	sound.drain()
+	tape.begin(visual_frame())
+	seen_contact=0
+	keeper_pose_age=10.0
+	update_hud()
+
+func hero_rewind() -> void:
+	if hero_state not in ["play","fail","failed"] or sim.history.is_empty() or sim.phase in ["windup","flight"]: return
+	if not hero.use_rewind(): return
+	if tape.playing: stop_replay()
+	Engine.time_scale=1.0
+	if sim.rewind(): after_rewind()
+	hero_hud.hide_panels()
+	hero_state="play"
+	update_hud()
+
+func hero_check() -> void:
+	if hero_hud==null: return
+	var dt := get_physics_process_delta_time()
+	match hero_state:
+		"play":
+			var window: bool = sim.phase=="decision" and sim.first_touch_available and receive_age<HERO_TOUCH_WINDOW and sim.passes>0
+			var height: float=sim.first_touch_point.y
+			hero_hud.show_prompt(1.0-receive_age/HERO_TOUCH_WINDOW if window else 0.0,"DI TESTA!" if height>1.0 else ("AL VOLO!" if height>0.35 else "DI PRIMA!"))
+			if sim.phase=="goal":
+				hero_hud.show_prompt(0.0)
+				hero_state="goal_last" if hero.record_goal(sim.passes) else "goal"
+				hero_age=0.0
+			elif sim.phase in ["lost","out"]:
+				hero_hud.show_prompt(0.0)
+				hero_state="fail"
+				hero_age=0.0
+		"goal","goal_last":
+			hero_age+=dt
+			if hero_age<1.4 or tape.recording or tape.playing or auto_replay_age>=0.0: return
+			Engine.time_scale=1.0
+			if hero_state=="goal_last":
+				var flags: Array=hero.evaluate()
+				var n: int=hero.finish()
+				var has_next: bool=hero.level_index+1<hero.levels().size()
+				hero_hud.show_result(true,"LIVELLO COMPLETATO",flags,"%d stelle su 3 · totale %d"%[n,hero.total_stars()],hero.rewinds_left,has_next)
+				hero_state="result"
+				sound.cue("success",sim.ball)
+			else:
+				hero_load_moment()
+				hero_hud.show_card(str(hero.level().get("context","")),"MOMENTO %d / %d"%[hero.moment+1,hero.moment_count()],str(hero.moment_data().get("intro","")),[],"CONTINUA")
+				hero_state="card"
+		"fail":
+			hero_age+=dt
+			if hero_age<1.0 or tape.recording or tape.playing: return
+			Engine.time_scale=1.0
+			hero_hud.show_result(false,"AZIONE FALLITA",[],sim.reason+"  Riavvolgi l'ultimo colpo o riprova il livello.",hero.rewinds_left,false)
+			hero_hud.result_rewind.disabled=hero.rewinds_left<=0 or sim.history.is_empty()
+			hero_state="failed"
+	update_hero_objectives()
+
+func update_hero_objectives() -> void:
+	var l: Dictionary=hero.level()
+	var rows: Array=["Completa il livello"]
+	var flags: Array=[hero.goals.size()>=hero.moment_count()]
+	for o in l.get("objectives",[]):
+		rows.append(str(o.text))
+		flags.append(hero.rewinds_used==0 if str(o.type)=="no_rewind" else hero.objective_met(o))
+	hero_hud.show_objectives("%s  ·  MOMENTO %d/%d"%[str(l.get("title","")).to_upper(),mini(hero.moment+1,hero.moment_count()),hero.moment_count()],rows,flags)
+
+func hero_update_hud() -> void:
+	pause_menu.visible=paused
+	update_outcome()
+	if hero_hud==null or hero.level_index<0: return
+	update_hero_objectives()
+	hero_hud.set_rewinds(hero.rewinds_left,hero_state=="play" and sim.phase=="decision" and not sim.history.is_empty())
+	var text := ""
+	if hero_state=="play" and sim.phase=="decision":
+		text="Disegna dal pallone: la palla segue la linea. Veloce = più forte e più alta."
+		if sim.owner>=0 and sim.owner!=int(hero.moment_data().get("holder",0)): text="Palla a "+str(sim.players[sim.owner].name)+": continua l'azione."
+	elif sim.phase=="flight" and sim.reason!="": text=sim.reason
+	hero_hud.hint.text=text

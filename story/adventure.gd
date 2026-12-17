@@ -17,6 +17,7 @@ const QTE_PACKS = ["ch00_replay","ch02_terzo_uomo","ch04_punto_cieco","ch05_deci
 const HERO = preload("res://assets/ui/grise.svg")
 const MARKET_STEPS = ["scout","auction","offers","sign","duel"]
 const DUEL_SCENARIO = 9
+const HERO_MODE = preload("res://gameplay/hero_mode.gd")
 const CYAN = Color("60ecff")
 const GOLD = Color("ffd66b")
 const PALE = Color("afc8dc")
@@ -74,6 +75,7 @@ var test_mode := false
 var save_error := false
 var minigame: Control
 var from_minigames := false
+var from_hero := false
 var latency_ms := 0
 
 var score:=preload("res://story/score.gd").new()
@@ -379,15 +381,18 @@ func minigames():
 	from_minigames=false
 	screen("minigames","MINIGIOCHI")
 	txt("Prova ogni minigioco da solo. Storia e salvataggi della campagna non cambiano.",64,96,1150,40,22,PALE)
-	var columns:=[["TIRO DISEGNATO","Il gesto attuale: disegna passaggi e tiri sugli scenari."],["RITMO","Due pollici: metà sinistra = sinistro, metà destra = destro."],["QTE","Il tempo rallenta: scegli prima che scada."]]
+	from_hero=false
+	var columns:=[["TIRO DISEGNATO","Ego Striker: carriera a livelli. Disegna, la palla segue la linea."],["RITMO","Due pollici: metà sinistra = sinistro, metà destra = destro."],["QTE","Il tempo rallenta: scegli prima che scada."]]
 	for c in 3:
 		var x:int=64+c*390
 		box(x,140,370,440,Color("10233a"))
 		box(x,140,370,5,CYAN if c!=1 else GOLD)
 		Art.headline(txt(columns[c][0],x+16,152,340,44,28,CYAN if c!=1 else GOLD))
 		txt(columns[c][1],x+16,196,340,56,17,PALE)
-	btn("Allenamento libero",80,270,338,play_shot,true).name="Shot"
-	txt("Scegli scenario e difficoltà dal menu di pausa.",80,332,338,60,17,PALE)
+	var striker:=HERO_MODE.new()
+	btn("Ego Striker   %d/%d ★"%[striker.total_stars(),striker.levels().size()*3],80,270,338,hero_map,true).name="Hero"
+	btn("Allenamento libero",80,336,338,play_shot).name="Shot"
+	txt("Scenari liberi: scegli dal menu di pausa.",80,398,338,50,17,PALE)
 	for i in RHYTHM_CHARTS.size():
 		var data:=minigame_data("rhythm",RHYTHM_CHARTS[i])
 		btn(str(data.get("title","?")).replace("Cap. ","")+stars_text(RHYTHM_CHARTS[i]),470,270+i*66,338,start_minigame.bind("rhythm",RHYTHM_CHARTS[i]),i==1).name="Rhythm"+str(i)
@@ -410,6 +415,35 @@ func toggle_minigame_assist():
 	assist=not assist
 	save_prefs()
 	minigames()
+
+func hero_map():
+	remove_field()
+	remove_minigame()
+	from_hero=false
+	screen("hero_map","EGO STRIKER")
+	var striker:=HERO_MODE.new()
+	txt(str(striker.data.get("chapter",""))+"   ·   %d / %d ★"%[striker.total_stars(),striker.levels().size()*3],64,96,1150,40,22,PALE)
+	var all:=striker.levels()
+	for i in all.size():
+		var x:int=64+(i%5)*232
+		var y:int=170+(i/5)*210
+		var open:=striker.unlocked(i)
+		var n:=striker.stars(str(all[i].id))
+		box(x,y,212,180,Color("10233a") if open else Color("0b1726"))
+		box(x,y,212,5,GOLD if n==3 else (CYAN if open else Color("2a3d52")))
+		txt("%02d"%(i+1),x+14,y+14,80,40,30,CYAN if open else Color("4c6178"))
+		txt(str(all[i].title),x+14,y+56,190,50,18,Color.WHITE if open else Color("4c6178"))
+		txt("★".repeat(n)+"☆".repeat(3-n),x+14,y+102,190,30,24,GOLD)
+		if open: btn("Gioca",x+14,y+126,184,play_hero.bind(i),n==0).name="HeroLevel"+str(i)
+		else: txt("Bloccato",x+14,y+130,184,40,17,Color("4c6178"))
+	btn("Minigiochi",885,648,330,minigames)
+
+func play_hero(index:int):
+	launch(true)
+	from_minigames=true
+	from_hero=true
+	field.enable_hero()
+	field.hero_load_level(index)
 
 func play_shot():
 	launch(true)
@@ -1621,7 +1655,8 @@ func abort_task():
 	var free:bool=is_instance_valid(field) and field.standalone
 	remove_field()
 	if free:
-		if from_minigames: minigames()
+		if from_hero: hero_map()
+		elif from_minigames: minigames()
 		else: home()
 		return
 	state.stage="market" if state.flags.get("nel_duel",false) else "hub"

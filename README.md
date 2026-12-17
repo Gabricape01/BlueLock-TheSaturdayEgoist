@@ -2,6 +2,9 @@
 **Versione in sviluppo: V9.7.4 — scouting, asta e sfida conclusiva del capitolo 06; base V9.7.3 — Capitolo 06 Neo Egoist League. Baseline verificata: V9.6.1 ([CI #258](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49755603077)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
 
+## V9.8.0 · Ego Striker
+Menu principale → **Minigiochi → Ego Striker**. Scegli un livello sulla mappa, leggi gli obiettivi e premi Gioca. Trascina dal pallone: la palla segue la linea. Swipe lento = rasoterra, veloce = più forte; sui passaggi molto veloce = palla alta. Finisci la linea dentro la porta per tirare. Quando un compagno riceve, disegna subito per il colpo di prima (DI TESTA / AL VOLO). ↶ riavvolge l'ultimo colpo (2 per livello). Windows: stesso gesto col mouse.
+
 ## V9.7.6 · Ritmo v2
 Ritmo: tocca la metà sinistra/destra quando la nota arriva sul cerchio; tieni le note lunghe; non toccare le finte (oro, FINTA); sulla scivolata (viola) scorri verso l'alto (W/Su); doppio e tiro = due lati insieme. Riempi il Flow per punti ×2 e vinci il duello completando le frasi.
 
