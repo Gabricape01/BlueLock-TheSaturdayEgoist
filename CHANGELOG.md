@@ -1,5 +1,13 @@
 # Changelog
 
+## V9.7.5 · Minigiochi Ritmo e QTE (sezione di prova)
+
+Nuova voce **Minigiochi** nel menu principale, separata dalla campagna: Tiro disegnato (allenamento libero esistente), Ritmo e QTE giocabili uno per uno. I record (stelle) si salvano in un file a parte e non toccano autosave o salvataggio manuale.
+- **Ritmo** (story/minigames/rhythm.gd): due corsie, metà sinistra dello schermo = sinistro, metà destra = destro; tasti A/D o frecce su Windows. Note tap, lunghe (da tenere) e finte (F, da non toccare). Finestre ±50 ms perfetto, ±110 ms buono, larghe ×1,5 in modalità assistita. Base ritmica originale generata a runtime alla velocità della traccia; orologio agganciato alla posizione audio, regolabile con il ritardo audio (−200/+200 ms) nel menu Minigiochi. Tre tracce JSON: cap. 01 Tre varchi (Rin legge le abitudini), cap. 03 Quattro cambi di lato (sinistro = note lunghe), cap. 05 Il tunnel.
+- **QTE** (story/minigames/qte.gd): momenti "lettura" su campo fermo dall'alto con 3 opzioni; la scelta giusta è calcolata dalle posizioni (linea libera, avanzamento, bonus tiro), non fissata a mano. Momenti "parata" contro il Kaiser Impact con finta. Cinque pacchetti JSON: cap. 00, 02, 04, 05 e Kaiser.
+- Nessuna modifica a fisica, motore, scenari o capitoli. I minigiochi non sono ancora inseriti nel flusso della storia.
+Test: nuova suite tests/test_minigames.gd (81 PASS headless con Godot 4.6 locale), test_adventure 80, test_hud 13, test_football 1095 PASS, suite dei capitoli 00–06, story_pair, story_content, visual, immersion, polish, balance e sprite_library superate; smoke test della scena principale senza errori. Sette catture controllate (tests/render_minigames.gd, orologio avanzato dallo script). Nessuna prova su dispositivo: sincronizzazione audio, multitouch a due pollici e leggibilità da verificare su Android.
+
 ## V9.7.4 · Scouting, asta e sfida conclusiva (capitolo 06)
 
 Dopo il provino la conferma porta al **Mercato**: scouting (interesse dei cinque club in base a esito, prove vinte, intesa, rivalità, controllo e club provato), asta in tre round (si spinge su Ingaggio, Minuti da titolare o Libertà di tiro; i club rilanciano di più dove sono forti), offerte ordinate per valore, scelta del club con cui firmare e sfida conclusiva (Chemical Reaction, scenario 10) con la maglia scelta. Il club firmato compare in contratto e carta giocatore. Logica deterministica e senza casualità in story/nel_market.gd; avanzamento salvato in flags.nel_market e ripreso da autosave e salvataggio manuale. La ricompensa del provino resta assegnata una sola volta; la sfida aggiunge +25 XP (vinta) o +10 XP (persa) e non blocca la storia. Nessuna modifica a fisica, motore o capitoli 00–05/07.

@@ -25,3 +25,4 @@ mono_crash.*.json
 *.jks
 
 /ci-ch06/
+/ci-minigames/

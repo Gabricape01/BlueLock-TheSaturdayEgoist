@@ -1,0 +1,119 @@
+{
+ "id": "ch05_tunnel",
+ "chapter": 5,
+ "title": "Cap. 05 · Il tunnel",
+ "subtitle": "Segui il battito. Note lunghe = respiri: tieni premuto fino alla fine.",
+ "place": "tunnel",
+ "rival": "isagi",
+ "rival_pose": "focused",
+ "bpm": 84,
+ "offset": 0.0,
+ "scroll": 1.8,
+ "phrase": 4,
+ "phrase_label": "Respiro calmo",
+ "win_text": "Il pubblico sparisce",
+ "lose_text": "Il battito è ancora alto",
+ "stars": [
+  0.6,
+  0.8,
+  0.92
+ ],
+ "notes": [
+  {
+   "b": 4,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 4.5,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 6,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 6.5,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 8,
+   "side": "L",
+   "type": "hold",
+   "len": 2
+  },
+  {
+   "b": 10.5,
+   "side": "R",
+   "type": "hold",
+   "len": 1
+  },
+  {
+   "b": 12,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 12.5,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 14,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 14.5,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 16,
+   "side": "L",
+   "type": "hold",
+   "len": 2
+  },
+  {
+   "b": 18.5,
+   "side": "R",
+   "type": "hold",
+   "len": 1
+  },
+  {
+   "b": 20,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 20.5,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 22,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 22.5,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 24,
+   "side": "L",
+   "type": "hold",
+   "len": 2
+  },
+  {
+   "b": 26.5,
+   "side": "R",
+   "type": "hold",
+   "len": 1
+  }
+ ]
+}

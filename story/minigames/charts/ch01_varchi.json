@@ -1,0 +1,193 @@
+{
+ "id": "ch01_varchi",
+ "chapter": 1,
+ "title": "Cap. 01 · Tre varchi",
+ "subtitle": "Rin legge le abitudini: dopo tre tocchi uguali arriva una finta (F). Non toccarla.",
+ "place": "gabbia",
+ "rival": "rin",
+ "rival_pose": "cold",
+ "bpm": 100,
+ "offset": 0.0,
+ "scroll": 1.7,
+ "phrase": 6,
+ "phrase_label": "Varco superato",
+ "win_text": "Tre varchi superati",
+ "lose_text": "Rin ti ha letto. Riprova",
+ "stars": [
+  0.6,
+  0.8,
+  0.92
+ ],
+ "notes": [
+  {
+   "b": 4,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 5,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 6,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 7,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 8,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 9,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 10,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 11,
+   "side": "L",
+   "type": "fake"
+  },
+  {
+   "b": 11.5,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 14,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 15,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 15.5,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 16.5,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 17,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 17.5,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 18,
+   "side": "R",
+   "type": "fake"
+  },
+  {
+   "b": 18.5,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 19.5,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 20,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 21,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 24,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 24.5,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 25,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 26,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 26.5,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 27,
+   "side": "L",
+   "type": "fake"
+  },
+  {
+   "b": 27.5,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 28,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 28.5,
+   "side": "L",
+   "type": "tap"
+  },
+  {
+   "b": 29,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 29.5,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 30,
+   "side": "R",
+   "type": "tap"
+  },
+  {
+   "b": 30.5,
+   "side": "R",
+   "type": "fake"
+  },
+  {
+   "b": 31,
+   "side": "L",
+   "type": "tap"
+  }
+ ]
+}

@@ -3,6 +3,10 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.7.5 · Minigiochi Ritmo e QTE (sviluppata, CI da verificare)
+Menu principale → Minigiochi: Tiro disegnato, Ritmo (3 tracce) e QTE (5 pacchetti) provabili singolarmente, fuori dalla campagna. Piano: alternare nei capitoli tiro disegnato, ritmo e QTE.
+Gate: tests/test_minigames.gd 81 PASS, regressioni invariate, 7 catture controllate, APK debug in CI. Da fare: inserimento nella sequenza dei capitoli, QTE dentro la partita 4v4, calibrazione audio e multitouch su Android reale.
+
 ## V9.7.4 · Scouting, asta e sfida conclusiva (capitolo 06)
 
 Dopo il provino la conferma porta al **Mercato**: scouting (interesse dei cinque club in base a esito, prove vinte, intesa, rivalità, controllo e club provato), asta in tre round (si spinge su Ingaggio, Minuti da titolare o Libertà di tiro; i club rilanciano di più dove sono forti), offerte ordinate per valore, scelta del club con cui firmare e sfida conclusiva (Chemical Reaction, scenario 10) con la maglia scelta. Il club firmato compare in contratto e carta giocatore. Logica deterministica e senza casualità in story/nel_market.gd; avanzamento salvato in flags.nel_market e ripreso da autosave e salvataggio manuale. La ricompensa del provino resta assegnata una sola volta; la sfida aggiunge +25 XP (vinta) o +10 XP (persa) e non blocca la storia. Nessuna modifica a fisica, motore o capitoli 00–05/07.

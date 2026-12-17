@@ -2,6 +2,9 @@
 **Versione in sviluppo: V9.7.4 — scouting, asta e sfida conclusiva del capitolo 06; base V9.7.3 — Capitolo 06 Neo Egoist League. Baseline verificata: V9.6.1 ([CI #258](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49755603077)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
 
+## V9.7.5 · Minigiochi
+Menu principale → **Minigiochi**. Tiro disegnato apre l'allenamento libero. **Ritmo**: tocca la metà sinistra (sinistro) o destra (destro) quando la nota arriva sul cerchio; tieni premute le note lunghe; non toccare le finte (F). Windows: A/D o frecce, Esc/P pausa. **QTE**: tocca una delle tre opzioni prima che scada il tempo; contro Kaiser tocca l'angolo solo quando compare TIRO. Ritardo audio e modalità assistita si regolano nella stessa schermata.
+
 ## V9.7.4 · Mercato del capitolo 06
 Dopo il provino, **Mercato →**: scouting, asta (tre round, tre leve), offerte, firma e sfida conclusiva. Dettagli in CHANGELOG.md.
 
