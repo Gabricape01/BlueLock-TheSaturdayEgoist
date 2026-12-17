@@ -3,6 +3,9 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.9.1 · Ritmo: musiche nuove e World Class (sviluppata, CI da verificare)
+Tre brani originali di stile diverso, quarto livello World Class. Gate: test_minigames 129 PASS, 11 catture, APK in CI. Da fare: ascolto e prova su Android.
+
 ## V9.9.0 · Minigiochi dentro la storia (sviluppata, CI da verificare)
 Ritmo nei cap. 01, 03, 05; Ego Striker come tiro finale nei cap. 01 e 03; stelle → XP e Flow; corridoio facoltativo dietro la schermata "Prossima prova". Gate: test_adventure 99 PASS, 7 catture storia. Da fare: QTE rifatto e inserito (cap. 02, 04, 06), prova su Android, bilanciamento dei livelli Ego Striker scelti per la storia.
 

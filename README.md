@@ -2,6 +2,9 @@
 **Versione in sviluppo: V9.9.0 — minigiochi nella storia; V9.7.4 — scouting, asta e sfida conclusiva del capitolo 06; base V9.7.3 — Capitolo 06 Neo Egoist League. Baseline verificata: V9.6.1 ([CI #258](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49755603077)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
 
+## V9.9.1 · Ritmo
+Il pulsante **Livello** del Ritmo ora ha quattro voci: Facile, Normale, Egoist e World Class (finestre strettissime, 3 errori di fila). Musiche nuove: `python3 tools/minigames/gen_charts.py` rigenera tracce e brani (richiede numpy, scipy e ffmpeg).
+
 ## V9.9.0 · Minigiochi nella storia
 Dopo i dialoghi di ogni capitolo compare **Prossima prova**: missione, passi, livello del Ritmo (tocca per cambiarlo), stelle e Flow. **Inizia la prova** parte subito; **Blocco 09 · facoltativo** apre il corridoio. Cap. 01: Ritmo "Tre varchi" → Ego Striker "Il primo passaggio". Cap. 03: Ritmo "Quattro cambi di lato" → Ego Striker "Contro Rin". Cap. 05: intro → Ritmo "Il tunnel" → 4 contro 4. Ogni stella vale +5 XP e +2% di Flow iniziale (max +20%). A fine Ritmo premi **Continua**; in Ego Striker **Continua →**, oppure dopo due azioni fallite **Prosegui con penalità**.
 

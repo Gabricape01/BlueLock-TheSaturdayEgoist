@@ -98,7 +98,7 @@ func _ready():
 		score.enabled=cfg.get_value("play","theme",true)
 		slow=cfg.get_value("play","instant",false)
 		assist=cfg.get_value("play","assist",false)
-		rhythm_level=clampi(int(cfg.get_value("play","rhythm_level",1)),0,2)
+		rhythm_level=clampi(int(cfg.get_value("play","rhythm_level",1)),0,RHYTHM.LEVEL_NAMES.size()-1)
 		latency_ms=int(cfg.get_value("play","latency_ms",0))
 	resized.connect(center)
 	home()
@@ -408,7 +408,7 @@ func minigames():
 		var data:=minigame_data("rhythm",RHYTHM_CHARTS[i])
 		btn(str(data.get("title","?")).replace("Cap. ","")+stars_text(RHYTHM_CHARTS[i]),470,270+i*66,338,start_minigame.bind("rhythm",RHYTHM_CHARTS[i]),i==1).name="Rhythm"+str(i)
 	btn("Livello   ·   "+RHYTHM.LEVEL_NAMES[rhythm_level],470,478,338,cycle_rhythm_level).name="RhythmLevel"
-	txt(["Più tempo, meno note, 8 errori concessi.","5 errori di fila = duello perso.","Finestre strette, note più fitte."][rhythm_level],470,540,338,40,15,PALE)
+	txt(["Più tempo, meno note, 8 errori concessi.","5 errori di fila = duello perso.","Finestre strette, note più fitte.","Note velocissime, 3 errori di fila."][rhythm_level],470,540,338,40,15,PALE)
 	for i in QTE_PACKS.size():
 		var data:=minigame_data("qte",QTE_PACKS[i])
 		btn(str(data.get("title","?")).replace("Cap. ","")+stars_text(QTE_PACKS[i]),860,256+i*62,338,start_minigame.bind("qte",QTE_PACKS[i]),i==3).name="Qte"+str(i)
@@ -425,7 +425,7 @@ func shift_latency(step:int):
 	minigames()
 
 func cycle_rhythm_level():
-	rhythm_level=(rhythm_level+1)%3
+	rhythm_level=(rhythm_level+1)%RHYTHM.LEVEL_NAMES.size()
 	save_prefs()
 	minigames()
 
@@ -1465,7 +1465,7 @@ func briefing():
 	btn("Salva",1050,600,150,manual)
 
 func cycle_story_rhythm_level():
-	rhythm_level=(rhythm_level+1)%3
+	rhythm_level=(rhythm_level+1)%RHYTHM.LEVEL_NAMES.size()
 	save_prefs()
 	briefing()
 

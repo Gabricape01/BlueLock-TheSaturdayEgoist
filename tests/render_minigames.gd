@@ -26,7 +26,7 @@ func run():
 	await shot("03_rhythm_swipe_phase")
 	play_until(r, r.phases[5].t + 3.3)
 	await shot("08_rhythm_finale_flow")
-	a.rhythm_level = 2
+	a.rhythm_level = 3
 	a.start_minigame("rhythm", "ch01_varchi")
 	r = a.minigame
 	r.set_process(false)
@@ -36,7 +36,7 @@ func run():
 	for n in r.notes:
 		if n.late: late = n; break
 	play_until(r, late.t - r.scroll_at(late.t) * 0.3)
-	await shot("09_rhythm_ch01_marking_egoist")
+	await shot("09_rhythm_ch01_marking_world_class")
 	play_until(r, r.phases[4].t + 9.0)
 	await shot("10_rhythm_ch01_finale_all")
 	a.rhythm_level = 1

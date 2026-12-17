@@ -77,12 +77,12 @@ func rhythm_tests() -> void:
 		for raw in data.notes: if raw.type == "slide": slides += 1
 		check(slides == 0, id + " has no change-of-side notes")
 		var counts: Array = []
-		for lvl in 3:
+		for lvl in 4:
 			var probe = make(data, lvl)
 			counts.append(probe.notes.size())
 			probe.free()
-		check(counts[0] < counts[1] and counts[1] < counts[2], id + " Facile < Normale < Egoist notes %s" % str(counts))
-		for lvl in [0, 2]:
+		check(counts[0] < counts[1] and counts[1] < counts[2] and counts[2] < counts[3], id + " Facile < Normale < Egoist < World Class notes %s" % str(counts))
+		for lvl in [0, 2, 3]:
 			var rl = RHYTHM.new()
 			rl.setup(data, false, 0.0, lvl)
 			perfect(rl)
@@ -191,6 +191,17 @@ func rhythm_tests() -> void:
 	step_to(r, n.t + 0.10)
 	r.press(n.side)
 	check(n.state != "hit", "Egoist refuses a 100 ms hit")
+	r.free()
+	r = make(data, 3)
+	n = first(r, "tap")
+	step_to(r, n.t + 0.08)
+	r.press(n.side)
+	check(n.state != "hit", "World Class refuses an 80 ms hit")
+	r.free()
+	r = RHYTHM.new()
+	r.setup(data, false, 0.0, 3)
+	for k in 3: r.fail("MANCATO")
+	check(r.done and r.knocked, "World Class: three errors in a row knock you out")
 	r.free()
 	# pressure: five misses in a row end the duel
 	r = RHYTHM.new()
@@ -303,6 +314,11 @@ func menu_tests() -> void:
 	a.start_minigame("rhythm", "ch01_varchi")
 	check(a.minigame.level == 2, "rhythm starts at the chosen level")
 	a.cycle_rhythm_level()
+	check(a.rhythm_level == 3 and a.layer.find_child("RhythmLevel", true, false).text.contains("World Class"), "menu reaches the World Class level")
+	a.start_minigame("rhythm", "ch05_tunnel")
+	check(a.minigame.level == 3 and a.minigame.window() < 0.08 and a.minigame.PRESSURE_LIMIT[3] == 3, "World Class: narrowest window, 3 errors allowed")
+	a.cycle_rhythm_level()
+	check(a.rhythm_level == 0, "level selector wraps back to Facile")
 	a.cycle_rhythm_level()
 	a.start_minigame("rhythm", "ch03_cambi")
 	var r = a.minigame

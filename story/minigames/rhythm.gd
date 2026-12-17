@@ -5,7 +5,8 @@ extends Control
 # Note types: tap, hold (keep pressed), fake (do not touch), double (both
 # thumbs together), swipe (flick up), shot (final double strike). Marked notes ("late") appear only in
 # the last part of the lane; "inverts" beat ranges swap the thumbs. Levels: 0 Facile,
-# 1 Normale, 2 Egoist (narrower windows, faster scroll, extra notes).
+# 1 Normale, 2 Egoist (narrower windows, faster scroll, extra notes), 3 World
+# Class (narrowest windows, fastest scroll, densest notes, 3 errors allowed).
 signal finished(ok: bool, stars: int, stats: Dictionary)
 signal exit_requested
 ## Story mode only: the end panel offers "Continua" instead of the menu.
@@ -35,12 +36,12 @@ const PALE := Color("afc8dc")
 const INK := Color("061325")
 const RATE := 22050
 const PRESSABLE := ["tap", "hold", "fake", "double", "shot"]
-const LEVEL_NAMES := ["Facile", "Normale", "Egoist"]
-const PERFECT_W := [0.075, 0.05, 0.04]
-const GOOD_W := [0.165, 0.11, 0.09]
-const LATE_W := [0.24, 0.16, 0.13]
-const SCROLL_K := [1.25, 1.0, 0.82]
-const PRESSURE_LIMIT := [8, 5, 5]
+const LEVEL_NAMES := ["Facile", "Normale", "Egoist", "World Class"]
+const PERFECT_W := [0.075, 0.05, 0.04, 0.032]
+const GOOD_W := [0.165, 0.11, 0.09, 0.075]
+const LATE_W := [0.24, 0.16, 0.13, 0.11]
+const SCROLL_K := [1.25, 1.0, 0.82, 0.7]
+const PRESSURE_LIMIT := [8, 5, 5, 3]
 const LATE_SHOW := 0.5
 
 var chart: Dictionary = {}
@@ -91,7 +92,7 @@ var end_panel: Control
 
 func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lvl: int = -1) -> void:
 	chart = data
-	level = clampi(lvl, 0, 2) if lvl >= 0 else (0 if assisted else 1)
+	level = clampi(lvl, 0, LEVEL_NAMES.size() - 1) if lvl >= 0 else (0 if assisted else 1)
 	assist = level == 0
 	latency = latency_ms / 1000.0
 	lead_in = float(chart.get("lead_in", 2.0))
@@ -250,7 +251,7 @@ func build() -> void:
 	pause_button.add_theme_font_size_override("font_size", 26)
 	label("FLOW", 400, 106, 70, 24, 15, CYAN)
 	label("PRESSIONE", 918, 104, 130, 24, 14, RED).name = "PressureTag"
-	var tag := label("LIVELLO " + LEVEL_NAMES[level].to_upper(), 880, 52, 200, 24, 14, GOLD if level == 2 else PALE)
+	var tag := label("LIVELLO " + LEVEL_NAMES[level].to_upper(), 880, 52, 200, 24, 14, [PALE, PALE, GOLD, RED][level])
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tag.name = "LevelTag"
 	label("GRISE", 380, 140, 90, 30, 17, CYAN)

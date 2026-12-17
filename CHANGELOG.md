@@ -1,5 +1,11 @@
 # Changelog
 
+## V9.9.1 · Ritmo: musiche nuove e livello World Class
+
+- **Musiche nuove**, una per capitolo. Le scrive da zero tools/minigames/gen_music.py (numpy + scipy, Ogg Vorbis). Cap. 01: elettronica dark con accordi supersaw in sidechain, arpeggio in sedicesimi e melodia. Cap. 03: electro-rock con power chord stoppati, backbeat e doppia chitarra solista. Cap. 05: cinematico, dal battito del cuore con pianoforte agli archi, ai tom e all'inno finale. Ogni fase apre uno strato. Prima di ogni fase ci sono rullata, riser e impatto, poi un piatto all'ingresso. Effetti: delay ping-pong e riverbero. Griglia e durata invariate.
+- **Livello World Class** sopra Egoist: finestre ±32/±75 ms, scorrimento ×0,70, 3 errori di fila concessi, note extra sul pollice libero (197/250/177 note contro le 175/228/155 di Egoist). Selezionabile dal menu Minigiochi e dal riepilogo della prova nella storia.
+Test: tests/test_minigames.gd 129 PASS headless (Godot 4.6 locale). test_adventure 99, test_hero 100, test_polish 34, test_ch01/03/05 superati. Undici catture controllate. Nessuna prova su dispositivo: ascolto e sincronizzazione da verificare su Android.
+
 ## V9.9.0 · Minigiochi dentro la storia
 
 Su richiesta: Ritmo ed Ego Striker entrano nella campagna. Il QTE resta fuori (da rifare).

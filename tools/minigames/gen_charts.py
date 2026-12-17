@@ -4,7 +4,7 @@ backing tracks in story/minigames/music/ (deterministic).
 Each chart is a list of phases; every phase introduces one mechanic and the
 speed rises phase after phase. Notes are in beats; the game converts to seconds.
 Note fields: b, side (L/R), type, len (beats, holds), min (lowest level that
-plays the note: 0 Facile, 1 Normale, 2 Egoist), late (marked lane: the note
+plays the note: 0 Facile, 1 Normale, 2 Egoist, 3 World Class), late (marked lane: the note
 appears late). Phase fields: b, name, intro, scroll. Chart "inverts": beat
 ranges with SX/DX swapped. Every phase adds one mechanic; the final phase mixes
 all of them, block by block and then together.
@@ -142,16 +142,16 @@ def p_heart(rng, s, beats, out):
         b += 2
 
 # ---------- post passes ----------
-def egoist_extras(rng, notes, phases):
-    """Egoist-only notes on the free thumb, half a beat after a tap."""
+def egoist_extras(rng, notes, phases, low=2, prob=0.4):
+    """Extra notes (Egoist, then World Class) on the free thumb, half a beat after a tap."""
     extra = []
     at = {(x["b"], x["side"]) for x in notes}
     for x in notes:
         if x["type"] != "tap" or x["b"] % 1 or x["b"] < phases[1]["b"]: continue
         b = x["b"] + 0.5; side = other(x["side"])
         near = any(abs(y["b"] - b) < 0.49 or (y["type"] == "hold" and y["b"] <= b <= y["b"] + y.get("len", 0) + 0.5) for y in notes if y["side"] == side or y["type"] in ("double", "shot"))
-        if near or rng.random() > 0.4: continue
-        extra.append(n(b, side, low=2))
+        if near or rng.random() > prob: continue
+        extra.append(n(b, side, low=low))
     return notes + extra
 
 def clean(notes):
@@ -184,8 +184,9 @@ def build(spec):
         b = start + ph["beats"]
     notes = clean(notes)
     notes = clean(egoist_extras(rng, notes, phases))
+    notes = clean(egoist_extras(rng, notes, phases, low=3, prob=0.75))
     # no Egoist extra right at the edge of an inversion
-    notes = [x for x in notes if not (x.get("min", 0) == 2 and any(abs(x["b"] - r[0]) < 1 or abs(x["b"] - r[1]) < 1 for r in inverts))]
+    notes = [x for x in notes if not (x.get("min", 0) >= 2 and any(abs(x["b"] - r[0]) < 1 or abs(x["b"] - r[1]) < 1 for r in inverts))]
     return notes, phases, b, inverts
 
 CHARTS = [
@@ -193,7 +194,7 @@ CHARTS = [
   "rival": "rin", "rival_pose": "cold", "bpm": 104, "duel_label": "Varco superato",
   "subtitle": "Rin legge le tue abitudini. Supera i varchi a tempo.",
   "win_text": "Tre varchi superati", "lose_text": "Rin ti ha letto. Riprova",
-  "music": {"root": 45, "prog": [[0, "m"], [8, "M"], [3, "M"], [10, "M"]]},
+  "music": {"style": "dark", "root": 45, "prog": [[0, "m"], [8, "M"], [3, "M"], [10, "M"]]},
   "phases": [
    {"name": "Tocco", "intro": "Tocca SX o DX quando la nota arriva nel cerchio.", "scroll": 1.7, "beats": 20, "make": p_taps(1.0, 0.6)},
    {"name": "Finte", "intro": "Dopo due tocchi uguali Rin piazza una FINTA: non toccarla.", "scroll": 1.5, "beats": 24, "make": p_fakes},
@@ -204,7 +205,7 @@ CHARTS = [
   "rival": "barou", "rival_pose": "arrogant", "bpm": 116, "duel_label": "Difensore saltato",
   "subtitle": "Spingi indietro il difensore a tempo. Ogni fase aggiunge una mossa.",
   "win_text": "Difensore superato", "lose_text": "Il difensore ha recuperato",
-  "music": {"root": 40, "prog": [[0, "m"], [8, "M"], [3, "M"], [10, "M"]]},
+  "music": {"style": "rock", "root": 40, "prog": [[0, "m"], [8, "M"], [3, "M"], [10, "M"]]},
   "phases": [
    {"name": "Tocco", "intro": "Tocca SX o DX quando la nota arriva nel cerchio.", "scroll": 1.6, "beats": 20, "make": p_taps(1.0, 0.5)},
    {"name": "Sinistro", "intro": "Nota lunga = sinistro: tieni premuto fino alla fine.", "scroll": 1.5, "beats": 24, "make": p_holds},
@@ -216,7 +217,7 @@ CHARTS = [
   "rival": "isagi", "rival_pose": "focused", "bpm": 88, "duel_label": "Battito sotto controllo",
   "subtitle": "Il pubblico rumoreggia. Segui il battito e respira.",
   "win_text": "Il pubblico sparisce", "lose_text": "Il battito è ancora alto",
-  "music": {"root": 38, "prog": [[0, "m"], [10, "M"], [5, "m"], [7, "M"]]},
+  "music": {"style": "epic", "root": 38, "prog": [[0, "m"], [10, "M"], [5, "m"], [7, "M"]]},
   "phases": [
    {"name": "Battito", "intro": "Segui il battito: SX poi DX.", "scroll": 1.8, "beats": 20, "make": p_heart},
    {"name": "Respiro", "intro": "Note lunghe: inspira tenendo premuto, lascia alla fine.", "scroll": 1.7, "beats": 24, "make": p_breath},
@@ -238,10 +239,10 @@ if __name__ == "__main__":
         with open(os.path.join(OUT, spec["id"] + ".json"), "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=1)
         secs = (end + 2) * 60 / spec["bpm"]
-        per = [sum(1 for x in notes if x.get("min", 0) <= lv) for lv in range(3)]
+        per = [sum(1 for x in notes if x.get("min", 0) <= lv) for lv in range(4)]
         kinds = {}
         for x in notes: kinds[x["type"]] = kinds.get(x["type"], 0) + 1
-        print(spec["id"], "notes F/N/E", per, round(secs), "s", kinds, "late", sum(1 for x in notes if x.get("late")), "inverts", inverts)
+        print(spec["id"], "notes F/N/E/W", per, round(secs), "s", kinds, "late", sum(1 for x in notes if x.get("late")), "inverts", inverts)
         if music:
             length = gen_music.render(os.path.join(MUSIC, spec["id"] + ".ogg"), spec, phases, end)
             print("  music", round(length, 1), "s")
