@@ -24,7 +24,7 @@ func run():
 	g.set_physics_process(false)
 	await shot("02_card")
 	g.hero_play()
-	# Cross from the wing: fast swipe = high ball onto Isagi.
+	# Cross from the wing over Barou: the ball lifts automatically onto Isagi.
 	var start: Vector2 = g.camera.unproject_position(g.ball_model.position)
 	var mate: Vector2 = g.camera.unproject_position(g.sim.players[1].pos)
 	draw(g, start, mate, 60.0, 0.006, 10)
@@ -58,7 +58,6 @@ func draw(g, from: Vector2, to: Vector2, bulge: float, dt: float, n: int) -> voi
 	for i in range(1, n + 1):
 		var t := float(i) / n
 		g.drag(from.lerp(to, t) + side * bulge * sin(PI * t), Vector2.ZERO)
-	for i in g.drag_times.size(): g.drag_times[i] = i * dt
 	g.hero_feedback(true)
 
 func step(g, frames: int) -> void:

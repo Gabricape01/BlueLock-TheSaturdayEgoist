@@ -82,7 +82,10 @@ var pair_drill := false
 # Hero mode (Score!-Hero-style draw): a per-step lateral acceleration schedule
 # solved before the kick with the same integrator. Replayed verbatim in flight;
 # cleared by any contact, so defenders and keeper still contest the ball.
-const PATH_MAX_SPIN := 90.0
+const PATH_MAX_SPIN := 45.0
+const SHOT_RANGE := 25.0
+const SHOT_ANGLE := 70.0
+const LONG_BALL := 22.0
 const PATH_MAX_STEPS := 420
 var spin_schedule := PackedFloat32Array()
 var schedule_step := 0
@@ -357,6 +360,56 @@ func path_kick(points: PackedVector3Array, power: float, loft: float, first_time
 	path_height = float(plan.apex)
 	return true
 
+# A drawn line becomes ONE plausible bend: a quadratic arc from ball to end,
+# bulging to the side the stroke mostly leans to. Loops and zigzags collapse.
+static func single_arc(points: PackedVector3Array) -> PackedVector3Array:
+	var a := points[0]
+	var b := points[-1]
+	var chord := Vector2(b.x-a.x,b.z-a.z)
+	var length := chord.length()
+	if length < 0.5: return points
+	var normal := Vector2(-chord.y,chord.x)/length
+	var lean := 0.0
+	for q in points: lean += Vector2(q.x-a.x,q.z-a.z).dot(normal)
+	var side := signf(lean)
+	var bulge := 0.0
+	for q in points:
+		var d := Vector2(q.x-a.x,q.z-a.z).dot(normal)*side
+		bulge = maxf(bulge,d)
+	bulge = minf(bulge,length*0.3)*side
+	var control := Vector2(a.x,a.z)+chord*0.5+normal*bulge*2.0
+	var out := PackedVector3Array()
+	for i in range(25):
+		var t := i/24.0
+		var p2 := Vector2(a.x,a.z).lerp(control,t).lerp(control.lerp(Vector2(b.x,b.z),t),t)
+		out.append(Vector3(p2.x,RADIUS,p2.y))
+	out[-1] = b
+	return out
+
+func shot_allowed(destination: Vector3) -> bool:
+	if owner < 0: return false
+	var p: Vector3 = players[owner].pos
+	var to_goal := Vector2(-p.x,-HALF_LENGTH-p.z)
+	if to_goal.length() > SHOT_RANGE: return false
+	return rad_to_deg(absf(atan2(to_goal.x,-to_goal.y))) <= SHOT_ANGLE and automatic_goal(destination)
+
+func stroke_length(points: PackedVector3Array) -> float:
+	var total := 0.0
+	for i in range(1,points.size()): total += Vector2(points[i].x-points[i-1].x,points[i].z-points[i-1].z).length()
+	return total
+
+# A ground ball that would cross a defender, or a long ball, is lifted.
+func auto_loft(points: PackedVector3Array) -> float:
+	var arc := single_arc(points)
+	if stroke_length(arc) > LONG_BALL: return 1.0
+	var end := arc[-1]
+	for i in team_ids(1):
+		var q: Vector3 = players[i].pos
+		if Vector2(end.x-q.x,end.z-q.z).length() < 1.6: continue
+		for k in range(2,arc.size()-1):
+			if Vector2(arc[k].x-q.x,arc[k].z-q.z).length() < 1.3: return 1.0
+	return 0.0
+
 static func resample(points: PackedVector3Array, step: float) -> PackedVector3Array:
 	var out := PackedVector3Array([points[0]])
 	var carry := 0.0
@@ -375,6 +428,10 @@ static func resample(points: PackedVector3Array, step: float) -> PackedVector3Ar
 
 # Pure-pursuit steering solved before the kick, recorded as a spin schedule.
 func steer(origin: Vector3, v0: Vector3, path: PackedVector3Array, goal: bool) -> Dictionary:
+	var chord := Vector2(path[-1].x-path[0].x,path[-1].z-path[0].z)
+	var lean := 0.0
+	for q in path: lean += Vector2(q.x-path[0].x,q.z-path[0].z).dot(Vector2(-chord.y,chord.x))
+	var bend := signf(lean)
 	var p := origin
 	var v := v0
 	var schedule := PackedFloat32Array()
@@ -404,6 +461,8 @@ func steer(origin: Vector3, v0: Vector3, path: PackedVector3Array, goal: bool) -
 			var dist := maxf(d.length(),0.3)
 			var lateral := Vector3(-heading.z,0,heading.x)
 			curve = clampf(2.0*speed*speed*d.normalized().dot(lateral)/dist,-PATH_MAX_SPIN,PATH_MAX_SPIN)
+			# One bend only: lateral force never flips to the other side.
+			if bend != 0.0 and signf(curve) == signf(lateral.dot(Vector3(-chord.y,0,chord.x))*bend): curve = 0.0
 		elif goal:
 			curve = 0.0
 		else:
@@ -430,7 +489,8 @@ func path_plan(points: PackedVector3Array, power: float, loft: float, first_time
 	var destination: Vector3 = points[-1]
 	if not gesture_allowed(destination): return {}
 	var goal := automatic_goal(destination)
-	var path := resample(points,0.5)
+	if goal and not shot_allowed(destination): return {}
+	var path := resample(single_arc(points),0.5)
 	if path.size() < 2: return {}
 	var length := 0.0
 	for i in range(1,path.size()): length += Vector2(path[i].x-path[i-1].x,path[i].z-path[i-1].z).length()

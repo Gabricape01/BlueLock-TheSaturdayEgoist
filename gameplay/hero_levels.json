@@ -11,7 +11,7 @@
      "positions": [[-3,-2],[6,-11],[12,3],[-1,-11],[-10,-6],[10,-4],[0,-21]]}],
    "objectives": [{"type": "assist_by", "value": 0, "text": "Assist di Grise"}, {"type": "first_time", "text": "Gol di prima"}]},
   {"id": "h03", "difficulty": 0, "title": "Scavalca la linea", "context": "Selezione Blue Lock · 33'  ·  0 – 0",
-   "moments": [{"intro": "Barou taglia la linea di passaggio. Swipe veloce = palla alta.", "holder": 0,
+   "moments": [{"intro": "Barou taglia la linea di passaggio. Disegna sopra di lui: la palla si alza da sola.", "holder": 0,
      "positions": [[0,4],[1,-12],[-12,-2],[0,-3],[-5,-13],[7,-14],[0,-21]]}],
    "objectives": [{"type": "lob_pass", "text": "Passaggio alto"}, {"type": "goal_by", "value": 1, "text": "Segna Isagi"}]},
   {"id": "h04", "difficulty": 1, "title": "Da lontano", "context": "Selezione Blue Lock · 40'  ·  0 – 1",
@@ -24,7 +24,7 @@
    "objectives": [{"type": "passes", "value": 2, "text": "Almeno 2 passaggi"}, {"type": "goal_by", "value": 0, "text": "Segna Grise"}]},
   {"id": "h06", "difficulty": 1, "title": "Cross dal fondo", "context": "Selezione Blue Lock · 61'  ·  1 – 1",
    "moments": [{"intro": "Bachira è sulla fascia. Crossa alto in area.", "holder": 2,
-     "positions": [[-3,-9],[3,-11],[11,-15],[1,-14],[-4,-14],[7,-17],[0,-21]]}],
+     "positions": [[-3,-9],[3,-11],[11,-15],[1,-14],[7,-13],[-5,-16],[0,-21]]}],
    "objectives": [{"type": "header", "text": "Gol di testa"}, {"type": "assist_by", "value": 2, "text": "Assist di Bachira"}]},
   {"id": "h07", "difficulty": 1, "title": "Due occasioni", "context": "Selezione Blue Lock · 70'  ·  1 – 2",
    "moments": [

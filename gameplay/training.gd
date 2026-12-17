@@ -124,7 +124,6 @@ var hero_state := ""
 var hero_age := 0.0
 var hero_acc := 0.0
 var hero_last_feedback := 0
-var drag_times := PackedFloat64Array()
 const RECEIVE_SETTLE := 0.12
 var direct_gesture := false
 var keeper_pose_age := 10.0
@@ -1042,7 +1041,6 @@ func start_drag(point: Vector2, forced: String="") -> void:
 		camera.set_aim_locked(true)
 		direct_gesture=sim.first_touch_available and receive_age<touch_window()
 		drag_points=PackedVector2Array([camera.unproject_position(ball_model.position)])
-		drag_times=PackedFloat64Array([now_seconds()])
 		if hero==null: aim_overlay.set_sector(gesture_sector())
 		aim_overlay.set_points(drag_points)
 func drag(point: Vector2, relative: Vector2) -> void:
@@ -1051,7 +1049,6 @@ func drag(point: Vector2, relative: Vector2) -> void:
 		"aim","defend":
 			if drag_points.is_empty() or drag_points[-1].distance_to(point)>3.0:
 				drag_points.append(point)
-				drag_times.append(now_seconds())
 				aim_overlay.set_points(drag_points)
 				if hero!=null and drag_kind=="aim": hero_feedback(false)
 		"orbit": camera.orbit(relative); view_button.text="Libera"
@@ -1153,7 +1150,6 @@ func end_drag(point: Vector2) -> void:
 	if hero!=null and drag_kind=="aim":
 		if drag_points[-1].distance_to(point)>0.1:
 			drag_points.append(point)
-			drag_times.append(now_seconds())
 		hero_kick()
 		cancel_gesture()
 		return
@@ -1960,13 +1956,6 @@ func hero_step(dt: float) -> void:
 		if sim.kick_type=="shot" and sim.ball.z<-16.5: target=0.35
 	Engine.time_scale=move_toward(Engine.time_scale,target,0.12)
 
-func swipe_speed() -> float:
-	if drag_points.size()<2 or drag_times.size()<2: return 0.0
-	var length := 0.0
-	for i in range(1,drag_points.size()): length+=drag_points[i].distance_to(drag_points[i-1])
-	var duration := maxf(drag_times[-1]-drag_times[0],0.05)
-	return length/duration/maxf(get_viewport().get_visible_rect().size.y,1.0)
-
 # Drawn screen line -> pitch line. The end can sit on the goal mouth.
 func hero_points() -> PackedVector3Array:
 	var pts := PackedVector3Array([Vector3(sim.ball.x,Football.RADIUS,sim.ball.z)])
@@ -1995,11 +1984,15 @@ func hero_points() -> PackedVector3Array:
 			pts[k]+=shift*smoothstep(0.45,1.0,float(k)/(pts.size()-1))
 	return pts
 
-func hero_power(goal: bool) -> Dictionary:
-	var speed := swipe_speed()
-	var level := smoothstep(0.8,3.4,speed)
-	var loft := 1.0 if not goal and speed>2.5 else 0.0
-	return {"power":lerpf(0.78,1.32,level),"loft":loft,"level":level,"tier":"TIRO" if goal else ("PALLA ALTA" if loft>0.5 else "RASOTERRA")}
+# Pass or shot is decided by where the line ends; power by its length;
+# height is automatic (over a defender or a long ball). Finger speed is ignored.
+func hero_power(pts: PackedVector3Array) -> Dictionary:
+	if sim.automatic_goal(pts[-1]):
+		var ok: bool=sim.shot_allowed(pts[-1])
+		return {"power":1.15,"loft":0.0,"level":1.0 if ok else 0.0,"tier":"TIRO" if ok else "FUORI TIRO","ok":ok}
+	var loft: float=sim.auto_loft(pts)
+	var length: float=sim.stroke_length(Football.single_arc(pts))
+	return {"power":1.0,"loft":loft,"level":clampf(length/30.0,0.05,1.0),"tier":"PALLA ALTA" if loft>0.5 else "RASOTERRA","ok":true}
 
 func hero_feedback(final: bool) -> void:
 	hero_last_feedback+=1
@@ -2008,8 +2001,7 @@ func hero_feedback(final: bool) -> void:
 	if pts.size()<2:
 		hero_hud.clear_feedback()
 		return
-	var goal: bool=sim.automatic_goal(pts[-1])
-	var pw := hero_power(goal)
+	var pw := hero_power(pts)
 	var plan: Dictionary=sim.path_plan(pts,pw.power,pw.loft,direct_gesture)
 	var danger: Array[Vector2]=[]
 	var landing := camera.unproject_position(pts[-1])
@@ -2028,8 +2020,10 @@ func hero_kick() -> void:
 	if pts.size()<2 or drag_points[0].distance_to(drag_points[-1])<20.0:
 		hero_hud.hint.text="Traccia troppo corta: parti dal pallone e trascina."
 		return
-	var goal: bool=sim.automatic_goal(pts[-1])
-	var pw := hero_power(goal)
+	var pw := hero_power(pts)
+	if not pw.ok:
+		hero_hud.hint.text="Fuori tiro: avvicinati (25 m) o mettiti davanti alla porta."
+		return
 	var contact: float=sim.first_touch_point.y if direct_gesture else 0.0
 	if not sim.path_kick(pts,pw.power,pw.loft,direct_gesture):
 		hero_hud.hint.text="Fuori portata: disegna in avanti, dentro il campo."
@@ -2113,7 +2107,7 @@ func hero_update_hud() -> void:
 	hero_hud.set_rewinds(hero.rewinds_left,hero_state=="play" and sim.phase=="decision" and not sim.history.is_empty())
 	var text := ""
 	if hero_state=="play" and sim.phase=="decision":
-		text="Disegna dal pallone: la palla segue la linea. Veloce = più forte e più alta."
+		text="Disegna dal pallone. Fine su un compagno = passaggio, fine nella porta = tiro. Tratto lungo = più forte."
 		if sim.owner>=0 and sim.owner!=int(hero.moment_data().get("holder",0)): text="Palla a "+str(sim.players[sim.owner].name)+": continua l'azione."
 	elif sim.phase=="flight" and sim.reason!="": text=sim.reason
 	hero_hud.hint.text=text

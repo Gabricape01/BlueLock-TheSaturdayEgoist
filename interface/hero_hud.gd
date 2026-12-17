@@ -231,7 +231,7 @@ func _draw() -> void:
 		var bar := Rect2(vp.x - 70, vp.y * 0.28, 30, vp.y * 0.42)
 		draw_rect(bar, Color(0.02, 0.07, 0.12, 0.85))
 		var h := bar.size.y * clampf(power, 0.0, 1.0)
-		var col := EgoTheme.CYAN if power < 0.7 else GOLD
+		var col := RED if power_tier.begins_with("FUORI") else (EgoTheme.CYAN if power < 0.7 else GOLD)
 		draw_rect(Rect2(bar.position.x + 4, bar.end.y - h, bar.size.x - 8, h), col)
 		draw_rect(bar, Color(0.3, 0.8, 1.0, 0.7), false, 2.0)
 		var font := get_theme_default_font()

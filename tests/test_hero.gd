@@ -30,7 +30,7 @@ func path_error(sim, drawn: PackedVector3Array) -> float:
 	var worst := 0.0
 	var plan: Dictionary = sim.path_plan(drawn,1.0,0.0)
 	var flight: PackedVector3Array = sim.path_preview(plan)
-	for q in drawn:
+	for q in Football.single_arc(drawn):
 		var best := INF
 		for f in flight: best = minf(best,Vector2(q.x-f.x,q.z-f.z).length())
 		worst = maxf(worst,best)
@@ -39,12 +39,12 @@ func path_error(sim, drawn: PackedVector3Array) -> float:
 func run() -> void:
 	var sim = Football.new()
 	# Empty pitch except keeper: free flight tests.
-	var empty := [[0,10],[-13,15],[13,15],[-13,21],[13,21],[0,21],[0,-21]]
-	for bulge in [-4.0,0.0,4.0]:
+	var empty := [[0,0],[-13,15],[13,15],[-13,21],[13,21],[0,21],[0,-21]]
+	for bulge in [-3.0,0.0,3.0]:
 		sim.reset(empty,0,1)
-		var drawn := arc(sim.ball,Vector3(-6,Football.RADIUS,-4),bulge)
+		var drawn := arc(sim.ball,Vector3(-6,Football.RADIUS,-14),bulge)
 		var err := path_error(sim,drawn)
-		check(err < 1.0,"ball follows drawn line (bulge %.0f m): worst gap %.2f m" % [bulge,err])
+		check(err < 1.0,"ball follows the drawn bend (bulge %.0f m): worst gap %.2f m" % [bulge,err])
 	sim.reset(empty,0,1)
 	var curl := arc(sim.ball,Vector3(2.4,1.6,-Football.HALF_LENGTH),3.0)
 	var plan: Dictionary = sim.path_plan(curl,1.2,0.0)
@@ -63,15 +63,40 @@ func run() -> void:
 			positions.append(sim.ball)
 		ends.append(positions)
 	check(ends[0]==ends[1],"path kick is deterministic")
-	# Swipe power: faster swipe = faster ball.
+	# Power from stroke length: a longer line is a stronger pass.
 	sim.reset(empty,0,1)
-	var slow: Dictionary = sim.path_plan(arc(sim.ball,Vector3(0,Football.RADIUS,-2),0.0),0.75,0.0)
-	var fast: Dictionary = sim.path_plan(arc(sim.ball,Vector3(0,Football.RADIUS,-2),0.0),1.3,0.0)
-	check(fast.velocity.length() > slow.velocity.length()*1.4,"swipe speed scales kick speed")
+	var short: Dictionary = sim.path_plan(arc(sim.ball,Vector3(0,Football.RADIUS,-4),0.0),1.0,0.0)
+	var long: Dictionary = sim.path_plan(arc(sim.ball,Vector3(0,Football.RADIUS,-16),0.0),1.0,0.0)
+	check(long.velocity.length() > short.velocity.length()*1.3,"longer stroke = stronger pass")
+	# Physics stays plausible: loops and zigzags collapse to one bend.
+	var zig := PackedVector3Array([sim.ball])
+	for i in range(1,21):
+		zig.append(Vector3(sim.ball.x+(3.0 if i%4<2 else -3.0)+2.0*sin(i),Football.RADIUS,sim.ball.z-i*0.7))
+	var zplan: Dictionary = sim.path_plan(zig,1.0,0.0)
+	var pos := 0
+	var neg := 0
+	for c in zplan.schedule:
+		if c > 0.5: pos += 1
+		if c < -0.5: neg += 1
+	check(not zplan.is_empty() and (pos == 0 or neg == 0),"zigzag line becomes a single bend (%d/%d)" % [pos,neg])
+	var max_spin := 0.0
+	for c in zplan.schedule: max_spin = maxf(max_spin,absf(c))
+	check(max_spin <= Football.PATH_MAX_SPIN,"spin capped at %.0f" % Football.PATH_MAX_SPIN)
+	# Shots only in range and with the goal in front.
+	sim.reset([[0,10],[-13,15],[13,15],[-13,21],[13,21],[0,21],[0,-21]],0,1)
+	check(not sim.path_kick(arc(sim.ball,Vector3(1,1,-Football.HALF_LENGTH),0.0),1.15,0.0),"no shot from 32 m")
+	sim.reset([[13,-21],[-13,15],[13,15],[-13,21],[0,21],[5,21],[0,-21]],0,1)
+	check(not sim.shot_allowed(Vector3(2,1,-Football.HALF_LENGTH)),"no shot from the byline")
+	sim.reset(empty,0,1)
+	check(sim.shot_allowed(Vector3(2,1,-Football.HALF_LENGTH)),"shot allowed 22 m out, facing goal")
 	# Loft lifts the ball over a defender standing on the line.
 	var blocked := [[0,10],[-13,15],[13,15],[0,3],[13,21],[-13,21],[0,-21]]
 	sim.reset(blocked,0,1)
 	var low_line := arc(sim.ball,Vector3(0,Football.RADIUS,-6),0.0)
+	check(sim.auto_loft(low_line) > 0.5,"line over a defender lifts the ball automatically")
+	sim.reset(empty,0,1)
+	check(sim.auto_loft(arc(sim.ball,Vector3(-4,Football.RADIUS,-6),0.0)) == 0.0,"short free line stays on the ground")
+	sim.reset(blocked,0,1)
 	sim.path_kick(low_line,1.0,0.0)
 	fly(sim)
 	check(sim.phase=="lost" or sim.owner==3,"ground pass through a defender is intercepted")
@@ -104,8 +129,8 @@ func try_shots(sim) -> bool:
 	var snap: Dictionary = sim.snapshot()
 	for target in TARGETS:
 		for bulge in [0.0,-2.0,2.0]:
-			for power in [1.0,1.25]:
-				if sim.path_kick(arc(sim.ball,target,bulge,20),power,0.0,sim.first_touch_available):
+			for power in [1.15]:
+				if sim.path_kick(arc(sim.ball,target,bulge,20),1.15,0.0,sim.first_touch_available):
 					settle(sim)
 					if sim.phase == "goal": return true
 					sim.rewind()
@@ -118,14 +143,15 @@ func winnable(positions: Array, holder: int, level: int) -> bool:
 	if try_shots(sim): return true
 	for mate in sim.team_ids(0):
 		if mate == holder: continue
-		for loft in [0.0,1.0]:
-			for bulge in [0.0,-2.5,2.5]:
-				var at: Vector3 = sim.players[mate].pos
-				if sim.path_kick(arc(sim.ball,Vector3(at.x,Football.RADIUS,at.z),bulge,20),1.0,loft):
-					settle(sim)
-					if sim.phase == "decision" and Football.allied(sim.owner) and sim.owner != holder:
-						if try_shots(sim): return true
-					sim.rewind()
+		for bulge in [0.0,-2.5,2.5]:
+			var at: Vector3 = sim.players[mate].pos
+			var line := arc(sim.ball,Vector3(at.x,Football.RADIUS,at.z),bulge,20)
+			if sim.path_kick(line,1.0,sim.auto_loft(line)):
+				settle(sim)
+				if sim.phase == "decision" and Football.allied(sim.owner) and sim.owner != holder:
+					sim.face_goal(sim.owner)
+					if try_shots(sim): return true
+				sim.rewind()
 	return false
 
 func extra_checks() -> void:
@@ -142,7 +168,8 @@ func extra_checks() -> void:
 			sim.reset(mo.positions,int(mo.holder),1)
 			sim.face_goal(int(mo.holder))
 			var at: Vector3 = sim.players[1].pos
-			if sim.path_kick(arc(sim.ball,Vector3(at.x,Football.RADIUS,at.z),bulge,20),power,1.0):
+			var line := arc(sim.ball,Vector3(at.x,Football.RADIUS,at.z),bulge,20)
+			if sim.auto_loft(line) > 0.5 and sim.path_kick(line,power,1.0):
 				settle(sim)
 				if sim.phase == "decision" and sim.owner == 1: best = maxf(best,sim.first_touch_point.y)
 	check(best > 1.0,"h06 cross reaches Isagi at heading height (%.2f m)" % best)
@@ -208,9 +235,7 @@ func scene_checks() -> void:
 	for i in range(1,13):
 		var t := i/12.0
 		var p: Vector2 = start.lerp(corner,t) + Vector2(-140.0*sin(PI*t),0)
-		game.drag_times.append(0.0)
 		game.drag(p,Vector2.ZERO)
-	for i in game.drag_times.size(): game.drag_times[i] = i*0.02
 	var pts: PackedVector3Array = game.hero_points()
 	check(pts.size() > 3 and game.sim.automatic_goal(pts[-1]),"line drawn into the goal mouth becomes a shot")
 	game.end_drag(corner)
