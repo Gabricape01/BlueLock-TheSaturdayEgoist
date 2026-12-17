@@ -7,6 +7,14 @@ extends Control
 # the last part of the lane; "inverts" beat ranges swap the thumbs. Levels: 0 Facile,
 # 1 Normale, 2 Egoist (narrower windows, faster scroll, extra notes), 3 World
 # Class (narrowest windows, fastest scroll, densest notes, 3 errors allowed).
+# More rules: "chain" notes must all be hit (one miss breaks the whole chain),
+# "foul" notes must not be touched (+2 Pressione), "jump" notes start in the
+# other lane and switch at the last moment (a defender blocks it), "tempo"
+# changes the BPM mid-song, "boss" beat ranges let the rival steal the combo on
+# a mistake (hit RECOVER notes in a row to take it back), "challenge" gates the
+# third star. Personal top 5 per track and level is saved in board_path.
+# Music is swappable: "music" (file), "bpm", "offset" (seconds to beat 0),
+# "lead_in" (seconds of audio before the clock reaches 0) and "tempo".
 signal finished(ok: bool, stars: int, stats: Dictionary)
 signal exit_requested
 ## Story mode only: the end panel offers "Continua" instead of the menu.
@@ -35,7 +43,7 @@ const VIOLET := Color("8f6bff")
 const PALE := Color("afc8dc")
 const INK := Color("061325")
 const RATE := 22050
-const PRESSABLE := ["tap", "hold", "fake", "double", "shot"]
+const PRESSABLE := ["tap", "hold", "fake", "double", "shot", "foul"]
 const LEVEL_NAMES := ["Facile", "Normale", "Egoist", "World Class"]
 const PERFECT_W := [0.075, 0.05, 0.04, 0.032]
 const GOOD_W := [0.165, 0.11, 0.09, 0.075]
@@ -43,6 +51,10 @@ const LATE_W := [0.24, 0.16, 0.13, 0.11]
 const SCROLL_K := [1.25, 1.0, 0.82, 0.7]
 const PRESSURE_LIMIT := [8, 5, 5, 3]
 const LATE_SHOW := 0.5
+const JUMP_AT := 0.6
+const RECOVER := 8
+const FOUL_PRESSURE := 2
+const BOARD_SIZE := 5
 
 var chart: Dictionary = {}
 var notes: Array = []
@@ -60,6 +72,17 @@ var pressure_on := true  # tests can switch the knock-out off
 var hints: Array = []
 var inverts: Array = []  # [start, end] seconds with SX/DX swapped
 var was_inverted := false
+var tempo: Array = []  # [beat, bpm, start seconds]
+var tempo_index := 0
+var bosses: Array = []  # [start, end] seconds
+var stolen := 0
+var recover_left := 0
+var boss_on := false
+var board_path := ""
+var board: Array = []
+var board_rank := -1
+var challenge_label: Label
+var boss_tag: Label
 var running := false
 var paused := false
 var done := false
@@ -97,25 +120,44 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 	latency = latency_ms / 1000.0
 	lead_in = float(chart.get("lead_in", 2.0))
 	spb = 60.0 / float(chart.get("bpm", 100))
+	tempo.clear()
+	var segs: Array = chart.get("tempo", [])
+	if segs.is_empty() or float(segs[0].b) > 0.0: segs = [{"b": 0.0, "bpm": chart.get("bpm", 100)}] + segs
+	var start := 0.0
+	for k in segs.size():
+		if k > 0: start += (float(segs[k].b) - float(segs[k - 1].b)) * 60.0 / float(segs[k - 1].bpm)
+		tempo.append([float(segs[k].b), float(segs[k].bpm), start])
+	tempo_index = 0
 	notes.clear()
 	held = [false, false]
 	touches.clear()
 	for raw in chart.get("notes", []):
 		if int(raw.get("min", 0)) > level: continue
+		var b := float(raw.get("b", 0.0))
 		notes.append({
-			"t": beat_time(float(raw.get("b", 0.0))),
+			"t": beat_time(b),
 			"side": 0 if str(raw.get("side", "L")) == "L" else 1,
 			"type": str(raw.get("type", "tap")),
-			"len": float(raw.get("len", 0.0)) * spb,
+			"len": beat_time(b + float(raw.get("len", 0.0))) - beat_time(b),
 			"state": "wait",
 			"grade": "",
 			"late": bool(raw.get("late", false)),
+			"chain": int(raw.get("chain", -1)),
+			"jump": bool(raw.get("jump", false)),
 		})
 	notes.sort_custom(func(a, b): return a.t < b.t)
 	phases.clear()
 	for raw in chart.get("phases", [{"b": 0.0, "name": "Ritmo", "intro": "", "scroll": chart.get("scroll", 1.6)}]):
 		phases.append({"t": beat_time(float(raw.get("b", 0.0))), "name": str(raw.get("name", "")), "intro": str(raw.get("intro", "")), "scroll": float(raw.get("scroll", 1.6)), "invert": bool(raw.get("invert", false))})
-	stats = {"perfect": 0, "good": 0, "miss": 0, "fake_hit": 0, "dodged": 0, "combo": 0, "max_combo": 0, "phrases": 0, "flows": 0, "notes": notes.size(), "score": 0, "level": LEVEL_NAMES[level], "knocked": false}
+	stats = {"perfect": 0, "good": 0, "miss": 0, "fake_hit": 0, "dodged": 0, "combo": 0, "max_combo": 0, "phrases": 0, "flows": 0, "notes": notes.size(), "score": 0, "level": LEVEL_NAMES[level], "knocked": false,
+		"fouls": 0, "chains": 0, "chains_broken": 0, "steals": 0, "recovered": 0, "challenge": false}
+	bosses.clear()
+	for raw in chart.get("boss", []):
+		bosses.append([beat_time(float(raw[0])), beat_time(float(raw[1]))])
+	stolen = 0
+	recover_left = 0
+	boss_on = false
+	board_rank = -1
 	pressure = 0
 	knocked = false
 	was_inverted = false
@@ -139,7 +181,43 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 	paused = false
 
 func beat_time(b: float) -> float:
-	return float(chart.get("offset", 0.0)) + b * spb
+	var seg: Array = [0.0, 60.0 / spb, 0.0]
+	for s in tempo:
+		if b >= s[0]: seg = s
+	return float(chart.get("offset", 0.0)) + seg[2] + (b - seg[0]) * 60.0 / seg[1]
+
+func bpm_at(time: float) -> float:
+	var bpm := 60.0 / spb
+	for s in tempo:
+		if time >= beat_time(s[0]): bpm = s[1]
+	return bpm
+
+func boss_at(time: float) -> bool:
+	for r in bosses:
+		if time >= r[0] and time < r[1]: return true
+	return false
+
+# Third star needs the track's challenge: zero errors, a combo, or PERFETTO share.
+func challenge() -> Dictionary:
+	return chart.get("challenge", {})
+
+func challenge_text() -> String:
+	var c := challenge()
+	match str(c.get("type", "")):
+		"no_miss": return "Zero errori"
+		"combo": return "Combo %d" % int(c.get("value", 50))
+		"perfect": return "PERFETTO almeno %d%%" % int(round(float(c.get("value", 0.9)) * 100.0))
+	return ""
+
+func challenge_met() -> bool:
+	var c := challenge()
+	match str(c.get("type", "")):
+		"no_miss": return stats.miss == 0 and stats.fake_hit == 0 and stats.fouls == 0
+		"combo": return stats.max_combo >= int(c.get("value", 50))
+		"perfect":
+			var hits: int = stats.perfect + stats.good
+			return hits > 0 and float(stats.perfect) / hits >= float(c.get("value", 0.9))
+	return true
 
 func window() -> float:
 	return GOOD_W[level]
@@ -254,6 +332,13 @@ func build() -> void:
 	var tag := label("LIVELLO " + LEVEL_NAMES[level].to_upper(), 880, 52, 200, 24, 14, [PALE, PALE, GOLD, RED][level])
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tag.name = "LevelTag"
+	challenge_label = label(("★3 · " + challenge_text()) if challenge_text() != "" else "", 760, 72, 320, 22, 13, GOLD)
+	challenge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	challenge_label.name = "Challenge"
+	boss_tag = label("BOSS", 810, 112, 100, 26, 18, RED)
+	boss_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	outline(boss_tag, 5)
+	boss_tag.visible = false
 	label("GRISE", 380, 140, 90, 30, 17, CYAN)
 	var rival_tag := label(str(chart.get("rival", "")).to_upper(), 810, 140, 100, 30, 17, RED)
 	rival_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -414,16 +499,33 @@ func advance(dt: float) -> void:
 	if p != phase_index and now >= -0.5:
 		phase_index = p
 		announce(p)
+	var ti := 0
+	for k in tempo.size():
+		if now >= beat_time(tempo[k][0]): ti = k
+	if ti != tempo_index:
+		var faster: bool = tempo[ti][1] > tempo[tempo_index][1]
+		tempo_index = ti
+		show_grade(("ACCELERA!  %d BPM" if faster else "RALLENTA  %d BPM") % int(tempo[ti][1]), GOLD)
+	var boss_now := boss_at(now)
+	if boss_now != boss_on:
+		boss_on = boss_now
+		set_boss_visual(boss_on)
+		if boss_on: show_grade("%s TI SFIDA!" % str(chart.get("rival", "rivale")).to_upper(), RED)
+		elif stolen > 0:
+			show_grade("COMBO PERSA", RED)
+			stolen = 0
+			recover_left = 0
 	for n in notes:
 		if done: break
 		if n.state == "wait" and now > n.t + late_window():
-			if n.type == "fake":
+			if n.type == "fake" or n.type == "foul":
 				n.state = "dodged"
 				stats.dodged += 1
-				success("EVITATA", GREEN, 100)
+				success("PULITO" if n.type == "foul" else "EVITATA", GREEN, 100)
 			else:
 				n.state = "miss"
-				fail("MANCATO")
+				if n.chain >= 0: break_chain(n.chain)
+				else: fail("MANCATO")
 		elif n.state == "holding" and now >= n.t + n.len:
 			n.state = "hit"
 			success(n.grade.to_upper(), CYAN, 200)
@@ -470,6 +572,12 @@ func press(side: int) -> void:
 		stats.fake_hit += 1
 		fail("FINTA!")
 		return
+	if best.type == "foul":
+		best.state = "foul_hit"
+		stats.fouls += 1
+		pressure += FOUL_PRESSURE - 1
+		fail("FALLO!")
+		return
 	var off := absf(best.t - now)
 	best.grade = "perfetto" if off <= perfect_window() else "buono"
 	feint(lane)
@@ -482,6 +590,10 @@ func press(side: int) -> void:
 	count_grade(best.grade)
 	var base := 300 if best.grade == "perfetto" else 150
 	var title: String = best.grade.to_upper() + "!"
+	if best.chain >= 0 and chain_left(best.chain) == 0:
+		stats.chains += 1
+		title = "CATENA!"
+		base += 150 * chain_size(best.chain)
 	if best.type == "double" or best.type == "shot":
 		var mate := partner(best)
 		if not mate.is_empty() and mate.state == "hit":
@@ -489,6 +601,33 @@ func press(side: int) -> void:
 			base += 600 if best.type == "shot" else 200
 			if best.type == "shot": push_duel(1.0)
 	success(title, CYAN if best.grade == "perfetto" else Color.WHITE, base)
+
+func chain_left(id: int) -> int:
+	var left := 0
+	for n in notes:
+		if n.chain == id and n.state == "wait": left += 1
+	return left
+
+func chain_size(id: int) -> int:
+	var size := 0
+	for n in notes:
+		if n.chain == id: size += 1
+	return size
+
+# One note of a chain missed: the whole chain is lost, hits included.
+func break_chain(id: int) -> void:
+	for n in notes:
+		if n.chain != id: continue
+		if n.state == "hit":
+			if n.grade == "perfetto": stats.perfect -= 1
+			else: stats.good -= 1
+		n.state = "broken"
+	stats.chains_broken += 1
+	fail("CATENA SPEZZATA")
+
+func set_boss_visual(on: bool) -> void:
+	if is_instance_valid(boss_tag): boss_tag.visible = on
+	if is_instance_valid(rival): rival.modulate = Color(1.4, 0.8, 0.8) if on else Color.WHITE
 
 func partner(n: Dictionary) -> Dictionary:
 	for m in notes:
@@ -541,6 +680,15 @@ func push_duel(amount: float) -> void:
 func success(text: String, color: Color, base: int) -> void:
 	pressure = 0
 	stats.combo += 1
+	if stolen > 0:
+		recover_left -= 1
+		if recover_left <= 0:
+			stats.combo += stolen
+			stats.max_combo = maxi(stats.max_combo, stats.combo)
+			stats.recovered += 1
+			text = "COMBO RIPRESA!  +%d" % stolen
+			color = GOLD
+			stolen = 0
 	stats.max_combo = maxi(stats.max_combo, stats.combo)
 	var gained := base * multiplier()
 	points += gained
@@ -559,6 +707,13 @@ func success(text: String, color: Color, base: int) -> void:
 	pose(grise, "determined" if stats.combo >= 8 else "focused")
 
 func fail(text: String) -> void:
+	if boss_on and stats.combo >= 5 and stolen == 0:
+		stolen = stats.combo
+		recover_left = RECOVER
+		stats.steals += 1
+		text = "%s RUBA LA COMBO ×%d" % [str(chart.get("rival", "rivale")).to_upper(), stolen]
+	elif stolen > 0:
+		recover_left = RECOVER
 	stats.combo = 0
 	if text != "FINTA!": stats.miss += 1
 	if flow_time <= 0.0: flow = maxf(0.0, flow - 0.15)
@@ -583,6 +738,7 @@ func show_grade(text: String, color: Color) -> void:
 	grade_label.text = text
 	grade_label.add_theme_color_override("font_color", color)
 	combo_label.text = ("%d COMBO" % stats.combo) if stats.combo >= 3 else ""
+	if stolen > 0: combo_label.text = "RIPRENDI LA COMBO: %d" % recover_left
 	if is_inside_tree():
 		grade_label.pivot_offset = grade_label.size * 0.5
 		grade_label.scale = Vector2(1.25, 1.25)
@@ -620,6 +776,7 @@ func star_count() -> int:
 	var count := 0
 	for threshold in chart.get("stars", [0.6, 0.8, 0.92]):
 		if acc >= float(threshold): count += 1
+	if count == 3 and not challenge_met(): count = 2
 	return count
 
 func complete() -> void:
@@ -633,29 +790,68 @@ func complete() -> void:
 	stats.accuracy = accuracy()
 	stats.score = points
 	var stars := 0 if knocked else star_count()
+	stats.challenge = challenge_met() and not knocked
+	stats.stars = stars
+	save_board(stars)
 	for l in [grade_label, combo_label, plus_label, banner, banner_sub]:
 		if is_instance_valid(l): l.text = ""
 	if is_instance_valid(banner_bg): banner_bg.modulate.a = 0.0
 	show_end(stars)
 	finished.emit(stars >= 1, stars, stats)
 
+# Personal leaderboard: top BOARD_SIZE runs per track and level.
+func board_key() -> String:
+	return "%s_%d" % [str(chart.get("id", "track")), level]
+
+func load_board() -> Array:
+	if board_path == "": return []
+	var cfg := ConfigFile.new()
+	if cfg.load(board_path) != OK: return []
+	return cfg.get_value("scores", board_key(), [])
+
+func save_board(stars: int) -> void:
+	board = load_board()
+	board_rank = -1
+	if board_path == "": return
+	var run_id := Time.get_ticks_usec()
+	board.append({"score": points, "acc": snappedf(accuracy(), 0.001), "stars": stars, "combo": stats.max_combo, "date": Time.get_date_string_from_system(), "run": run_id})
+	board.sort_custom(func(a, b): return int(a.score) > int(b.score))
+	board = board.slice(0, BOARD_SIZE)
+	for k in board.size():
+		if int(board[k].get("run", 0)) == run_id: board_rank = k
+	var cfg := ConfigFile.new()
+	cfg.load(board_path)
+	cfg.set_value("scores", board_key(), board)
+	cfg.save(board_path)
+
 func show_end(stars: int) -> void:
 	if not is_inside_tree(): return
-	end_panel = panel(Vector2(800, 400))
+	end_panel = panel(Vector2(1040, 470))
 	var ok := stars >= 1
 	var lost_text := "Pressato! %d errori di fila" % PRESSURE_LIMIT[level] if knocked else str(chart.get("lose_text", "Riprova"))
-	var title := label(str(chart.get("win_text", "Prova superata")) if ok else lost_text, 40, 26, 720, 60, 40, CYAN if ok else RED, end_panel)
+	var title := label(str(chart.get("win_text", "Prova superata")) if ok else lost_text, 40, 26, 960, 60, 40, CYAN if ok else RED, end_panel)
 	Art.headline(title)
-	label("★".repeat(stars) + "☆".repeat(3 - stars), 40, 90, 400, 60, 52, GOLD, end_panel).name = "Stars"
-	var total := label(format_points(points), 420, 92, 340, 60, 44, Color.WHITE, end_panel)
+	label("★".repeat(stars) + "☆".repeat(3 - stars), 40, 90, 300, 60, 52, GOLD, end_panel).name = "Stars"
+	var total := label(format_points(points), 300, 92, 300, 60, 44, Color.WHITE, end_panel)
 	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	label("Precisione %d%%     Combo max %d     %s ×%d     Flow ×%d" % [roundi(stats.accuracy * 100.0), stats.max_combo, str(chart.get("duel_label", "Duelli")), stats.phrases, stats.flows], 40, 168, 720, 34, 19, Color.WHITE, end_panel)
-	label("Perfetti %d     Buoni %d     Mancati %d     Finte prese %d     Livello %s" % [stats.perfect, stats.good, stats.miss, stats.fake_hit, LEVEL_NAMES[level]], 40, 204, 720, 34, 19, PALE, end_panel)
-	button("Riprova", 40, 300, 220, restart, end_panel, true).name = "Retry"
+	label("Precisione %d%%     Combo max %d     Flow ×%d" % [roundi(stats.accuracy * 100.0), stats.max_combo, stats.flows], 40, 164, 600, 30, 18, Color.WHITE, end_panel)
+	label("Perfetti %d   Buoni %d   Mancati %d   Finte %d   Falli %d" % [stats.perfect, stats.good, stats.miss, stats.fake_hit, stats.fouls], 40, 196, 600, 30, 18, PALE, end_panel)
+	label("Catene %d (spezzate %d)   %s ×%d   Livello %s" % [stats.chains, stats.chains_broken, str(chart.get("duel_label", "Duelli")), stats.phrases, LEVEL_NAMES[level]], 40, 228, 600, 30, 18, PALE, end_panel)
+	if challenge_text() != "":
+		var met: bool = stats.challenge
+		label("Sfida ★3: %s   %s" % [challenge_text(), "✓" if met else "✗"], 40, 262, 600, 30, 18, GREEN if met else RED, end_panel).name = "ChallengeResult"
+	if board_path != "":
+		label("CLASSIFICA PERSONALE · " + LEVEL_NAMES[level].to_upper(), 660, 100, 360, 28, 16, CYAN, end_panel)
+		for k in board.size():
+			var e: Dictionary = board[k]
+			var row := label("%d.  %s   %d%%   %s" % [k + 1, format_points(int(e.score)), roundi(float(e.acc) * 100.0), "★".repeat(int(e.stars))], 660, 132 + k * 32, 360, 30, 18, GOLD if k == board_rank else Color.WHITE, end_panel)
+			row.name = "Board%d" % k
+		if board_rank == 0 and board.size() > 1: label("NUOVO RECORD!", 660, 300, 360, 30, 20, GOLD, end_panel)
+	button("Riprova", 40, 370, 220, restart, end_panel, true).name = "Retry"
 	if story_mode:
-		button("Continua  →" if ok else "Continua senza stelle", 280, 300, 300, func(): continue_requested.emit(), end_panel, ok).name = "Continue"
+		button("Continua  →" if ok else "Continua senza stelle", 280, 370, 300, func(): continue_requested.emit(), end_panel, ok).name = "Continue"
 	else:
-		button("Menu minigiochi", 280, 300, 300, func(): exit_requested.emit(), end_panel).name = "Exit"
+		button("Menu minigiochi", 280, 370, 300, func(): exit_requested.emit(), end_panel).name = "Exit"
 
 func panel(dim: Vector2) -> Control:
 	var p := Panel.new()
@@ -675,6 +871,7 @@ func restart() -> void:
 	if is_instance_valid(pause_panel): pause_panel.queue_free()
 	setup(chart, assist, latency * 1000.0, level)
 	announce_hints_reset()
+	set_boss_visual(false)
 	set_flow_visual(false)
 	pose(grise, "focused")
 	style_pills()
@@ -824,17 +1021,26 @@ func paint() -> void:
 		var mid := Vector2(640, HIT_Y - 6)
 		canvas.draw_string(font, mid + Vector2(-200, -40), "⇄  INVERSIONE  ⇄", HORIZONTAL_ALIGNMENT_CENTER, 400, 30, GOLD)
 		canvas.draw_string(font, mid + Vector2(-200, -6), "corsia SX = pollice destro", HORIZONTAL_ALIGNMENT_CENTER, 400, 18, Color.WHITE)
+	paint_chains()
 	for n in notes:
-		if n.state in ["hit", "miss", "dodged", "fake_hit"]: continue
+		if n.state in ["hit", "miss", "dodged", "fake_hit", "foul_hit", "broken"]: continue
 		var p := progress_of(n.t)
 		if p < -0.02: continue
 		if n.late and p < LATE_SHOW: continue
 		var y := y_at(p)
 		if y > HIT_Y + 110.0 and n.state != "holding": continue
-		var x: float = LANE_X[n.side]
+		var x: float = note_x(n, p)
 		var scale := lerpf(0.55, 1.0, clampf(p, 0.0, 1.0))
 		var r := RADIUS * scale
 		var c := lane_color(n.side)
+		if n.jump:
+			if p < JUMP_AT + 0.08: c = lane_color(1 - n.side)
+			if p < JUMP_AT + 0.1:
+				var wy := y_at(JUMP_AT)
+				var wx: float = LANE_X[1 - n.side]
+				canvas.draw_rect(Rect2(wx - half_width(wy), wy - 9.0, half_width(wy) * 2.0, 18.0), Color(RED, 0.85))
+				canvas.draw_string(font, Vector2(wx - 80, wy - 14), "MURO", HORIZONTAL_ALIGNMENT_CENTER, 160, 22, RED)
+		if n.chain >= 0: canvas.draw_arc(Vector2(x, y), r + 9.0 * scale, 0, TAU, 40, GOLD, 5.0)
 		var fade := clampf((p - LATE_SHOW) / 0.08, 0.0, 1.0) if n.late else 1.0
 		if n.late: canvas.draw_circle(Vector2(x, y), r + 16.0 * scale, Color(RED, 0.35 * fade))
 		if n.type == "hold":
@@ -847,6 +1053,13 @@ func paint() -> void:
 				canvas.draw_rect(Rect2(x - w, tail, w * 2.0, head - tail), Color.WHITE, false, 3.0)
 			if n.state == "holding": continue
 		match n.type:
+			"foul":
+				canvas.draw_circle(Vector2(x, y), r, Color("b3202c"))
+				canvas.draw_arc(Vector2(x, y), r, 0, TAU, 40, Color.WHITE, 3.0)
+				var k := r * 0.45
+				canvas.draw_line(Vector2(x - k, y - k), Vector2(x + k, y + k), Color.WHITE, 6.0 * scale)
+				canvas.draw_line(Vector2(x - k, y + k), Vector2(x + k, y - k), Color.WHITE, 6.0 * scale)
+				canvas.draw_string(font, Vector2(x - r, y + r + 18 * scale), "FALLO", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(18 * scale), RED)
 			"fake":
 				canvas.draw_circle(Vector2(x, y), r, Color("e0a93a"))
 				canvas.draw_circle(Vector2(x, y), r * 0.78, GOLD)
@@ -873,3 +1086,22 @@ func paint() -> void:
 					var a := r * 0.42
 					canvas.draw_colored_polygon(PackedVector2Array([Vector2(x + dir * a, y), Vector2(x - dir * a * 0.7, y - a), Vector2(x - dir * a * 0.7, y + a)]), INK)
 
+# Lane x of a note; a "jump" note slides to its real lane when the wall appears.
+func note_x(n: Dictionary, p: float) -> float:
+	if not n.jump: return LANE_X[n.side]
+	var k := smoothstep(JUMP_AT, JUMP_AT + 0.08, p)
+	return lerpf(LANE_X[1 - n.side], LANE_X[n.side], k)
+
+func paint_chains() -> void:
+	var links := {}
+	for n in notes:
+		if n.chain < 0 or n.state != "wait": continue
+		var p := progress_of(n.t)
+		if p < -0.02 or p > 1.15 or (n.late and p < LATE_SHOW): continue
+		if not links.has(n.chain): links[n.chain] = PackedVector2Array()
+		links[n.chain].append(Vector2(note_x(n, p), y_at(p)))
+	for id in links:
+		var pts: PackedVector2Array = links[id]
+		if pts.size() >= 2:
+			canvas.draw_polyline(pts, Color(INK, 0.8), 14.0)
+			canvas.draw_polyline(pts, GOLD, 7.0)

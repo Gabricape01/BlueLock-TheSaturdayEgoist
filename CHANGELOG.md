@@ -1,5 +1,18 @@
 # Changelog
 
+## V9.9.2 · Ritmo: catene, falli, muro, cambio di tempo, boss, sfide, classifica
+
+- **Catene** (note legate in oro): vanno prese tutte, se ne manchi una si perde l'intera catena, colpi compresi. Bonus se completa.
+- **Falli** (note rosse con X): toccarli costa 2 Pressione, lasciarli passare è pulito.
+- **Muro**: la nota scende nella corsia sbagliata e passa in quella vera all'ultimo, quando compare il muro del difensore.
+- **Cambio di tempo**: il BPM cambia a metà brano (cap. 01 finale 112, cap. 03 finale 124, cap. 05 respiro 78 → 88 → 98). Griglia, note e musica seguono la stessa mappa ("tempo" nella traccia).
+- **Boss rivale**: nelle fasi centrali del cap. 01, se sbagli con almeno 5 di combo Rin te la ruba. 8 colpi di fila la riprendono, altrimenti a fine fase è persa.
+- **Sfide per la terza stella**: cap. 01 zero errori, cap. 03 combo 100, cap. 05 PERFETTO almeno 90%. Visibili in alto e nel risultato.
+- **Classifica personale**: top 5 per traccia e livello (punteggio, precisione, stelle), salvata in minigames.cfg, evidenziata nel risultato.
+- Nuove fasi: cap. 01 Catene (con Rin boss); cap. 03 Falli e Muro. I finali combinano tutte le meccaniche della traccia.
+- La musica resta sostituibile: ogni traccia indica file, BPM, offset, lead_in e mappa del tempo. I brani generati sono segnaposto.
+Test: tests/test_minigames.gd 146 PASS headless; test_adventure 99, test_polish 34, test_ch01/03/05 superati; 14 catture controllate. Nessuna prova su dispositivo.
+
 ## V9.9.1 · Ritmo: musiche nuove e livello World Class
 
 - **Musiche nuove**, una per capitolo. Le scrive da zero tools/minigames/gen_music.py (numpy + scipy, Ogg Vorbis). Cap. 01: elettronica dark con accordi supersaw in sidechain, arpeggio in sedicesimi e melodia. Cap. 03: electro-rock con power chord stoppati, backbeat e doppia chitarra solista. Cap. 05: cinematico, dal battito del cuore con pianoforte agli archi, ai tom e all'inno finale. Ogni fase apre uno strato. Prima di ogni fase ci sono rullata, riser e impatto, poi un piatto all'ingresso. Effetti: delay ping-pong e riverbero. Griglia e durata invariate.

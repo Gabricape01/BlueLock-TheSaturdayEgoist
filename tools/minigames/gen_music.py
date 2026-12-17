@@ -225,16 +225,28 @@ def reverb(wet, seconds=2.2, seed=7):
     return out * 0.012
 
 # ---------------- songs ----------------
+def beat_seconds(b, bpm, tempo=()):
+    """Seconds from beat 0 to beat b with optional BPM changes [{b, bpm}]."""
+    segs = [{"b": 0.0, "bpm": bpm}] + [x for x in tempo if x["b"] > 0]
+    secs = 0.0
+    for k, seg in enumerate(segs):
+        end = segs[k + 1]["b"] if k + 1 < len(segs) else float("inf")
+        if b <= seg["b"]: break
+        secs += (min(b, end) - seg["b"]) * 60.0 / seg["bpm"]
+    return secs
+
 class Song:
-    def __init__(self, spec, phases, end_beat):
+    def __init__(self, spec, phases, end_beat, tempo=()):
+        self.bpm = spec["bpm"]
+        self.tempo = list(tempo)
         self.spb = 60.0 / spec["bpm"]
         self.root = spec["music"]["root"]
         self.prog = spec["music"]["prog"]
         self.starts = [p["b"] for p in phases]
         self.end = int(math.ceil(end_beat))
-        self.mix = Mix(LEAD_IN + (self.end + 4) * self.spb + 3.5)
+        self.mix = Mix(LEAD_IN + beat_seconds(self.end + 4, self.bpm, self.tempo) + 3.5)
 
-    def at(self, b): return LEAD_IN + b * self.spb
+    def at(self, b): return LEAD_IN + beat_seconds(b, self.bpm, self.tempo)
 
     def level(self, b):
         k = max(i for i, s in enumerate(self.starts) if b >= s)
@@ -384,8 +396,8 @@ def song_epic(sg):
 
 STYLES = {"dark": song_dark, "rock": song_rock, "epic": song_epic}
 
-def render(path, spec, phases, end_beat):
-    sg = Song(spec, phases, end_beat)
+def render(path, spec, phases, end_beat, tempo=()):
+    sg = Song(spec, phases, end_beat, tempo)
     STYLES[spec["music"].get("style", "dark")](sg)
     out = np.tanh(sg.mix.render(sg.spb) * 0.9)
     out /= max(1e-6, np.abs(out).max()) / 0.95

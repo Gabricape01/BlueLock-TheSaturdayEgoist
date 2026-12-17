@@ -5,8 +5,11 @@ Each chart is a list of phases; every phase introduces one mechanic and the
 speed rises phase after phase. Notes are in beats; the game converts to seconds.
 Note fields: b, side (L/R), type, len (beats, holds), min (lowest level that
 plays the note: 0 Facile, 1 Normale, 2 Egoist, 3 World Class), late (marked lane: the note
-appears late). Phase fields: b, name, intro, scroll. Chart "inverts": beat
-ranges with SX/DX swapped. Every phase adds one mechanic; the final phase mixes
+appears late), chain (id: all notes of the chain must be hit), jump (the note
+starts in the other lane and moves to its side at the last moment). Types also
+include foul (do not touch). Phase fields: b, name, intro, scroll. Chart
+"inverts" and "boss": beat ranges; "tempo": BPM changes [{b, bpm}];
+"challenge": the third-star condition. Every phase adds one mechanic; the final phase mixes
 all of them, block by block and then together.
 Run: python3 tools/minigames/gen_charts.py [--no-music]"""
 import json, os, random, sys
@@ -97,6 +100,41 @@ def p_triplet(rng, s, beats, out):
         out.append(n(b + 2.5, other(side))); out.append(n(b + 3, side, "fake"))
         b += 4
 
+_chain_ids = [0]
+
+def p_chain(rng, s, beats, out):
+    """A chain of 4-6 alternating notes every 4 beats: all or nothing."""
+    b = s
+    while b < s + beats - 3.9:
+        cid = _chain_ids[0]; _chain_ids[0] += 1
+        side = rng.choice("LR")
+        for k in range(rng.choice([4, 5, 6])):
+            x = n(b + k * 0.5, side); x["chain"] = cid
+            out.append(x); side = other(side)
+        b += 4
+
+def p_fouls(rng, s, beats, out):
+    """Hard tackles: red FOUL notes among taps, never on the beat after a foul."""
+    b, side = s, "L"
+    while b < s + beats - 0.01:
+        k = int(b - s) % 4
+        if k == 2: out.append(n(b, rng.choice("LR"), "foul"))
+        else:
+            out.append(n(b, side))
+            if k == 3: out.append(n(b + 0.5, other(side), low=1))
+            if rng.random() < 0.5: side = other(side)
+        b += 1
+
+def p_wall(rng, s, beats, out):
+    """Blocked lane: every second note starts in the wrong lane and jumps."""
+    b, side = s, "L"
+    while b < s + beats - 0.01:
+        x = n(b, side)
+        if int(b - s) % 2 == 1: x["jump"] = True
+        out.append(x)
+        side = rng.choice("LR")
+        b += 1
+
 def p_finale(makers, inverted=()):
     """One 4-beat block per maker; blocks listed in `inverted` swap SX/DX."""
     def make(rng, s, beats, out, inverts=None):
@@ -165,12 +203,14 @@ def clean(notes):
 
 def build(spec):
     rng = random.Random(spec["seed"])
-    notes, phases, inverts = [], [], []
+    notes, phases, inverts, bosses, tempo = [], [], [], [], []
     b = 0.0
     for ph in spec["phases"]:
         entry = {"b": b, "name": ph["name"], "intro": ph["intro"], "scroll": ph["scroll"]}
         phases.append(entry)
+        if ph.get("bpm"): tempo.append({"b": b, "bpm": ph["bpm"]})
         start = b + GAP
+        if ph.get("boss"): bosses.append([start, start + ph["beats"]])
         chunk = []
         if getattr(ph["make"], "takes_inverts", False): ph["make"](rng, start, ph["beats"], chunk, inverts)
         else: ph["make"](rng, start, ph["beats"], chunk)
@@ -187,43 +227,54 @@ def build(spec):
     notes = clean(egoist_extras(rng, notes, phases, low=3, prob=0.75))
     # no Egoist extra right at the edge of an inversion
     notes = [x for x in notes if not (x.get("min", 0) >= 2 and any(abs(x["b"] - r[0]) < 1 or abs(x["b"] - r[1]) < 1 for r in inverts))]
-    return notes, phases, b, inverts
+    # merge adjacent boss ranges
+    merged = []
+    for r in bosses:
+        if merged and abs(merged[-1][1] - r[0]) <= GAP: merged[-1][1] = r[1]
+        else: merged.append(r)
+    return notes, phases, b, inverts, merged, tempo
 
 CHARTS = [
  {"id": "ch01_varchi", "seed": 101, "chapter": 1, "title": "Cap. 01 · Tre varchi", "place": "gabbia",
   "rival": "rin", "rival_pose": "cold", "bpm": 104, "duel_label": "Varco superato",
   "subtitle": "Rin legge le tue abitudini. Supera i varchi a tempo.",
   "win_text": "Tre varchi superati", "lose_text": "Rin ti ha letto. Riprova",
+  "challenge": {"type": "no_miss"},
   "music": {"style": "dark", "root": 45, "prog": [[0, "m"], [8, "M"], [3, "M"], [10, "M"]]},
   "phases": [
    {"name": "Tocco", "intro": "Tocca SX o DX quando la nota arriva nel cerchio.", "scroll": 1.7, "beats": 20, "make": p_taps(1.0, 0.6)},
    {"name": "Finte", "intro": "Dopo due tocchi uguali Rin piazza una FINTA: non toccarla.", "scroll": 1.5, "beats": 24, "make": p_fakes},
    {"name": "Marcatura", "intro": "Rin copre una corsia: le note lì compaiono all'ultimo.", "scroll": 1.42, "beats": 24, "make": p_fakes, "mark": True},
-   {"name": "Doppio passo", "intro": "Note con l'anello bianco: due pollici insieme.", "scroll": 1.34, "beats": 24, "make": p_double},
-   {"name": "Tiro", "intro": "Tutto insieme: finte, marcatura, doppio passo. Chiudi con il tiro.", "scroll": 1.22, "beats": 32, "make": p_finale([p_fakes, p_double, p_all01, p_burst, p_triplet, p_all01]), "mark": True}]},
+   {"name": "Catene", "intro": "Note legate in oro: prendile tutte, se ne manchi una salta la catena. Rin ruba la combo a ogni errore.", "scroll": 1.38, "beats": 24, "make": p_chain, "boss": True},
+   {"name": "Doppio passo", "intro": "Anello bianco: due pollici insieme. Rin è ancora addosso.", "scroll": 1.32, "beats": 24, "make": p_double, "boss": True},
+   {"name": "Tiro", "intro": "Tutto insieme, più veloce: finte, marcatura, catene, doppio passo. Chiudi con il tiro.", "scroll": 1.22, "beats": 36, "bpm": 112, "make": p_finale([p_fakes, p_chain, p_double, p_all01, p_burst, p_chain, p_triplet, p_all01]), "mark": True}]},
  {"id": "ch03_cambi", "seed": 303, "chapter": 3, "title": "Cap. 03 · Quattro cambi di lato", "place": "campo",
   "rival": "barou", "rival_pose": "arrogant", "bpm": 116, "duel_label": "Difensore saltato",
   "subtitle": "Spingi indietro il difensore a tempo. Ogni fase aggiunge una mossa.",
   "win_text": "Difensore superato", "lose_text": "Il difensore ha recuperato",
+  "challenge": {"type": "combo", "value": 100},
   "music": {"style": "rock", "root": 40, "prog": [[0, "m"], [8, "M"], [3, "M"], [10, "M"]]},
   "phases": [
    {"name": "Tocco", "intro": "Tocca SX o DX quando la nota arriva nel cerchio.", "scroll": 1.6, "beats": 20, "make": p_taps(1.0, 0.5)},
    {"name": "Sinistro", "intro": "Nota lunga = sinistro: tieni premuto fino alla fine.", "scroll": 1.5, "beats": 24, "make": p_holds},
    {"name": "Finte", "intro": "FINTA dorata: non toccarla.", "scroll": 1.36, "beats": 24, "make": p_fakes},
+   {"name": "Falli", "intro": "Barou entra duro: non toccare i FALLI rossi (+2 Pressione).", "scroll": 1.32, "beats": 24, "make": p_fouls},
    {"name": "Doppio passo", "intro": "Anello bianco: tocca con due pollici insieme.", "scroll": 1.28, "beats": 24, "make": p_double},
    {"name": "Scivolata", "intro": "Rombo viola: swipe verso l'alto per saltare l'entrata.", "scroll": 1.2, "beats": 24, "make": p_swipe},
-   {"name": "Tiro", "intro": "Tutto insieme: lunghe, finte, doppio passo, scivolata. Chiudi con il tiro.", "scroll": 1.12, "beats": 40, "make": p_finale([p_holds, p_fakes, p_double, p_swipe, p_all03, p_burst, p_triplet, p_all03, p_all03])}]},
+   {"name": "Muro", "intro": "Il difensore chiude una corsia: la nota salta dall'altra parte all'ultimo.", "scroll": 1.18, "beats": 24, "make": p_wall},
+   {"name": "Tiro", "intro": "Tutto insieme e più veloce. Chiudi con il tiro.", "scroll": 1.12, "beats": 44, "bpm": 124, "make": p_finale([p_holds, p_fakes, p_fouls, p_double, p_swipe, p_wall, p_all03, p_burst, p_triplet, p_all03])}]},
  {"id": "ch05_tunnel", "seed": 505, "chapter": 5, "title": "Cap. 05 · Il tunnel", "place": "tunnel",
   "rival": "isagi", "rival_pose": "focused", "bpm": 88, "duel_label": "Battito sotto controllo",
   "subtitle": "Il pubblico rumoreggia. Segui il battito e respira.",
   "win_text": "Il pubblico sparisce", "lose_text": "Il battito è ancora alto",
+  "challenge": {"type": "perfect", "value": 0.9},
   "music": {"style": "epic", "root": 38, "prog": [[0, "m"], [10, "M"], [5, "m"], [7, "M"]]},
   "phases": [
    {"name": "Battito", "intro": "Segui il battito: SX poi DX.", "scroll": 1.8, "beats": 20, "make": p_heart},
-   {"name": "Respiro", "intro": "Note lunghe: inspira tenendo premuto, lascia alla fine.", "scroll": 1.7, "beats": 24, "make": p_breath},
-   {"name": "Pressione", "intro": "I flash del pubblico sono FINTE: non toccarle.", "scroll": 1.55, "beats": 24, "make": p_fakes},
+   {"name": "Respiro", "intro": "Il battito rallenta. Note lunghe: inspira tenendo premuto, lascia alla fine.", "scroll": 1.7, "beats": 24, "bpm": 78, "make": p_breath},
+   {"name": "Pressione", "intro": "Il cuore riparte. I flash del pubblico sono FINTE: non toccarle.", "scroll": 1.55, "beats": 24, "bpm": 88, "make": p_fakes},
    {"name": "Inversione", "intro": "Il rumore ti confonde: SX e DX si scambiano. Corsia sinistra = pollice destro.", "scroll": 1.5, "beats": 24, "make": p_taps(1.0, 0.55), "invert": True},
-   {"name": "In campo", "intro": "Tutto insieme: battito, respiro, flash, inversione. Poi swipe ed entra in campo.", "scroll": 1.35, "beats": 40, "make": p_finale([p_heart, p_breath, p_fakes, p_taps(1.0, 0.55), p_double, p_all05, p_burst, p_all05, p_swipe], inverted=(3, 7))}]},
+   {"name": "In campo", "intro": "Il battito accelera. Tutto insieme: battito, respiro, flash, inversione.", "scroll": 1.35, "beats": 40, "bpm": 98, "make": p_finale([p_heart, p_breath, p_fakes, p_taps(1.0, 0.55), p_double, p_all05, p_burst, p_all05, p_swipe], inverted=(3, 7))}]},
 ]
 
 if __name__ == "__main__":
@@ -232,17 +283,18 @@ if __name__ == "__main__":
         import gen_music
         os.makedirs(MUSIC, exist_ok=True)
     for spec in CHARTS:
-        notes, phases, end, inverts = build(spec)
+        _chain_ids[0] = 0
+        notes, phases, end, inverts, bosses, tempo = build(spec)
         data = {k: v for k, v in spec.items() if k not in ("phases", "seed")}
         data["music"] = "res://story/minigames/music/%s.ogg" % spec["id"]
-        data.update({"lead_in": 2.0, "offset": 0.0, "stars": [0.6, 0.8, 0.92], "phases": phases, "inverts": inverts, "notes": notes})
+        data.update({"lead_in": 2.0, "offset": 0.0, "stars": [0.6, 0.8, 0.92], "phases": phases, "inverts": inverts, "boss": bosses, "tempo": tempo, "notes": notes})
         with open(os.path.join(OUT, spec["id"] + ".json"), "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=1)
-        secs = (end + 2) * 60 / spec["bpm"]
+        secs = gen_music.beat_seconds(end + 2, spec["bpm"], tempo) if music else 0
         per = [sum(1 for x in notes if x.get("min", 0) <= lv) for lv in range(4)]
         kinds = {}
         for x in notes: kinds[x["type"]] = kinds.get(x["type"], 0) + 1
-        print(spec["id"], "notes F/N/E/W", per, round(secs), "s", kinds, "late", sum(1 for x in notes if x.get("late")), "inverts", inverts)
+        print(spec["id"], "notes F/N/E/W", per, round(secs), "s", kinds, "late", sum(1 for x in notes if x.get("late")), "chains", len({x["chain"] for x in notes if "chain" in x}), "jumps", sum(1 for x in notes if x.get("jump")), "boss", bosses, "tempo", tempo)
         if music:
-            length = gen_music.render(os.path.join(MUSIC, spec["id"] + ".ogg"), spec, phases, end)
+            length = gen_music.render(os.path.join(MUSIC, spec["id"] + ".ogg"), spec, phases, end, tempo)
             print("  music", round(length, 1), "s")

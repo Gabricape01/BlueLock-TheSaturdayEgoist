@@ -476,6 +476,7 @@ func start_minigame(kind:String,id:String):
 	if kind=="rhythm":
 		node=RHYTHM.new()
 		node.setup(data,false,latency_ms,rhythm_level)
+		node.board_path=prefix+"minigames.cfg"
 	else:
 		node=QTE.new()
 		node.setup(data,assist)
@@ -1502,6 +1503,7 @@ func story_rhythm():
 	var node:=RHYTHM.new()
 	node.setup(data,false,latency_ms,rhythm_level)
 	node.story_mode=true
+	node.board_path=prefix+"minigames.cfg"
 	node.name="Minigame"
 	node.finished.connect(func(_ok,stars,_stats): keep_stars("stars_rhythm%d"%state.ch,stars); write_slot())
 	node.continue_requested.connect(rhythm_continue.call_deferred)

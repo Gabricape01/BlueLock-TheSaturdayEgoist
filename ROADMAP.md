@@ -3,6 +3,9 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.9.2 · Ritmo: nuove regole (sviluppata, CI da verificare)
+Catene, falli, muro, cambio BPM, boss che ruba la combo, sfide per la terza stella, classifica personale. Gate: test_minigames 146 PASS, 14 catture. Prossimo: tutta la storia a Ritmo (tracce cap. 00, 02, 04, 06, 07), sblocco con 2 stelle, livello minimo crescente, abilità Ego.
+
 ## V9.9.1 · Ritmo: musiche nuove e World Class (sviluppata, CI da verificare)
 Tre brani originali di stile diverso, quarto livello World Class. Gate: test_minigames 129 PASS, 11 catture, APK in CI. Da fare: ascolto e prova su Android.
 

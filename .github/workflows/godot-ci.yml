@@ -71,7 +71,7 @@ jobs:
           grep '^PASS Ego Striker finisher attached' ci-logs/test_adventure.log
           test "$(grep -c '^PASS 2v2' ci-logs/test_story_pair.log)" -eq 4
           grep '^PASS minigames: rhythm, QTE and menu' ci-logs/test_minigames.log
-          test "$(grep -c '^PASS ' ci-logs/test_minigames.log)" -eq 129
+          test "$(grep -c '^PASS ' ci-logs/test_minigames.log)" -eq 146
           grep '^PASS hero: drawn path, levels, stars and menu' ci-logs/test_hero.log
           test "$(grep -c '^PASS ' ci-logs/test_hero.log)" -eq 100
       - name: Inspect character lab and preserve paused match
@@ -262,11 +262,11 @@ jobs:
           path: ci-ch06/
           if-no-files-found: error
           retention-days: 7
-      - name: Capture the 11 minigame controlled frames
+      - name: Capture the 14 minigame controlled frames
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_minigames.gd 2>&1 | tee ci-logs/minigames-render.log
-          grep '^PASS captured 11 minigame screenshots' ci-logs/minigames-render.log
-          test "$(find ci-minigames -name '*.png' | wc -l)" -eq 11
+          grep '^PASS captured 14 minigame screenshots' ci-logs/minigames-render.log
+          test "$(find ci-minigames -name '*.png' | wc -l)" -eq 14
       - uses: actions/upload-artifact@v4
         with:
           name: Minigames-Controlled-Screenshots
