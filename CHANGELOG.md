@@ -13,6 +13,11 @@ Prova separata, solo nel menu Minigiochi (non nella storia). Da tenere solo se f
 - Quattro partite sui brani dei cap. 02, 05, 06 (Kaiser) e 07: story/minigames/matches.json. Voce "Partita a ritmo · prova" in Minigiochi. Il livello scelto vale anche qui.
 Test: tests/test_rhythm_match.gd 68 PASS headless (Godot 4.6 locale, sopra V9.9.3); test_minigames 148, test_adventure 105, test_story_rhythm 56 invariati. 9 catture controllate (tests/render_rhythm_match.gd; il pareggio dei rigori è impostato dallo script). Nessuna prova su dispositivo.
 
+## V9.9.6 · Muro e marcatura leggibili
+
+- Muro: la nota cambia corsia a un terzo della discesa invece che al 60% (JUMP_AT 0.6 → 0.3). Marcatura: le note coperte compaiono a un quarto della corsia invece che a metà (LATE_SHOW 0.5 → 0.25). A Normale nel finale di Kaiser il tempo per reagire passa da circa 0,36 s a 0,7 s. Su segnalazione di Gabri dopo la prova su telefono; stessi valori della partita a ritmo (PR 8).
+Test headless: test_minigames 148, test_story_rhythm 60, test_adventure 105.
+
 ## V9.9.5 · Musica epica orchestrale e capitoli più vari
 
 - **Musica**: tutti i 13 brani rigenerati nello stile orchestrale epico approvato (archi, coro, tamburi da guerra, ottoni). La tensione sale per capitolo: dal replay calmo del cap. 00 al finale del cap. 07, con ostinati in sedicesimi, ottoni bassi e accordi di tritono nei capitoli più pericolosi. Nuovo stile "orchestral" in tools/minigames/gen_music.py (parametro danger). Brani originali, sostituibili.
