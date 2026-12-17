@@ -1,5 +1,13 @@
 # Changelog
 
+## V9.9.1 · Ego Striker 3 contro 3 nei capitoli 02 e 04
+
+Su richiesta: i giochi vecchi dei cap. 02 (partita a turni 3 contro 3) e 04 (3 corsie + 2 contro 2) sono sostituiti da Ego Striker 3 contro 3 (più portiere), con livelli legati alla storia.
+- **Cap. 02 · Il terzo uomo** (livello 13): momento 1 passa a Bachira, terzo uomo per Isagi; momento 2 Bachira punta e Grise attacca lo spazio senza palla alle spalle di Rin. Obiettivi: assist di Bachira, gol di Grise.
+- **Cap. 04 · Punto cieco** (livello 14): momento 1 Isagi attira il marcatore e Grise riceve sulla spalla cieca; momento 2 dai-e-vai con Isagi. Obiettivi: assist di Isagi, gol di prima.
+- Stessa logica dei cap. 01/03: stelle → XP e Flow, "Continua →" dopo la prova, dopo due azioni fallite si prosegue con penalità. Missione cap. 04 aggiornata. Mappa Ego Striker a 14 livelli (7 per riga). Partita a turni ancora usata nel cap. 05.
+Test: test_hero 110 PASS (h13/h14 vincibili in ogni momento), test_adventure 94, ch02/ch04 aggiornati al nuovo passaggio, story_content, minigames 121, catture Ego Striker 12. Nessuna prova su dispositivo.
+
 ## V9.9.0 · Minigiochi dentro la storia
 
 Su richiesta: Ritmo ed Ego Striker entrano nella campagna. Il QTE resta fuori (da rifare).

@@ -83,7 +83,7 @@ func journey():
 			a.confirm_concede()
 			a.cancel_concede()
 			check(not a.field.paused,"cancel withdrawal")
-		if i in [1,3]:
+		if i in [1,2,3,4]:
 			var g=a.field
 			check(g.story_hero and not g.adventure,"Ego Striker finisher attached")
 			g.hero_state="result"
@@ -94,8 +94,8 @@ func journey():
 		else:
 			var g=a.field
 			check(g.adventure,"training scene attached")
-			if i in [2,5]:
-				check(g.sim.team_ids(0).size()==(3 if i==2 else 4),"match size")
+			if i==5:
+				check(g.sim.team_ids(0).size()==4,"match size")
 				for n in 6:
 					# Fixture at the simulation boundary, testing the orchestration.
 					g.sim.phase="goal" if n%2==0 else "defended"
@@ -109,11 +109,6 @@ func journey():
 						g=a.field
 						check(g.match_model.results.size()==2,"resume two confirmed turns")
 			else:
-				if i==4:
-					check(g.sim.team_ids(0)==[0,1] and g.sim.team_ids(1)==[3,4],"2v2")
-					check(g.sim.kick(Vector3(-4,0,-9),"pass"),"2v2 pass")
-					for tick in 90: g.sim.tick()
-					check(g.sim.players[2].pos.x==80 and g.sim.players[5].pos.x==80,"benched actors excluded")
 				g.sim.passes=3
 				g.sim.phase="goal"
 				g.check_objective()

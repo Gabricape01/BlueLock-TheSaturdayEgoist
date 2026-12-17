@@ -49,16 +49,12 @@ func run():
 		a.next_line()
 	check(count==21 and a.page=="brief","21 layered beats and trial briefing")
 	var snapshot:Dictionary=a.state.duplicate(true)
-	a.state.flags.erase("trial4")
 	a.begin()
-	check(a.page=="trial" and a.activity=="Smarcamento" and a.goal==4,"original four-signal movement trial")
-	a.state=snapshot.duplicate(true)
-	a.state.flags["trial4"]=true
-	a.begin()
-	check(a.page=="pitch" and a.field.scenario==6 and a.field.sim.pair_drill,"original 2v2 drill")
+	check(a.page=="pitch" and a.field.story_hero and a.field.hero.level_index==13,"Ego Striker 3v3 blind-spot level")
+	check(a.field.sim.team_ids(0).size()==3 and a.field.sim.team_ids(1).size()==3,"3v3 plus keeper")
 	a.remove_field()
 	a.state=snapshot.duplicate(true)
-	check(a.chapter().task=="Smarcati, poi completa il 2 contro 2","unchanged training objective")
+	check(a.chapter().task=="Smarcati nel punto cieco e chiudi il 3 contro 3","3v3 objective")
 	for outcome in ["win","loss"]:
 		a.finish(outcome=="win","COMBINAZIONE RIUSCITA" if outcome=="win" else "PALLA PERSA")
 		var before:Dictionary=a.state.duplicate(true)
@@ -78,5 +74,5 @@ func run():
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(a.prefix+"auto.json"))
 	a.queue_free()
 	await create_timer(0.25).timeout
-	if errors==0: print("PASS chapter 04: 21 layered beats, two outcome branches, archive and pair-drill handoff")
+	if errors==0: print("PASS chapter 04: 21 layered beats, two outcome branches, archive and Ego Striker 3v3 handoff")
 	quit(1 if errors else 0)

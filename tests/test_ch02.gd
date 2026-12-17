@@ -52,6 +52,12 @@ func run():
 		a.next_line()
 	check(count==22 and a.page=="brief","22 spoken beats and match briefing")
 	check(a.chapter().task=="Gioca il 3 contro 3","unchanged match objective")
+	var brief:Dictionary=a.state.duplicate(true)
+	a.begin()
+	check(a.page=="pitch" and a.field.story_hero and a.field.hero.level_index==12,"Ego Striker 3v3 third-man level")
+	check(a.field.sim.team_ids(0).size()==3 and a.field.sim.team_ids(1).size()==3,"3v3 plus keeper")
+	a.remove_field()
+	a.state=brief
 	for outcome in ["win","draw","loss"]:
 		a.finish(outcome=="win",{"win":"VITTORIA 3 – 2","draw":"PAREGGIO 2 – 2","loss":"SCONFITTA 1 – 3"}[outcome])
 		var before:Dictionary=a.state.duplicate(true)
