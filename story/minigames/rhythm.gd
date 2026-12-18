@@ -1,14 +1,21 @@
 extends Control
-# Three-column rhythm minigame, played in PORTRAIT. Entering the tree turns the
-# screen to portrait (720 x 1280 design, taller phones get longer lanes);
-# leaving it turns the rest of the game back to landscape. Notes fall from the
-# top to the hit line in three columns: SX, CENTRO, DX. Each column is a whole
-# vertical band of the screen, so any touch in the band hits that column.
+# Four-column rhythm minigame in Piano Tiles style, played in PORTRAIT. Entering
+# the tree turns the screen to portrait (720 x 1280 design, taller phones get
+# longer lanes); leaving it turns the rest of the game back to landscape. Tall
+# tiles fall to the hit line in four columns; each column is a whole quarter
+# of the screen, so any touch in the band hits that column. A touch in a
+# column with no tile coming is an error ("A VUOTO").
+# SERIES: notes with no pause longer than one beat form a series ("series" id
+# in the chart). One mistake inside a series cancels the hits already made in
+# it (the rest of the series still counts); a full series pays a bonus. The
+# first note of each series has a slightly wider window. Before the song a
+# 3-second preview shows the first series; resuming from pause counts 3-2-1.
 # Judgement depends only on chart time and input time, so headless tests can
 # drive it with advance()/press()/release()/slide_to().
 # Note types: tap, hold (keep pressed), slide (long note that crosses into the
 # next column: keep pressed and slide the thumb there when the trail turns),
-# charge (charged shot: keep pressed, release exactly on the end beat), double
+# charge (charged shot, outer columns only: keep pressed, release exactly on
+# the end beat), double
 # (two columns together), shot (final double strike), foul (do not touch).
 # More rules: "chain" notes must all be hit (one miss breaks the whole chain),
 # "late" notes belong to a column covered by the rival (they show up only in
@@ -34,26 +41,41 @@ var pass_stars := 1
 
 const Art = preload("res://story/art.gd")
 const Sprites = preload("res://story/sprites.gd")
-const LANES := 3
-const LANE_NAMES := ["SX", "CENTRO", "DX"]
-const SIDE_KEYS := {"L": 0, "C": 1, "R": 2}
+const LANES := 4
+const LANE_NAMES := ["SX", "CENTRO SX", "CENTRO DX", "DX"]
+# Old three-column charts: L, C, R (C goes to the second column).
+const SIDE_KEYS := {"L": 0, "C": 1, "R": 3}
 # Portrait design size; the height grows on tall phones (see relayout).
 const W := 720.0
 const BASE_H := 1280.0
 const MAX_H := 1800.0
-const LANE_X: Array[float] = [120.0, 360.0, 600.0]
-const LANE_HALF := 116.0
+const LANE_X: Array[float] = [90.0, 270.0, 450.0, 630.0]
+const LANE_HALF := 90.0
 const LANE_TOP := 330.0
 const TOUCH_TOP := 110.0
 const HIT_FROM_BOTTOM := 250.0
 const RADIUS := 56.0
 const HIT_RADIUS := 86.0
+# Tiles (rectangles) take the place of the round notes: the center reaches the target on the beat.
+const TILE_H := 104.0     # shortest tile and the height of the hit pads
+const TILE_MAX := 210.0   # Piano Tiles: tall, narrow tiles
+const TILE_W := 116.0
+const TILE_PAD := 8.0
+const BLUE := Color("2f7bff")
+# First note of a series: windows this much wider.
+const FIRST_BONUS := 1.3
+const SERIES_BONUS := 60
+# A touch with no tile closer than this (seconds) in its column is an error.
+const EMPTY_GUARD := 0.5
+const PREVIEW_TIME := 3.0
+const RESUME_TIME := 3.0
 const HOLD_GRACE := 0.15
 # A slide may be moved a bit before the trail turns and must be moved soon after.
 const SLIDE_EARLY := 0.45
 const SLIDE_GRACE := 0.3
 const CYAN := Color("60ecff")
 const PINK := Color("ff6fb0")
+const ORANGE := Color("ff9f43")
 const GOLD := Color("ffd66b")
 const RED := Color("ff6b6b")
 const GREEN := Color("69ffb7")
@@ -117,16 +139,19 @@ var boss_tag: Label
 var running := false
 var paused := false
 var done := false
-var held: Array[bool] = [false, false, false]
+var held: Array[bool] = [false, false, false, false]
 var touches := {}
 var stats := {}
+var preview_left := 0.0  # seconds of the first-series preview still to show
+var resume_left := 0.0   # 3-2-1 countdown after a pause
+var tint := BLUE
 var H := BASE_H
 var hit_y := BASE_H - HIT_FROM_BOTTOM
 var stage: Control  # the 720-wide portrait board every widget lives in
 var backdrop: ColorRect
 var canvas: Control
 var cover: Control
-var flash: Array[float] = [0.0, 0.0, 0.0]
+var flash: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var duel := 0.5
 var flow := 0.0
 var flow_time := 0.0
@@ -144,6 +169,7 @@ var under: Control
 var duel_caption: Label
 var pills: Array = []
 var phase_label: Label
+var series_label: Label
 var grise: TextureRect
 var rival: TextureRect
 var aura: ColorRect
@@ -158,7 +184,7 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 	lead_in = float(chart.get("lead_in", 2.0))
 	spb = 60.0 / float(chart.get("bpm", 100))
 	notes.clear()
-	held = [false, false, false]
+	held = [false, false, false, false]
 	touches.clear()
 	for raw in chart.get("notes", []):
 		if int(raw.get("min", 0)) > level: continue
@@ -184,8 +210,16 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 			"ts": beat_time(b + float(raw.get("shift", float(raw.get("len", 0.0)) * 0.5))),
 			"cur": side,
 			"moved": false,
+			"series": int(raw.get("series", -1)),
+			"first": false,
 		})
 	notes.sort_custom(func(a, b): return a.t < b.t)
+	var seen := {}
+	for n in notes:
+		if n.series >= 0 and not seen.has(n.series):
+			seen[n.series] = true
+			n.first = true
+	tint = Color(str(chart.get("tint", "2f7bff")))
 	phases.clear()
 	for raw in chart.get("phases", [{"b": 0.0, "name": "Ritmo", "intro": "", "scroll": chart.get("scroll", 1.6)}]):
 		phases.append({"t": beat_time(float(raw.get("b", 0.0))), "name": str(raw.get("name", "")), "intro": str(raw.get("intro", "")), "scroll": float(raw.get("scroll", 1.6))})
@@ -193,7 +227,8 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 	meta_used = false
 	foul_free = ego.has("corpo")
 	stats = {"perfect": 0, "good": 0, "miss": 0, "dodged": 0, "combo": 0, "max_combo": 0, "phrases": 0, "flows": 0, "notes": notes.size(), "score": 0, "level": LEVEL_NAMES[level], "knocked": false,
-		"fouls": 0, "goals": 0, "shots_out": 0, "slides": 0, "slides_lost": 0, "doubles": 0, "chains": 0, "chains_broken": 0, "steals": 0, "recovered": 0, "challenge": false}
+		"fouls": 0, "goals": 0, "shots_out": 0, "slides": 0, "slides_lost": 0, "doubles": 0, "chains": 0, "chains_broken": 0, "steals": 0, "recovered": 0, "challenge": false,
+		"series_done": 0, "series_lost": 0, "best_series": 0, "empty": 0}
 	bosses.clear()
 	for raw in chart.get("boss", []):
 		bosses.append([beat_time(float(raw[0])), beat_time(float(raw[1]))])
@@ -212,6 +247,8 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 	done = false
 	running = true
 	paused = false
+	resume_left = 0.0
+	fit_tiles()
 
 static func lane_of_side(value) -> int:
 	if value is String: return int(SIDE_KEYS.get(value, 0))
@@ -256,6 +293,13 @@ func perfect_window() -> float:
 func late_window() -> float:
 	return LATE_W[level]
 
+# The first note of a series is a little more forgiving.
+func note_window(n: Dictionary) -> float:
+	return window() * (FIRST_BONUS if n.get("first", false) else 1.0)
+
+func note_late(n: Dictionary) -> float:
+	return late_window() * (FIRST_BONUS if n.get("first", false) else 1.0)
+
 # One column per thumb band: kept for callers written for the old two-thumb game.
 func lane_for(side: int, _time: float) -> int:
 	return side
@@ -273,6 +317,20 @@ func phase_at(time: float) -> int:
 	for k in phases.size():
 		if time >= phases[k].t: i = k
 	return i
+
+# Piano Tiles look: every tile is TILE_MAX tall, its bottom edge on the beat.
+# Only a tile followed closely in its own column is cut, so they never overlap.
+func fit_tiles() -> void:
+	var travel := BASE_H - HIT_FROM_BOTTOM - (LANE_TOP + 16.0)
+	var next := {}
+	for k in range(notes.size() - 1, -1, -1):
+		var n: Dictionary = notes[k]
+		var lane: int = n.side
+		var h := TILE_MAX
+		if n.type in ["hold", "charge", "slide"]: h = TILE_H
+		elif next.has(lane): h = minf(h, (next[lane] - n.t) / scroll_at(n.t) * travel - 14.0)
+		n["h"] = clampf(h, TILE_H, TILE_MAX)
+		next[lane] = n.t
 
 func scroll_at(time: float) -> float:
 	if phases.is_empty(): return 1.6
@@ -356,7 +414,34 @@ func _ready() -> void:
 		var music: AudioStream = load(music_path) if music_path != "" and ResourceLoader.exists(music_path) else null
 		player.stream = music if music != null else build_track()
 		add_child(player)
+		start_preview()
+
+# 3 seconds before the song: the first series is shown, the music waits.
+func start_preview() -> void:
+	if not use_audio:
+		if player != null: player.play()
+		return
+	preview_left = PREVIEW_TIME
+	if player != null: player.stop()
+
+func end_preview() -> void:
+	preview_left = 0.0
+	if player != null:
+		player.stream_paused = false
 		player.play()
+
+# The first series of the song, as [time, lane] pairs (for the preview).
+func first_series() -> Array:
+	var id := -1
+	var out: Array = []
+	for n in notes:
+		if n.type == "foul": continue
+		if id < 0: id = n.series
+		if n.series != id or id < 0:
+			if out.is_empty(): out.append([n.t, n.side])
+			break
+		out.append([n.t, n.side])
+	return out
 
 func build() -> void:
 	var back := Art.art(stage, Art.place(str(chart.get("place", "campo"))), 0, 0, W, H)
@@ -378,7 +463,7 @@ func build() -> void:
 	under.draw.connect(paint_lanes)
 	stage.add_child(under)
 	for lane in LANES:
-		var hint := label(LANE_NAMES[lane], LANE_X[lane] - LANE_HALF, hit_y + HIT_RADIUS + 14.0, LANE_HALF * 2.0, 40, 28, Color.WHITE)
+		var hint := label(LANE_NAMES[lane], LANE_X[lane] - LANE_HALF, hit_y + TILE_H * 0.5 + 30.0, LANE_HALF * 2.0, 40, 22, Color.WHITE)
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		outline(hint, 6)
 	canvas = Control.new()
@@ -443,6 +528,10 @@ func build() -> void:
 	plus_label = label("", 0, LANE_TOP + 216, W, 34, 22, GOLD)
 	plus_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	outline(plus_label, 6)
+	series_label = label("", 0, LANE_TOP + 52, W, 40, 24, GOLD)
+	series_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	series_label.name = "SeriesTag"
+	outline(series_label, 7)
 	combo_label = label("", 0, LANE_TOP + 92, W, 60, 38, Color.WHITE)
 	combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	outline(combo_label, 10)
@@ -457,6 +546,18 @@ func build() -> void:
 	for item in [banner, banner_sub, banner_bg]: item.modulate.a = 0.0
 	set_boss_visual(boss_on)
 	set_flow_visual(flow_time > 0.0)
+	refresh_board()
+
+# Series in progress ("SERIE 3/7") over the lanes.
+func refresh_board() -> void:
+	if not is_instance_valid(series_label): return
+	var id := open_series(t - latency)
+	if id >= 0:
+		var group := series_notes(id)
+		var hit := group.filter(func(m): return m.state == "hit").size()
+		series_label.text = "SERIE %d/%d" % [hit, group.size()]
+	else:
+		series_label.text = ""
 
 func rect(pos: Vector2, dim: Vector2, color: Color, parent: Control = null) -> ColorRect:
 	var r := ColorRect.new()
@@ -577,7 +678,18 @@ func write(data: PackedByteArray, start: int, samples: PackedFloat32Array, amp: 
 
 # ---------------- clock and judgement ----------------
 func _process(dt: float) -> void:
-	if not running or paused or done: return
+	if done or not running: return
+	if preview_left > 0.0:
+		preview_left = maxf(0.0, preview_left - dt)
+		if preview_left == 0.0: end_preview()
+		if is_instance_valid(cover): cover.queue_redraw()
+		return
+	if resume_left > 0.0:
+		resume_left = maxf(0.0, resume_left - dt)
+		if resume_left == 0.0: resume_now()
+		if is_instance_valid(cover): cover.queue_redraw()
+		return
+	if paused: return
 	advance(dt)
 
 func advance(dt: float) -> void:
@@ -614,15 +726,14 @@ func advance(dt: float) -> void:
 			recover_left = 0
 	for n in notes:
 		if done: break
-		if n.state == "wait" and now > n.t + late_window():
+		if n.state == "wait" and now > n.t + note_late(n):
 			if n.type == "foul":
 				n.state = "dodged"
 				stats.dodged += 1
 				success("PULITO", GREEN, 100)
 			else:
 				n.state = "miss"
-				if n.chain >= 0: break_chain(n.chain)
-				else: fail("MANCATO")
+				note_failed(n, "MANCATO")
 		elif n.state == "holding" and n.type == "slide" and not n.moved and now > n.ts + SLIDE_GRACE:
 			lose_hold(n, "SCATTO MANCATO")
 		elif n.state == "holding" and now >= n.t + n.len:
@@ -630,7 +741,8 @@ func advance(dt: float) -> void:
 		elif n.state == "charging" and now > n.t + n.len + late_window():
 			n.state = "miss"
 			stats.shots_out += 1
-			fail("FUORI! TROPPO TARDI")
+			note_failed(n, "FUORI! TROPPO TARDI")
+	refresh_board()
 	if is_instance_valid(canvas): canvas.queue_redraw()
 	if is_instance_valid(under): under.queue_redraw()
 	if is_instance_valid(cover): cover.queue_redraw()
@@ -650,7 +762,7 @@ func announce(p: int) -> void:
 		tw.parallel().tween_property(banner_bg, "modulate:a", 0.0, 0.4)
 
 func press(lane: int) -> void:
-	if done or paused or not running: return
+	if done or paused or not running or preview_left > 0.0: return
 	lane = clampi(lane, 0, LANES - 1)
 	var now := t - latency
 	held[lane] = true
@@ -660,10 +772,12 @@ func press(lane: int) -> void:
 	var best: Dictionary = {}
 	for n in notes:
 		if n.side != lane or n.state != "wait" or not n.type in PRESSABLE: continue
-		if absf(n.t - now) <= window():
+		if absf(n.t - now) <= note_window(n):
 			best = n
 			break
-	if best.is_empty(): return
+	if best.is_empty():
+		empty_tap(lane, now)
+		return
 	if best.type == "foul":
 		best.state = "foul_hit"
 		stats.fouls += 1
@@ -676,7 +790,7 @@ func press(lane: int) -> void:
 		fail("FALLO!")
 		return
 	var off := absf(best.t - now)
-	best.grade = "perfetto" if off <= perfect_window() else "buono"
+	best.grade = "perfetto" if off <= perfect_window() * (FIRST_BONUS if best.first else 1.0) else "buono"
 	feint(lane)
 	if best.type == "hold" or best.type == "slide":
 		best.state = "holding"
@@ -704,7 +818,69 @@ func press(lane: int) -> void:
 			base += 600 if best.type == "shot" else 200
 			if best.type == "shot": push_duel(1.0)
 			else: stats.doubles += 1
+	var done_series := series_complete(best)
+	if done_series > 0:
+		title = "SERIE ×%d!" % done_series
+		base += SERIES_BONUS * done_series
 	success(title, CYAN if best.grade == "perfetto" else Color.WHITE, base)
+
+# A touch where no tile is coming: an error, like a wrong key in Piano Tiles.
+func empty_tap(lane: int, now: float) -> void:
+	for n in notes:
+		if n.side == lane and n.state in ["wait", "holding", "charging"] and absf(n.t - now) <= EMPTY_GUARD: return
+		if n.state in ["holding", "charging"] and (n.cur == lane or n.side == lane): return
+		if n.type == "slide" and n.state == "holding" and n.to == lane: return
+	if now < -0.2: return  # before the song starts nothing counts
+	stats.empty += 1
+	var open := open_series(now)
+	if open >= 0:
+		break_series(open, "A VUOTO · SERIE PERSA")
+	else:
+		fail("A VUOTO")
+
+# The series being played: the one of the next note still to come, if it has
+# already started (some of its notes were judged).
+func open_series(now: float) -> int:
+	for n in notes:
+		if n.state != "wait" or n.series < 0: continue
+		if n.t < now - late_window(): continue
+		for m in notes:
+			if m.series == n.series and m.state != "wait": return n.series
+		return -1
+	return -1
+
+func series_notes(id: int) -> Array:
+	return notes.filter(func(m): return m.series == id)
+
+# Returns the size of the series if this hit completed it, else 0.
+func series_complete(n: Dictionary) -> int:
+	if n.series < 0: return 0
+	var group := series_notes(n.series)
+	for m in group:
+		if m.state != "hit": return 0
+	stats.series_done += 1
+	stats.best_series = maxi(stats.best_series, group.size())
+	return group.size()
+
+# A note of a series is lost: the hits already made in the series are
+# cancelled; the notes still to come play on their own.
+func break_series(id: int, text: String) -> void:
+	var lost := 0
+	for m in notes:
+		if m.series != id: continue
+		if m.state == "hit":
+			if m.grade == "perfetto": stats.perfect -= 1
+			else: stats.good -= 1
+			m.state = "annulled"
+			lost += 1
+		m.series = -1
+	stats.series_lost += 1
+	fail(text if lost == 0 else "%s  −%d" % [text, lost])
+
+func note_failed(n: Dictionary, text: String) -> void:
+	if n.chain >= 0: break_chain(n.chain)
+	elif n.series >= 0: break_series(n.series, text + " · SERIE PERSA")
+	else: fail(text)
 
 # Moves a held slide note into its target column. from = -1: any column.
 func slide_to(from: int, to: int) -> bool:
@@ -723,11 +899,12 @@ func slide_to(from: int, to: int) -> bool:
 
 func finish_hold(n: Dictionary) -> void:
 	n.state = "hit"
+	var bonus := series_complete(n)
 	if n.type == "slide":
 		stats.slides += 1
-		success("SCATTO RIUSCITO!", VIOLET, 400)
+		success("SCATTO RIUSCITO!" if bonus == 0 else "SERIE ×%d!" % bonus, VIOLET, 400 + SERIES_BONUS * bonus)
 	else:
-		success(n.grade.to_upper() + "!", CYAN, 300)
+		success((n.grade.to_upper() + "!") if bonus == 0 else "SERIE ×%d!" % bonus, CYAN, 300 + SERIES_BONUS * bonus)
 
 func chain_left(id: int) -> int:
 	var left := 0
@@ -782,7 +959,7 @@ func lose_hold(n: Dictionary, text: String) -> void:
 	if n.grade == "perfetto": stats.perfect -= 1
 	else: stats.good -= 1
 	if n.type == "slide": stats.slides_lost += 1
-	fail(text)
+	note_failed(n, text)
 
 # Charged shot: the release is the judged moment (end of the note).
 func release_shot(n: Dictionary, now: float) -> void:
@@ -790,7 +967,7 @@ func release_shot(n: Dictionary, now: float) -> void:
 	if absf(off) > window():
 		n.state = "miss"
 		stats.shots_out += 1
-		fail("TIRO DEBOLE" if off < 0.0 else "FUORI!")
+		note_failed(n, "TIRO DEBOLE" if off < 0.0 else "FUORI!")
 		return
 	n.state = "hit"
 	n.grade = "perfetto" if absf(off) <= perfect_window() else "buono"
@@ -798,7 +975,8 @@ func release_shot(n: Dictionary, now: float) -> void:
 	stats.goals += 1
 	flash[n.side] = 1.0
 	push_duel(0.25 if n.grade == "perfetto" else 0.12)
-	success("GOL!" if n.grade == "perfetto" else "GOL SPORCO", GOLD if n.grade == "perfetto" else Color.WHITE, 700 if n.grade == "perfetto" else 350)
+	var bonus := series_complete(n)
+	success("GOL!" if n.grade == "perfetto" else "GOL SPORCO", GOLD if n.grade == "perfetto" else Color.WHITE, (700 if n.grade == "perfetto" else 350) + SERIES_BONUS * bonus)
 
 func push_duel(amount: float) -> void:
 	duel = clampf(duel + amount, 0.0, 1.0)
@@ -915,10 +1093,16 @@ func accuracy_so_far() -> float:
 	if seen == 0: return 1.0
 	return total / seen
 
+# Thresholds calibrated per level by the chart generator ("stars_lv").
+func star_thresholds() -> Array:
+	var per: Array = chart.get("stars_lv", [])
+	if per.size() > level: return per[level]
+	return chart.get("stars", [0.6, 0.8, 0.92])
+
 func star_count() -> int:
 	var acc := accuracy()
 	var count := 0
-	for threshold in chart.get("stars", [0.6, 0.8, 0.92]):
+	for threshold in star_thresholds():
 		if acc >= float(threshold): count += 1
 	if count == 3 and not challenge_met(): count = 2
 	return count
@@ -947,6 +1131,8 @@ func play_event(e: Array) -> void:
 # Deterministic perfect run used by tests and QA. Ends with finished emitted.
 func autoplay() -> void:
 	use_audio = false
+	preview_left = 0.0
+	resume_left = 0.0
 	if player != null: player.stop()
 	for e in perfect_events():
 		var at: float = e[0] + latency
@@ -1069,9 +1255,10 @@ func restart() -> void:
 	for l in [grade_label, combo_label, plus_label, banner, banner_sub]:
 		if is_instance_valid(l): l.text = ""
 	if is_instance_valid(score_label): score_label.text = "0"
+	resume_left = 0.0
 	if player != null:
 		player.stream_paused = false
-		player.play()
+		start_preview()
 
 func pressure_limit() -> int:
 	return PRESSURE_LIMIT[level] + (1 if ego.has("vita") else 0)
@@ -1094,7 +1281,7 @@ func end_meta() -> void:
 
 # Star goals, shown again in the pause menu.
 func objectives_text() -> String:
-	var th: Array = chart.get("stars", [0.6, 0.8, 0.92])
+	var th: Array = star_thresholds()
 	var lines := ["OBIETTIVI   ·   precisione finora %d%%" % roundi(accuracy_so_far() * 100.0)]
 	for k in th.size():
 		lines.append("%s   precisione %d%%" % ["★".repeat(k + 1), roundi(float(th[k]) * 100.0)])
@@ -1103,9 +1290,15 @@ func objectives_text() -> String:
 	return "\n".join(lines)
 
 func toggle_pause() -> void:
-	if done: return
-	paused = not paused
-	if player != null: player.stream_paused = paused
+	if done or resume_left > 0.0: return
+	if paused:
+		# back to the game after a 3-2-1 countdown (at once in headless tests)
+		if is_instance_valid(pause_panel): pause_panel.queue_free()
+		if is_inside_tree() and use_audio: resume_left = RESUME_TIME
+		else: resume_now()
+		return
+	paused = true
+	if player != null: player.stream_paused = true
 	if paused:
 		if not is_instance_valid(stage): return
 		pause_panel = panel(Vector2(640, 620))
@@ -1116,8 +1309,11 @@ func toggle_pause() -> void:
 		button("Riprendi", 50, 340, 540, toggle_pause, pause_panel, true)
 		button("Ricomincia", 50, 420, 540, restart, pause_panel)
 		button("Esci", 50, 500, 540, func(): exit_requested.emit(), pause_panel)
-	elif is_instance_valid(pause_panel):
-		pause_panel.queue_free()
+
+func resume_now() -> void:
+	resume_left = 0.0
+	paused = false
+	if player != null and preview_left <= 0.0: player.stream_paused = false
 
 # ---------------- input ----------------
 # Whole vertical bands of the screen: left third, middle third, right third.
@@ -1138,6 +1334,10 @@ func move_touch(id: int, pos: Vector2) -> void:
 	var lane := lane_of(pos.x)
 	var was: int = touches[id].lane
 	if lane == was: return
+	# a thumb holding a charged shot or a hold stays in its column when it drifts
+	for n in notes:
+		if n.state == "charging" and n.side == was: return
+		if n.state == "holding" and n.type == "hold" and n.cur == was: return
 	touches[id].lane = lane
 	held[was] = false
 	held[lane] = true
@@ -1169,13 +1369,14 @@ func _input(raw: InputEvent) -> void:
 		return
 	if pos.y >= TOUCH_TOP: get_viewport().set_input_as_handled()
 
-# Keyboard: A S D or J K L or the arrows (left, down, right).
+# Keyboard: A S D F or J K L ; or the arrows (left, down, up, right).
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or event.echo: return
 	var lane := -1
 	if event.keycode in [KEY_A, KEY_J, KEY_LEFT]: lane = 0
 	elif event.keycode in [KEY_S, KEY_K, KEY_DOWN]: lane = 1
-	elif event.keycode in [KEY_D, KEY_L, KEY_RIGHT]: lane = 2
+	elif event.keycode in [KEY_D, KEY_L, KEY_UP]: lane = 2
+	elif event.keycode in [KEY_F, KEY_SEMICOLON, KEY_RIGHT]: lane = 3
 	elif event.keycode in [KEY_ESCAPE, KEY_P] and event.pressed: toggle_pause()
 	elif event.keycode in [KEY_SPACE, KEY_E] and event.pressed: use_meta()
 	if lane < 0: return
@@ -1193,7 +1394,7 @@ func y_at(progress: float) -> float:
 	return lerpf(spawn_y(), hit_y, progress)
 
 func lane_color(lane: int) -> Color:
-	return [CYAN, VIOLET, PINK][clampi(lane, 0, LANES - 1)]
+	return [CYAN, VIOLET, PINK, ORANGE][clampi(lane, 0, LANES - 1)]
 
 func paint_lanes() -> void:
 	# HUD bars: Flow, Pressione pips, duel
@@ -1222,10 +1423,12 @@ func paint_lanes() -> void:
 		for k in 10:
 			var gy := LANE_TOP + fmod(k * 90.0 + (t * 260.0 if running else 0.0), H - LANE_TOP)
 			under.draw_line(Vector2(x - LANE_HALF, gy), Vector2(x + LANE_HALF, gy), Color(1, 1, 1, 0.05), 3.0)
+		# the target: a rectangle the size of a tile on the hit line
 		var glow := flash[lane]
-		under.draw_circle(Vector2(x, hit_y), HIT_RADIUS + 14.0 + glow * 10.0, Color(c, 0.12 + glow * 0.25))
-		under.draw_circle(Vector2(x, hit_y), HIT_RADIUS, Color(c.darkened(0.7), 0.85))
-		under.draw_arc(Vector2(x, hit_y), HIT_RADIUS, 0, TAU, 64, c.lerp(Color.WHITE, glow), 7.0)
+		var target := tile_box(x, hit_y).grow(10.0)
+		under.draw_style_box(rounded(Color(c, 0.12 + glow * 0.25), 22), target.grow(12.0 + glow * 8.0))
+		under.draw_style_box(rounded(Color(c.darkened(0.7), 0.85), 18), target)
+		under.draw_style_box(rounded(Color(0, 0, 0, 0), 18, c.lerp(Color.WHITE, glow), 7), target)
 
 # The rival covers a column while a marked note is on its way there.
 func marked(lane: int) -> bool:
@@ -1252,13 +1455,66 @@ func paint_cover() -> void:
 			cover.draw_line(Vector2(x - LANE_HALF, sy + 16.0), Vector2(x + LANE_HALF, sy - 16.0), Color(RED, 0.35), 3.0)
 		cover.draw_rect(Rect2(box.position.x, bottom - 8.0, box.size.x, 8.0), RED)
 		cover.draw_string(font, Vector2(x - LANE_HALF, (LANE_TOP + bottom) * 0.5 + 9.0), "MARCATO", HORIZONTAL_ALIGNMENT_CENTER, LANE_HALF * 2.0, 26, Color(RED, 0.95))
+	if preview_left > 0.0: paint_preview()
+	if resume_left > 0.0:
+		cover.draw_rect(Rect2(0, LANE_TOP, W, H - LANE_TOP), Color(0, 0, 0, 0.45))
+		var num := str(int(ceil(resume_left)))
+		cover.draw_string(font, Vector2(0, H * 0.5 + 60), num, HORIZONTAL_ALIGNMENT_CENTER, W, 220, Color.WHITE)
+		cover.draw_string(font, Vector2(0, H * 0.5 + 130), "PRONTO?", HORIZONTAL_ALIGNMENT_CENTER, W, 34, GOLD)
+
+# Before the song: the first series drawn as a small map of the four columns
+# (bottom = first tile), with the seconds left.
+func paint_preview() -> void:
+	var font := ThemeDB.fallback_font
+	var seq := first_series()
+	cover.draw_rect(Rect2(0, LANE_TOP, W, H - LANE_TOP), Color(0.01, 0.03, 0.07, 0.82))
+	cover.draw_string(font, Vector2(0, LANE_TOP + 90), "PRIMA SERIE", HORIZONTAL_ALIGNMENT_CENTER, W, 40, GOLD)
+	cover.draw_string(font, Vector2(0, LANE_TOP + 130), "%d tessere: un errore e la serie è persa" % seq.size(), HORIZONTAL_ALIGNMENT_CENTER, W, 22, Color.WHITE)
+	var top := LANE_TOP + 170.0
+	var bottom := hit_y - 40.0
+	var step := minf(90.0, (bottom - top) / maxf(1.0, seq.size()))
+	for k in seq.size():
+		var lane: int = seq[k][1]
+		var y := bottom - step * (k + 1)
+		var r := Rect2(LANE_X[lane] - LANE_HALF + 14, y + 6, LANE_HALF * 2.0 - 28, step - 12)
+		cover.draw_style_box(rounded(lane_color(lane), 14), r)
+		cover.draw_style_box(rounded(Color(0, 0, 0, 0), 14, Color.WHITE, 3), r)
+		cover.draw_string(font, Vector2(r.position.x, r.get_center().y + 10), str(k + 1), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 28, INK)
+	for k2 in range(1, LANES):
+		cover.draw_line(Vector2(LANE_X[k2] - LANE_HALF, top), Vector2(LANE_X[k2] - LANE_HALF, bottom), Color(1, 1, 1, 0.35), 2.0)
+	cover.draw_string(font, Vector2(0, H - 60), "Si parte tra %d" % int(ceil(preview_left)), HORIZONTAL_ALIGNMENT_CENTER, W, 30, CYAN)
 
 func visible_state(n: Dictionary) -> bool:
-	return not n.state in ["hit", "miss", "dodged", "foul_hit", "broken"]
+	return not n.state in ["hit", "miss", "dodged", "foul_hit", "broken", "annulled"]
+
+# Tiles: rectangles in the column color, the same look the round notes had.
+func tile_box(x: float, y: float, _scale: float = 1.0, h: float = TILE_H) -> Rect2:
+	return Rect2(x - TILE_W * 0.5, y + TILE_H * 0.5 - h, TILE_W, h)
+
+var _boxes := {}
+func rounded(fill: Color, radius: int, border: Color = Color(0, 0, 0, 0), width: int = 0) -> StyleBoxFlat:
+	var key := "%s|%d|%s|%d" % [fill.to_html(), radius, border.to_html(), width]
+	if _boxes.has(key): return _boxes[key]
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.set_corner_radius_all(radius)
+	if width > 0:
+		box.border_color = border
+		box.set_border_width_all(width)
+		box.draw_center = fill.a > 0.0
+	box.anti_aliasing = true
+	_boxes[key] = box
+	return box
+
+func draw_tile(r: Rect2, fill: Color, rim: Color = Color.WHITE, glow: bool = true) -> void:
+	if glow: canvas.draw_style_box(rounded(Color(fill, 0.3), 20), r.grow(6.0))
+	canvas.draw_style_box(rounded(fill, 16), r)
+	canvas.draw_style_box(rounded(Color(1, 1, 1, 0.32), 10), Rect2(r.position + Vector2(10, 8), Vector2(r.size.x * 0.42, minf(26.0, r.size.y * 0.24))))
+	canvas.draw_style_box(rounded(Color(0, 0, 0, 0), 16, rim, 4), r)
 
 func paint() -> void:
 	var font := ThemeDB.fallback_font
-	paint_doubles()
+	paint_series_links()
 	paint_chains()
 	for n in notes:
 		if not visible_state(n): continue
@@ -1268,7 +1524,7 @@ func paint() -> void:
 		var y := y_at(p)
 		if y > hit_y + 120.0 and not n.state in ["holding", "charging"]: continue
 		var x: float = note_x(n, p)
-		var scale := lerpf(0.7, 1.0, clampf(p, 0.0, 1.0))
+		var scale := 1.0
 		var r := RADIUS * scale
 		var c := lane_color(n.side)
 		if n.jump:
@@ -1278,8 +1534,12 @@ func paint() -> void:
 				var wx: float = LANE_X[n.from]
 				canvas.draw_rect(Rect2(wx - LANE_HALF + 8.0, wy - 10.0, LANE_HALF * 2.0 - 16.0, 20.0), Color(RED, 0.9))
 				canvas.draw_string(font, Vector2(wx - LANE_HALF, wy - 16), "MURO", HORIZONTAL_ALIGNMENT_CENTER, LANE_HALF * 2.0, 22, RED)
-		if n.chain >= 0: canvas.draw_arc(Vector2(x, y), r + 9.0 * scale, 0, TAU, 40, GOLD, 5.0)
-		if n.late: canvas.draw_circle(Vector2(x, y), r + 16.0 * scale, Color(RED, 0.35))
+		var box := tile_box(x, y, scale, float(n.get("h", TILE_H)))
+		if box.position.y < LANE_TOP + 8.0:   # tiles slide out from under the scoreboard
+			box = Rect2(box.position.x, LANE_TOP + 8.0, box.size.x, box.end.y - LANE_TOP - 8.0)
+			if box.size.y < 12.0: continue
+		if n.chain >= 0: canvas.draw_style_box(rounded(Color(0, 0, 0, 0), 20, GOLD, 5), box.grow(9.0 * scale))
+		if n.late: canvas.draw_style_box(rounded(Color(RED, 0.35), 22), box.grow(14.0 * scale))
 		if n.type == "charge":
 			paint_charge(n, p, r)
 			continue
@@ -1290,32 +1550,39 @@ func paint() -> void:
 			var tail := y_at(progress_of(n.t + n.len))
 			var head := hit_y if n.state == "holding" else y
 			if head > tail:
-				var w := r * 0.62
+				var w := box.size.x * 0.3
 				canvas.draw_rect(Rect2(x - w, tail, w * 2.0, head - tail), Color(c, 0.55 if n.state == "holding" else 0.4))
-				canvas.draw_circle(Vector2(x, tail), w, Color(c, 0.55))
 				canvas.draw_rect(Rect2(x - w, tail, w * 2.0, head - tail), Color.WHITE, false, 3.0)
 			if n.state == "holding": continue
 		if n.type == "foul":
-			canvas.draw_circle(Vector2(x, y), r, Color("b3202c"))
-			canvas.draw_arc(Vector2(x, y), r, 0, TAU, 40, Color.WHITE, 3.0)
-			var k := r * 0.45
-			canvas.draw_line(Vector2(x - k, y - k), Vector2(x + k, y + k), Color.WHITE, 6.0 * scale)
-			canvas.draw_line(Vector2(x - k, y + k), Vector2(x + k, y - k), Color.WHITE, 6.0 * scale)
-			canvas.draw_string(font, Vector2(x - r, y + r + 20 * scale), "FALLO", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(18 * scale), RED)
+			draw_tile(box, Color("b3202c"), Color.WHITE, false)
+			var k := minf(box.size.x, box.size.y) * 0.25
+			var m := box.get_center()
+			canvas.draw_line(m + Vector2(-k, -k), m + Vector2(k, k), Color.WHITE, 6.0 * scale)
+			canvas.draw_line(m + Vector2(-k, k), m + Vector2(k, -k), Color.WHITE, 6.0 * scale)
+			canvas.draw_string(font, Vector2(box.position.x, box.end.y + 22 * scale), "FALLO", HORIZONTAL_ALIGNMENT_CENTER, box.size.x, int(18 * scale), RED)
 			continue
 		var fill := GOLD if n.type == "shot" else c
-		canvas.draw_circle(Vector2(x, y), r + 6.0 * scale, Color(fill, 0.3))
-		canvas.draw_circle(Vector2(x, y), r, fill)
-		canvas.draw_circle(Vector2(x - r * 0.25, y - r * 0.28), r * 0.35, Color(1, 1, 1, 0.35))
-		canvas.draw_arc(Vector2(x, y), r, 0, TAU, 40, Color.WHITE, 4.0)
+		draw_tile(box, fill)
 		if n.type in ["double", "shot"]:
-			canvas.draw_arc(Vector2(x, y), r + 10.0 * scale, 0, TAU, 40, Color.WHITE, 4.0)
+			canvas.draw_style_box(rounded(Color(0, 0, 0, 0), 22, Color.WHITE, 4), box.grow(10.0 * scale))
 		if n.type == "shot":
-			canvas.draw_string(font, Vector2(x - r, y + 9 * scale), "TIRO", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(24 * scale), INK)
-		else:
-			canvas.draw_circle(Vector2(x, y), r * 0.22, INK)
+			canvas.draw_string(font, Vector2(box.position.x, box.get_center().y + 9 * scale), "TIRO", HORIZONTAL_ALIGNMENT_CENTER, box.size.x, int(26 * scale), INK)
+	paint_doubles()
 
-# Double notes: a white bar joins the two notes that go together.
+# Thin line joining the tiles of the same series, so a series reads as one run.
+func paint_series_links() -> void:
+	var last := {}
+	for n in notes:
+		if n.series < 0 or n.state != "wait" or n.type == "foul": continue
+		var p := progress_of(n.t)
+		if p < -0.02 or p > 1.1 or (n.late and p < LATE_SHOW): continue
+		var pt := Vector2(note_x(n, p), y_at(p))
+		if last.has(n.series):
+			canvas.draw_line(last[n.series], pt, Color(1, 1, 1, 0.22), 6.0)
+		last[n.series] = pt
+
+# Double notes: a white bar joins the two tiles that go together.
 func paint_doubles() -> void:
 	for n in notes:
 		if not n.type in ["double", "shot"] or n.state != "wait": continue
@@ -1324,14 +1591,14 @@ func paint_doubles() -> void:
 		var p := progress_of(n.t)
 		if p < -0.02 or p > 1.15 or (n.late and p < LATE_SHOW): continue
 		var y := y_at(p)
-		var scale := lerpf(0.7, 1.0, clampf(p, 0.0, 1.0))
+		var scale := 1.0
 		var a := Vector2(note_x(n, p), y)
 		var b := Vector2(note_x(mate, p), y)
 		canvas.draw_line(a, b, Color(INK, 0.8), 18.0 * scale)
 		canvas.draw_line(a, b, GOLD if n.type == "shot" else Color.WHITE, 9.0 * scale)
 
 # Slide: a trail that runs down its column and turns into the next one; the
-# ball rides its head. While held, an arrow on the hit line shows where to go.
+# tile rides its head. While held, the target column lights up.
 func slide_x(n: Dictionary, time: float) -> float:
 	return lerpf(LANE_X[n.side], LANE_X[n.to], smoothstep(n.ts - 0.1, n.ts + 0.1, time))
 
@@ -1361,40 +1628,41 @@ func paint_slide(n: Dictionary, p: float, r: float) -> void:
 		canvas.draw_colored_polygon(PackedVector2Array([Vector2(mid + dir * a, ty), Vector2(mid - dir * a * 0.6, ty - a), Vector2(mid - dir * a * 0.6, ty + a)]), Color.WHITE)
 	var hx: float = slide_x(n, from)
 	var hy: float = hit_y if holding else y_at(p)
-	canvas.draw_circle(Vector2(hx, hy), r, lane_color(n.side) if not n.moved else c)
-	canvas.draw_arc(Vector2(hx, hy), r, 0, TAU, 40, Color.WHITE, 4.0)
+	draw_tile(tile_box(hx, hy, r / RADIUS), lane_color(n.side) if not n.moved else c)
 	if holding and not n.moved:
 		var ready: bool = now >= n.ts - SLIDE_EARLY
-		canvas.draw_string(font, Vector2(LANE_X[n.to] - LANE_HALF, hit_y - HIT_RADIUS - 22), "SCIVOLA QUI" if ready else "TIENI", HORIZONTAL_ALIGNMENT_CENTER, LANE_HALF * 2.0, 24, GREEN if ready else GOLD)
-		canvas.draw_arc(Vector2(LANE_X[n.to], hit_y), HIT_RADIUS + 8.0, 0, TAU, 48, GREEN if ready else Color(GOLD, 0.6), 6.0)
+		canvas.draw_string(font, Vector2(LANE_X[n.to] - LANE_HALF, hit_y - TILE_H * 0.5 - 24), "SCIVOLA QUI" if ready else "TIENI", HORIZONTAL_ALIGNMENT_CENTER, LANE_HALF * 2.0, 22, GREEN if ready else GOLD)
+		canvas.draw_style_box(rounded(Color(0, 0, 0, 0), 20, GREEN if ready else Color(GOLD, 0.6), 6), tile_box(LANE_X[n.to], hit_y).grow(14.0))
 	elif not holding:
-		canvas.draw_string(font, Vector2(hx - 90, hy + r + 24), "SCATTO", HORIZONTAL_ALIGNMENT_CENTER, 180, 18, c)
+		canvas.draw_string(font, Vector2(hx - 90, hy + TILE_H * 0.5 * r / RADIUS + 24), "SCATTO", HORIZONTAL_ALIGNMENT_CENTER, 180, 18, c)
 
-# Charged shot: a gold bar ending in a target; while charging, a ring fills up
-# around the hit circle and turns green when it is time to let go.
+# Charged shot (outer columns only): a gold bar ending in a target; while
+# charging a bar fills up and turns green when it is time to let go.
 func paint_charge(n: Dictionary, p: float, r: float) -> void:
 	var font := ThemeDB.fallback_font
 	var now := t - latency
 	var x: float = LANE_X[n.side]
 	var tail := y_at(progress_of(n.t + n.len))
 	var head := hit_y if n.state == "charging" else y_at(p)
-	var w := r * 0.5
+	var w := LANE_HALF * 0.4
 	if head > tail:
 		canvas.draw_rect(Rect2(x - w, tail, w * 2.0, head - tail), Color(GOLD, 0.45 if n.state == "charging" else 0.3))
 		canvas.draw_rect(Rect2(x - w, tail, w * 2.0, head - tail), Color.WHITE, false, 2.0)
 	if progress_of(n.t + n.len) > -0.02:
-		canvas.draw_arc(Vector2(x, tail), r * 0.9, 0, TAU, 40, GOLD, 6.0)
-		canvas.draw_arc(Vector2(x, tail), r * 0.45, 0, TAU, 32, GOLD, 4.0)
-		canvas.draw_string(font, Vector2(x - 80, tail - r - 6), "LASCIA!", HORIZONTAL_ALIGNMENT_CENTER, 160, 20, GOLD)
+		var target := Rect2(x - LANE_HALF + 18, tail - 16, LANE_HALF * 2.0 - 36, 32)
+		canvas.draw_style_box(rounded(Color(0, 0, 0, 0), 10, GOLD, 6), target)
+		canvas.draw_string(font, Vector2(x - 80, tail - 24), "LASCIA!", HORIZONTAL_ALIGNMENT_CENTER, 160, 20, GOLD)
 	if n.state == "charging":
 		var k := clampf((now - n.t) / maxf(0.01, n.len), 0.0, 1.0)
 		var ready := absf(now - (n.t + n.len)) <= window()
-		canvas.draw_arc(Vector2(x, hit_y), HIT_RADIUS + 8.0, -PI / 2.0, -PI / 2.0 + TAU * k, 48, GREEN if ready else GOLD, 10.0)
-		canvas.draw_string(font, Vector2(x - 110, hit_y - HIT_RADIUS - 22), "TIRA!" if ready else "CARICA", HORIZONTAL_ALIGNMENT_CENTER, 220, 26, GREEN if ready else GOLD)
+		var box := tile_box(x, hit_y).grow(14.0)
+		canvas.draw_rect(Rect2(box.position.x, box.end.y + 6, box.size.x * k, 12), GREEN if ready else GOLD)
+		canvas.draw_style_box(rounded(Color(0, 0, 0, 0), 20, GREEN if ready else GOLD, 8), box)
+		canvas.draw_string(font, Vector2(x - 110, hit_y - TILE_H * 0.5 - 26), "TIRA!" if ready else "CARICA", HORIZONTAL_ALIGNMENT_CENTER, 220, 26, GREEN if ready else GOLD)
 		return
-	canvas.draw_circle(Vector2(x, head), r, GOLD)
-	canvas.draw_arc(Vector2(x, head), r, 0, TAU, 40, Color.WHITE, 4.0)
-	canvas.draw_string(font, Vector2(x - r, head + 8), "TIENI", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(20 * clampf(p, 0.55, 1.0)), INK)
+	var hb := tile_box(x, head, r / RADIUS)
+	draw_tile(hb, GOLD)
+	canvas.draw_string(font, Vector2(hb.position.x, hb.get_center().y + 8), "TIENI", HORIZONTAL_ALIGNMENT_CENTER, hb.size.x, int(22 * clampf(p, 0.55, 1.0)), INK)
 
 # Column x of a note; a "jump" note slides to its real column at the wall.
 func note_x(n: Dictionary, p: float) -> float:

@@ -28,6 +28,7 @@ func open_track(a, phase: int):
 	var r = a.minigame
 	r.set_process(false)
 	r.use_audio = false
+	r.preview_left = 0.0
 	if r.player != null: r.player.stop()
 	play_until(r, r.phases[mini(phase, r.phases.size() - 1)].t + 2.0)
 	return r
@@ -51,6 +52,7 @@ func run():
 	r.restart()
 	r.set_process(false)
 	r.use_audio = false
+	r.preview_left = 0.0
 	if r.player != null: r.player.stop()
 	r.autoplay()
 	await shot("04_story_rhythm_continue")

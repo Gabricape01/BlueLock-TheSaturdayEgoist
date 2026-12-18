@@ -19,9 +19,19 @@ func run():
 	var r = a.minigame
 	r.set_process(false)
 	r.use_audio = false
+	r.preview_left = 0.0
 	if r.player != null: r.player.stop()
+	r.preview_left = 2.4
+	r.cover.queue_redraw()
+	await shot("16_rhythm_preview_first_series")
+	r.preview_left = 0.0
 	play_until(r, r.phases[1].t + 0.3)
 	await shot("02_rhythm_phase_banner")
+	r.paused = true
+	r.resume_left = 2.5
+	r.cover.queue_redraw()
+	await shot("17_rhythm_resume_countdown")
+	r.resume_now()
 	var sl: Dictionary = {}
 	for n in r.notes:
 		if n.type == "slide" and n.t > r.t: sl = n; break
@@ -40,6 +50,7 @@ func run():
 	r = a.minigame
 	r.set_process(false)
 	r.use_audio = false
+	r.preview_left = 0.0
 	if r.player != null: r.player.stop()
 	var late: Dictionary = {}
 	for n in r.notes:
@@ -55,6 +66,7 @@ func run():
 	r = a.minigame
 	r.set_process(false)
 	r.use_audio = false
+	r.preview_left = 0.0
 	if r.player != null: r.player.stop()
 	var covered: Dictionary = {}
 	for n in r.notes:
@@ -77,6 +89,7 @@ func run():
 	r = a.minigame
 	r.set_process(false)
 	r.use_audio = false
+	r.preview_left = 0.0
 	if r.player != null: r.player.stop()
 	play_until(r, r.song_length() + 0.2)
 	await shot("07_rhythm_result")

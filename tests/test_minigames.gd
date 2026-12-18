@@ -1,5 +1,5 @@
 extends SceneTree
-# Headless checks for the three-column portrait rhythm game, the QTE and the Minigiochi menu.
+# Headless checks for the four-column (Piano Tiles) portrait rhythm game, the QTE and the Minigiochi menu.
 const RHYTHM = preload("res://story/minigames/rhythm.gd")
 const QTE = preload("res://story/minigames/qte.gd")
 const CHARTS = ["ch01_varchi", "ch03_cambi", "ch05_tunnel"]
@@ -43,7 +43,7 @@ func first(r, type: String) -> Dictionary:
 
 func next_tap(r, after: float) -> Dictionary:
 	for m in r.notes:
-		if m.type == "tap" and m.t > after + 0.6 and m.chain < 0 and not m.jump: return m
+		if m.type == "tap" and m.t > after + 0.6 and m.chain < 0 and not m.jump and not m.first: return m
 	return {}
 
 const STORY_IDS := ["ch00_replay", "ch02_terzo_uomo", "ch04_punto_cieco", "ch06_munchen", "ch06_manshine", "ch06_barcha", "ch06_ubers", "ch06_paris", "ch06_kaiser", "ch07_settimo"]
@@ -95,7 +95,7 @@ func slide_tests() -> void:
 	step_to(r, s.ts)
 	check(r.slide_to(s.side, s.to) and s.moved and s.cur == s.to, "sliding the thumb into the next column")
 	step_to(r, s.t + s.len + 0.02)
-	check(s.state == "hit" and r.stats.slides == 1, "slide completed")
+	check(s.state in ["hit", "annulled"] and r.stats.slides == 1, "slide completed")
 	r.free()
 	r = make(chart("ch03_cambi"))
 	s = first(r, "slide")
@@ -122,7 +122,113 @@ func slide_tests() -> void:
 	check(s.moved, "dragging the touch into the next band moves the slide")
 	step_to(r, s.t + s.len)
 	r.end_touch(7)
-	check(s.state == "hit", "lifting the touch at the end completes it")
+	check(s.state in ["hit", "annulled"] and r.stats.slides == 1, "lifting the touch at the end completes it")
+	r.free()
+
+func series_of(r, min_size: int) -> Array:
+	var seen := {}
+	for x in r.notes:
+		if x.series < 0 or seen.has(x.series): continue
+		seen[x.series] = true
+		var group: Array = r.series_notes(x.series)
+		if group.size() >= min_size and group.all(func(m): return m.type == "tap"): return group
+	return []
+
+func hit(r, x: Dictionary) -> void:
+	step_to(r, x.t)
+	r.press(x.side)
+	r.release(x.side)
+
+# Series: notes with no rest; one mistake cancels the hits made in the series.
+func series_tests() -> void:
+	var data := chart("ch03_cambi")
+	var r = make(data)
+	var group := series_of(r, 4)
+	check(group.size() >= 4 and group[0].first and not group[1].first, "series found, its first note is marked")
+	for x in group: hit(r, x)
+	check(r.stats.series_done == 1 and r.stats.best_series == group.size() and group.all(func(x): return x.state == "hit"), "a full series pays the series bonus")
+	r.free()
+	r = make(data)
+	group = series_of(r, 4)
+	for k in group.size() - 1: hit(r, group[k])
+	step_to(r, group[-1].t + 0.5)
+	check(r.stats.series_lost == 1 and group.slice(0, group.size() - 1).all(func(x): return x.state == "annulled") and r.stats.perfect == 0, "missing the last note cancels the whole series")
+	check(r.accuracy_so_far() == 0.0, "cancelled hits are worth nothing")
+	r.free()
+	r = make(data)
+	group = series_of(r, 4)
+	hit(r, group[0])
+	step_to(r, group[1].t + 0.4)
+	for k in range(2, group.size()): hit(r, group[k])
+	check(group[0].state == "annulled" and group[1].state == "miss" and group.slice(2).all(func(x): return x.state == "hit" and x.series == -1), "after a miss the rest of the series still counts on its own")
+	r.free()
+	# the first note of a series has a wider window
+	r = make(data)
+	group = series_of(r, 4)
+	var off: float = r.window() * 1.2
+	step_to(r, group[0].t + off)
+	r.press(group[0].side)
+	check(group[0].state == "hit", "first note of a series: wider window")
+	r.release(group[0].side)
+	step_to(r, group[1].t + off)
+	r.press(group[1].side)
+	check(group[1].state == "wait", "the other notes keep the normal window")
+	r.free()
+	# a touch with no tile coming is an error
+	r = make(data)
+	group = series_of(r, 4)
+	hit(r, group[0])
+	hit(r, group[1])
+	var empty_lane := -1
+	for lane in 4:
+		var near := false
+		for x in r.notes:
+			if x.side == lane and absf(x.t - r.t) < 0.6: near = true
+		if not near:
+			empty_lane = lane
+			break
+	r.press(empty_lane)
+	check(r.stats.empty == 1 and r.stats.series_lost == 1 and group[0].state == "annulled", "an empty touch is an error and costs the series")
+	r.free()
+	# the 3-2-1 countdown after a pause
+	r = make(data)
+	r.running = true
+	r.paused = true
+	r.resume_left = 3.0
+	r._process(1.0)
+	check(r.paused and r.resume_left > 1.9, "resume waits for the countdown")
+	r._process(2.1)
+	check(not r.paused and r.resume_left == 0.0, "the game goes on after 3-2-1")
+	r.free()
+	r = make(data)
+	var seq: Array = r.first_series()
+	check(seq.size() >= 3 and seq[0][1] == r.notes[0].side, "the preview shows the first series")
+	check(r.star_thresholds() == data.stars_lv[1], "stars use the Normale thresholds of the chart")
+	r.free()
+	r = make(data, 3)
+	check(r.star_thresholds() == data.stars_lv[3], "World Class has its own star thresholds")
+	r.free()
+	# charged shot in an outer column: the other columns stay playable
+	var d5 := chart("ch05_tunnel")
+	r = make(d5)
+	var c: Dictionary = first(r, "charge")
+	check(c.side in [0, 3], "charged shot in an outer column")
+	step_to(r, c.t)
+	r.begin_touch(1, Vector2(RHYTHM.LANE_X[c.side], 1100))
+	var other: Dictionary = {}
+	for x in r.notes:
+		if x.t > c.t + 0.1 and x.t < c.t + c.len - 0.1 and x.side != c.side and x.type == "tap": other = x; break
+	check(not other.is_empty(), "notes in other columns during the charge")
+	step_to(r, other.t)
+	r.begin_touch(2, Vector2(RHYTHM.LANE_X[other.side], 1100))
+	r.end_touch(2)
+	check(other.state == "hit" and c.state == "charging", "a second thumb hits other columns while charging")
+	var drift: float = RHYTHM.LANE_X[c.side] + (RHYTHM.LANE_HALF + 20.0) * (1.0 if c.side == 0 else -1.0)
+	r.move_touch(1, Vector2(drift, 1100))
+	check(r.touches[1].lane == c.side, "a charging thumb drifting over the line keeps its column")
+	step_to(r, c.t + c.len)
+	r.end_touch(1)
+	check(c.state == "hit" and r.stats.goals == 1, "releasing the drifted thumb still shoots")
 	r.free()
 
 func rhythm_tests() -> void:
@@ -132,9 +238,19 @@ func rhythm_tests() -> void:
 		var cols := {}
 		for raw in data.notes:
 			if str(raw.type) in ["fake", "call", "drib", "swipe"]: legacy += 1
-			cols[str(raw.side)] = true
+			cols[str(int(raw.side))] = true
 		check(legacy == 0 and not data.has("tempo") and not data.has("inverts"), id + ": no dribbling, ghost notes or BPM changes")
-		check(cols.has("L") and cols.has("C") and cols.has("R") and cols.size() == 3, id + " uses the three columns")
+		check(cols.has("0") and cols.has("1") and cols.has("2") and cols.has("3") and cols.size() == 4, id + " uses the four columns")
+		var charges_in := true
+		var in_series := 0
+		var pressable := 0
+		for raw in data.notes:
+			if str(raw.type) == "charge" and not int(raw.side) in [0, 3]: charges_in = false
+			if str(raw.type) != "foul":
+				pressable += 1
+				if raw.has("series"): in_series += 1
+		check(charges_in, id + ": charged shots only in the outer columns")
+		check(in_series == pressable and data.get("stars_lv", []).size() == 4, id + ": every note belongs to a series, stars per level")
 	for id in CHARTS:
 		var data := chart(id)
 		check(ResourceLoader.exists(str(data.get("music", ""))), id + " has its own backing track")
@@ -204,12 +320,12 @@ func rhythm_tests() -> void:
 	check(n.state != "hit", "past 150 ms does not count")
 	r.release(n.side)
 	r.free()
-	# three columns, whole bands of the screen
+	# four columns, whole bands of the screen
 	r = make(data)
-	check(r.lane_of(10.0) == 0 and r.lane_of(239.0) == 0 and r.lane_of(240.0) == 1 and r.lane_of(479.0) == 1 and r.lane_of(480.0) == 2 and r.lane_of(719.0) == 2, "three touch bands: left, middle, right third")
+	check(r.lane_of(10.0) == 0 and r.lane_of(179.0) == 0 and r.lane_of(180.0) == 1 and r.lane_of(359.0) == 1 and r.lane_of(360.0) == 2 and r.lane_of(539.0) == 2 and r.lane_of(540.0) == 3 and r.lane_of(719.0) == 3, "four touch bands: each a quarter of the screen")
 	n = next_tap(r, -10.0)
 	step_to(r, n.t)
-	r.begin_touch(3, Vector2(RHYTHM.LANE_X[n.side] + 90.0 * (1 if n.side < 2 else -1), 1180.0))
+	r.begin_touch(3, Vector2(RHYTHM.LANE_X[n.side] + 80.0 * (1 if n.side < 2 else -1), 1180.0))
 	check(n.state == "hit", "a touch anywhere in the band hits the column")
 	r.end_touch(3)
 	r.begin_touch(4, Vector2(RHYTHM.LANE_X[1], 60.0))
@@ -251,7 +367,7 @@ func rhythm_tests() -> void:
 				var m: Dictionary = rr.partner(x)
 				pairs["%d%d" % [mini(x.side, m.side), maxi(x.side, m.side)]] = true
 		rr.free()
-	check(pairs.size() == 3, "doubles use every pair of columns %s" % str(pairs.keys()))
+	check(pairs.size() == 6, "doubles use every pair of the four columns %s" % str(pairs.keys()))
 	r = make(data)
 	step_to(r, r.phases[2].t + 0.01)
 	check(r.phase_index == 2, "phase advances with the song")
@@ -310,29 +426,8 @@ func rhythm_tests() -> void:
 	for k in 6: r.fail("MANCATO")
 	check(not r.done and r.pressure == 6, "a hit resets the pressure")
 	r.free()
-	# chains: all or nothing
+	series_tests()
 	var d1c := chart("ch01_varchi")
-	r = make(d1c)
-	var cid := -1
-	for x in r.notes:
-		if x.chain >= 0: cid = x.chain; break
-	check(cid >= 0, "ch01 has chains")
-	var links: Array = r.notes.filter(func(x): return x.chain == cid)
-	for x in links:
-		step_to(r, x.t)
-		r.press(x.side)
-		r.release(x.side)
-	check(r.stats.chains == 1 and links.all(func(x): return x.state == "hit"), "a full chain pays the chain bonus")
-	r.free()
-	r = make(d1c)
-	links = r.notes.filter(func(x): return x.chain == cid)
-	for k in links.size() - 1:
-		step_to(r, links[k].t)
-		r.press(links[k].side)
-		r.release(links[k].side)
-	step_to(r, links[-1].t + 0.5)
-	check(r.stats.chains_broken == 1 and links.all(func(x): return x.state == "broken") and r.stats.perfect == 0, "missing the last link breaks the whole chain")
-	r.free()
 	# fouls: +2 pressure, passing them is clean
 	r = make(data)
 	var foul: Dictionary = first(r, "foul")
