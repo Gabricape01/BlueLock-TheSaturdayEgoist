@@ -27,9 +27,20 @@ func run():
 		a.state.stage="talk"
 		a.dialogue()
 		await shot(beat[2])
+	a.state.club="Bastard München"
+	a.state.stage="final"
+	a.state.flags["signed"]=true
+	a.reveal_gift()
+	await shot("07_regalo_pacchetto")
+	a.slow=false
+	a.open_gift()
+	await create_timer(0.62).timeout
+	await shot("07_regalo_apertura")
+	await create_timer(2.6).timeout
+	await shot("07_regalo_maglia")
 	a.queue_free()
 	await create_timer(0.35).timeout
-	print("PASS captured 13 chapter 06-07 screenshots")
+	print("PASS captured 16 chapter 06-07 screenshots")
 	quit()
 
 func shot(title:String):

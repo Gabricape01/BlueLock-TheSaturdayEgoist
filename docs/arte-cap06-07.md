@@ -61,3 +61,11 @@ Uso: Kaiser e Noa alternano le pose quando parlano (cap. 06); i Master usano spe
 | art/backgrounds/ch07/spogliatoi.webp | Cap. 07 scena 2: spogliatoi con armadietti | ch05/spogliatoi |
 
 Totale: 50 immagini (36 sprite, 9 tavole, 5 sfondi).
+
+## 5. Regalo finale (2 immagini, facoltative)
+Schermata "Apri il regalo" dopo la firma. Senza file il gioco disegna pacchetto e maglia in inchiostro (segnaposto già bello da vedere). PNG con **sfondo trasparente**, poi convertito in webp. Il filtro inchiostro le rende in bianco e nero.
+
+| File | Dimensioni | Uso |
+|---|---|---|
+| art/ch07/07_maglia.webp | 1024 × 1024 (quadrata) | Maglia rivelata, a destra del testo, 515 × 515 a schermo |
+| art/ch07/07_pacchetto.webp | 1024 × 904 | Pacchetto chiuso al centro, 340 × 300 a schermo (con l'immagine non c'è l'animazione del coperchio, solo scossa e lampo) |
