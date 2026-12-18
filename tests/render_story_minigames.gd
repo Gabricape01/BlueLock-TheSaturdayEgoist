@@ -65,11 +65,9 @@ func run():
 	await shot("07_briefing_ch05")
 	story_at(a, 2, "play")
 	var dr = open_track(a, 1)
-	var d: Dictionary = next_of(dr, "drib")
-	play_until(dr, d.t + d.len * 0.45)
-	var thumb: int = dr.thumb_for(d.side, dr.t)
-	dr.steer(thumb, dr.LANE_X[thumb] + dr.drib_offset(d, dr.t) * dr.DRIB_SHIFT + 20.0)
-	await shot("08_ch02_dribbling")
+	var d: Dictionary = next_of(dr, "slide")
+	play_until(dr, d.ts - 0.1)
+	await shot("08_ch02_slide")
 	a.minigame.toggle_pause()
 	await shot("12_pause_objectives")
 	a.minigame.toggle_pause()
@@ -92,28 +90,33 @@ func run():
 	await create_timer(0.2).timeout
 	quit()
 
-func play_until(r, time: float) -> void:
+func play_until(r, time: float, skip: int = 9) -> void:
 	var events: Array = []
 	var k := 0
 	for n in r.notes:
 		k += 1
-		if n.state != "wait" or n.type == "fake" or n.type == "foul" or k % 9 == 0: continue
+		if n.state != "wait" or n.type == "foul" or (skip > 0 and k % skip == 0): continue
 		if n.t > time: break
-		var thumb: int = r.thumb_for(n.side, n.t)
-		if n.type == "swipe": events.append([n.t, 2, thumb])
+		events.append([n.t, 0, n.side, -1])
+		if n.type == "slide":
+			if n.ts <= time: events.append([n.ts, 3, n.side, n.to])
+			if n.t + n.len <= time: events.append([n.t + n.len, 1, n.to, -1])
 		else:
-			events.append([n.t, 0, thumb])
-			var up: float = n.t + (n.len if n.type in ["hold", "drib", "charge"] else 0.03)
-			if up <= time: events.append([up, 1, thumb])
+			var up: float = n.t + (n.len if n.type in r.LONG else 0.03)
+			if up <= time: events.append([up, 1, n.side, -1])
 	events.sort_custom(func(x, y): return x[0] < y[0] or (x[0] == y[0] and x[1] == 1 and y[1] != 1))
 	for e in events:
+		if r.done: return
 		if e[0] > r.t: r.advance(e[0] - r.t)
-		if e[1] == 0: r.press(e[2])
-		elif e[1] == 2: r.swipe(e[2])
-		else: r.release(e[2])
-	if time > r.t: r.advance(time - r.t)
+		r.play_event(e)
+	if time > r.t and not r.done: r.advance(time - r.t)
 
 func shot(title: String):
+	# the rhythm turns the window to portrait, the rest of the game is landscape
+	var want := Vector2i(720, 1280) if root.content_scale_size.x == 720 else Vector2i(1280, 720)
+	if root.size != want:
+		root.size = want
+		for i in 3: await process_frame
 	for i in 4: await process_frame
 	await RenderingServer.frame_post_draw
 	var pic := root.get_texture().get_image()
