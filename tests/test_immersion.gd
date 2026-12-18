@@ -102,7 +102,13 @@ func run():
 	a.player_card()
 	check(a.page=="card","personalized card")
 	a.reveal_gift()
-	check(a.page=="final","reveal")
+	check(a.page=="final" and a.layer.has_node("Gift") and a.layer.has_node("OpenGift"),"gift package waits closed")
+	a.open_gift()
+	check(a.page=="final" and a.layer.has_node("Jersey") and not a.layer.has_node("Gift"),"gift opens on the jersey")
+	var gift_text:=""
+	for node in a.layer.get_children():
+		if node is Label: gift_text+=node.text+"\n"
+	check(gift_text.contains("MARCO   «GRISE»") and gift_text.contains("La prossima maglia è tua.") and gift_text.contains("Per Marco, da Gabri"),"gift text kept")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(a.prefix+"auto.json"))
 	a.queue_free()
 	await create_timer(0.2).timeout

@@ -2,6 +2,9 @@
 **Versione in sviluppo: V9.9.3 — storia tutta a Ritmo; V9.9.0 — minigiochi nella storia; V9.7.4 — scouting, asta e sfida conclusiva del capitolo 06; base V9.7.3 — Capitolo 06 Neo Egoist League. Baseline verificata: V9.6.1 ([CI #258](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49755603077)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape (il Ritmo gira in verticale) e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
 
+## V9.10.2 · Rivelazione della maglia
+Dopo la firma, "Apri il regalo" mostra il pacchetto del Secret Santa: toccalo (o "Apri il pacchetto") per aprirlo e vedere la maglia MARCO «GRISE» N° 09. "Riapri il pacchetto" la rivede.
+
 ## V9.10.1 · Capitoli 06-07
 Il cap. 07 usa tavole e scene con sprite come i capitoli precedenti, in bianco e nero come il 06. Nel 06 le tavole compaiono durante i dialoghi. Sprite NEL con 10 espressioni, tavole e sfondi nuovi; Elenco in `docs/arte-cap06-07.md`. Test capitoli → 06 mostra le tavole nel flusso; il 07 si vede proseguendo dal Capitolo completo del 06 o da Archivio (se sbloccato).
 
@@ -186,7 +189,7 @@ La modalità storica (checkpoint 5.9.4): sei azioni offensive (finalizzazione, p
 | Scenario Lab | gameplay/scenario_library.gd, interface/scenario_editor.gd, scenario_pitch.gd — JSON, massimo 100 azioni |
 | Flow | engine/football.gd, flow_aura.gd — bonus provvisori e aure procedurali |
 | UI | gameplay/training.gd, interface/ego_theme.gd — HUD, menu, esiti, ritratti provvisori |
-| Audio | engine/audio_director.gd, tools/generate_audio.py — 24 WAV sintetizzati |
+| Audio | engine/audio_director.gd, tools/generate_audio.py — 26 WAV sintetizzati |
 | Personaggi | tools/generate_characters.py, skin_character.py, character_art.py — sette modelli pesati, sei clip e cinque blend shapes; non definitivi |
 | Salvataggi | user://training_51.json, custom_scenarios_v1.json, audio_v593.cfg — non sono salvataggi della campagna |
 

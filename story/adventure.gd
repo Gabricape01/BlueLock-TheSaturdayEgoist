@@ -22,7 +22,7 @@ var menu_left:Control
 var menu_right:Control
 const MARKET_STEPS = ["scout","auction","offers","sign","duel"]
 const DUEL_SCENARIO = 9
-const VERSION = "V9.10.1"
+const VERSION = "V9.10.2"
 # Story wiring of the minigames: a Rhythm warm-up, then an Ego Striker
 # finisher (level index in gameplay/hero_levels.json) or the chapter's match.
 # Every story trial is a Rhythm track. Chapter 06 picks the track of the
@@ -2217,20 +2217,263 @@ func advance():
 	state.stage="talk"
 	route()
 
+const GIFT_JERSEY="res://art/ch07/07_maglia.webp"
+const GIFT_BOX="res://art/ch07/07_pacchetto.webp"
+var gift_breath:Tween
+
+# Ending, part 1: the Secret Santa package waits closed until Grise opens it.
 func reveal_gift():
+	screen("final","IL REGALO    /    "+state.club)
+	var rays:=gift_rays(640,372,0.10)
+	rays.name="Rays"
+	Art.headline(txt("SECRET SANTA",64,112,1152,64,40,PAPER)).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	txt("Per Marco «Grise»     •     da Gabri",64,170,1152,40,20,GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var package:=gift_package()
+	package.position=Vector2(640-170,234)
+	layer.add_child(package)
+	var hint:=txt("Tocca il pacchetto per aprirlo.",64,560,1152,30,18,PALE)
+	hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var open_button:=btn("Apri il pacchetto",490,612,300,open_gift,true)
+	open_button.name="OpenGift"
+	package.gui_input.connect(func(e:InputEvent):
+		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed and is_instance_valid(open_button) and not open_button.disabled: open_gift())
+	if not slow:
+		gift_breath=package.create_tween().set_loops()
+		gift_breath.tween_property(package,"scale",Vector2.ONE*1.035,0.7).set_trans(Tween.TRANS_SINE)
+		gift_breath.tween_property(package,"scale",Vector2.ONE,0.7).set_trans(Tween.TRANS_SINE)
+
+# Package drawn in ink: optional artwork, otherwise a black box with a white ribbon.
+func gift_package()->Control:
+	var package:=Control.new()
+	package.name="Gift"
+	package.size=Vector2(340,300)
+	package.pivot_offset=Vector2(170,300)
+	package.mouse_filter=Control.MOUSE_FILTER_STOP
+	if ResourceLoader.exists(GIFT_BOX,"Texture2D"):
+		var art:=Art.art(package,load(GIFT_BOX),0,0,340,300)
+		art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ink(art)
+		return package
+	var body:=Control.new()
+	body.name="Body"
+	body.position=Vector2(10,96)
+	body.size=Vector2(320,204)
+	package.add_child(body)
+	gift_rect(body,0,0,320,204,Color("0d0d0d"))
+	gift_rect(body,0,0,320,4,Color("e6e6e6"))
+	for i in 9: gift_rect(body,18+i*34,22,2,170,Color("1d1d1d"))
+	gift_rect(body,142,0,36,204,PAPER)
+	gift_rect(body,154,0,3,204,Color("1a1a1a"))
+	var lid:=Control.new()
+	lid.name="Lid"
+	lid.position=Vector2(0,48)
+	lid.size=Vector2(340,58)
+	lid.pivot_offset=Vector2(170,58)
+	package.add_child(lid)
+	gift_rect(lid,0,0,340,58,Color("161616"))
+	gift_rect(lid,0,52,340,6,Color("050505"))
+	gift_rect(lid,0,0,340,3,Color("f0f0f0"))
+	gift_rect(lid,152,0,36,58,PAPER)
+	for side in [-1,1]:
+		var loop:=Polygon2D.new()
+		loop.polygon=PackedVector2Array([Vector2(170,4),Vector2(170+side*82,-46),Vector2(170+side*96,-14),Vector2(170+side*58,6)])
+		loop.color=PAPER
+		lid.add_child(loop)
+		var hole:=Polygon2D.new()
+		hole.polygon=PackedVector2Array([Vector2(170+side*22,-4),Vector2(170+side*76,-34),Vector2(170+side*82,-16),Vector2(170+side*52,-2)])
+		hole.color=Color("0d0d0d")
+		lid.add_child(hole)
+		var tail:=Polygon2D.new()
+		tail.polygon=PackedVector2Array([Vector2(170,6),Vector2(170+side*26,70),Vector2(170+side*12,62),Vector2(170+side*4,76)])
+		tail.color=Color("d9d9d9")
+		lid.add_child(tail)
+	gift_rect(lid,156,-14,28,24,Color("f7f7f7"))
+	var tag:=Control.new()
+	tag.position=Vector2(250,112)
+	tag.rotation=0.18
+	body.add_child(tag)
+	gift_rect(tag,0,0,62,34,PAPER)
+	var label:=Label.new()
+	label.text="09"
+	label.size=Vector2(62,34)
+	label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size",20)
+	label.add_theme_color_override("font_color",Color("0d0d0d"))
+	Art.headline(label)
+	tag.add_child(label)
+	return package
+
+func gift_rect(parent:Control,x,y,w,h,color:Color)->ColorRect:
+	var rect:=ColorRect.new()
+	rect.position=Vector2(x,y)
+	rect.size=Vector2(w,h)
+	rect.color=color
+	rect.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(rect)
+	return rect
+
+# Manga speed lines behind the reveal, slowly turning.
+func gift_rays(x:float,y:float,alpha:float)->Node2D:
+	var rays:=Node2D.new()
+	rays.position=Vector2(x,y)
+	for i in 28:
+		var a:=TAU*i/28.0
+		var spike:=Polygon2D.new()
+		var width:=0.045 if i%2 else 0.022
+		spike.polygon=PackedVector2Array([Vector2.from_angle(a-width)*70,Vector2.from_angle(a)*(760 if i%3 else 620),Vector2.from_angle(a+width)*70])
+		spike.color=Color(1,1,1,alpha*(1.0 if i%2 else 0.6))
+		rays.add_child(spike)
+	layer.add_child(rays)
+	if not slow:
+		var spin:=rays.create_tween().set_loops()
+		spin.tween_property(rays,"rotation",TAU/28.0,2.4).as_relative()
+	return rays
+
+# Ending, part 2: the package shakes, the lid flies, a flash, then the jersey.
+func open_gift():
+	if not is_instance_valid(layer) or not layer.has_node("Gift"): return
+	var package:Control=layer.get_node("Gift")
+	if layer.has_node("OpenGift"): layer.get_node("OpenGift").disabled=true
+	score.cue("unwrap")
+	if slow:
+		gift_revealed(false)
+		return
+	if gift_breath and gift_breath.is_valid(): gift_breath.kill()
+	package.scale=Vector2.ONE
+	var opening:=layer.create_tween()
+	for i in 6:
+		opening.tween_property(package,"rotation",0.07*(1 if i%2 else -1)*(1.0+i*0.25),0.07)
+	opening.tween_property(package,"rotation",0.0,0.06)
+	if package.has_node("Lid"):
+		var lid:Control=package.get_node("Lid")
+		opening.tween_property(lid,"position",lid.position+Vector2(140,-420),0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		opening.parallel().tween_property(lid,"rotation",1.1,0.42)
+	opening.parallel().tween_property(package,"scale",Vector2(1.12,0.9),0.18)
+	var flash:=box(-2500,-1500,6200,3800,Color(1,1,1,0))
+	flash.name="Flash"
+	opening.tween_callback(score.cue.bind("reveal"))
+	opening.tween_property(flash,"color:a",1.0,0.12)
+	opening.tween_callback(gift_revealed.bind(true))
+
+func gift_revealed(animated:bool):
 	screen("final","FIRMA    /    "+state.club)
-	page_art(8,720,128,515,515)
-	Art.headline(txt("MARCO   «GRISE»",64,117,642,92,57))
-	txt("N° 09    /    %s    /    %d XP    /    %d prove vinte"%( [state.club,state.xp,state.wins] ),68,217,630,65,21,CYAN)
+	if not slow and animated:
+		layer.modulate.a=1.0
+		var flash:=box(-2500,-1500,6200,3800,Color(1,1,1,1))
+		var fade:=layer.create_tween()
+		fade.tween_property(flash,"color:a",0.0,0.5).set_ease(Tween.EASE_OUT)
+		fade.tween_callback(flash.queue_free)
+	gift_rays(977,385,0.08)
+	var jersey:=gift_jersey()
+	jersey.position=Vector2(720,128)
+	layer.add_child(jersey)
+	var lines:Array[Control]=[]
+	lines.append(Art.headline(txt("MARCO   «GRISE»",64,117,642,92,57)))
+	lines.append(txt("N° 09    /    %s    /    %d XP    /    %d prove vinte"%( [state.club,state.xp,state.wins] ),68,217,630,65,21,CYAN))
 	var note: String="Per la squadra del sabato." if state.pick==0 else "Per chi ha contato anche il settimo."
 	if state.flags.get("decision_0_0",0)==1:
 		note+="    /    Ora leggo il terzino prima di ricevere."
 	else:
 		note+="    /    Adesso so perché Gabri urlava «Lasciala!»."
-	txt(note,69,286,605,91,21,GOLD)
-	txt("Il tuo contratto è pronto. Resta una cosa da fare.\nApri il pacchetto del Secret Santa. La prossima maglia è tua.",69,388,606,165,27)
-	txt("Per Marco, da Gabri     •     Ci vediamo sabato.",69,545,627,79,21,GOLD)
-	btn("Contratto e carta",68,628,296,ending)
+	lines.append(txt(note,69,286,605,91,21,GOLD))
+	lines.append(txt("Il tuo contratto è pronto. Resta una cosa da fare.\nApri il pacchetto del Secret Santa. La prossima maglia è tua.",69,388,606,165,27))
+	lines.append(txt("Per Marco, da Gabri     •     Ci vediamo sabato.",69,545,627,79,21,GOLD))
+	var back:=btn("Contratto e carta",68,628,296,ending)
+	lines.append(back)
+	lines.append(btn("Riapri il pacchetto",380,628,300,reveal_gift))
+	if slow or not animated: return
+	jersey.scale=Vector2.ONE*0.35
+	jersey.rotation=-0.12
+	var show:=layer.create_tween()
+	show.tween_property(jersey,"scale",Vector2.ONE*1.06,0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	show.parallel().tween_property(jersey,"rotation",0.0,0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	show.tween_property(jersey,"scale",Vector2.ONE,0.2)
+	for i in lines.size():
+		var item:=lines[i]
+		item.modulate.a=0.0
+		var start:=item.position
+		item.position.x-=40
+		var t:=layer.create_tween()
+		t.tween_interval(0.45+i*0.22)
+		t.tween_property(item,"modulate:a",1.0,0.3)
+		t.parallel().tween_property(item,"position",start,0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+# The jersey: Gabri's artwork (07_maglia.webp), otherwise an ink drawing of the back, «GRISE» 09.
+func gift_jersey()->Control:
+	var jersey:=Control.new()
+	jersey.name="Jersey"
+	jersey.size=Vector2(515,515)
+	jersey.pivot_offset=Vector2(257,257)
+	jersey.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists(GIFT_JERSEY,"Texture2D"):
+		# Gabri's jersey stays in colour: the only colour in the black-and-white finale.
+		var art:=Art.art(jersey,load(GIFT_JERSEY),0,0,515,515)
+		art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		return jersey
+	var outline:=PackedVector2Array([Vector2(180,40),Vector2(214,56),Vector2(257,62),Vector2(300,56),Vector2(334,40),Vector2(444,92),Vector2(492,214),Vector2(420,244),Vector2(398,190),Vector2(398,478),Vector2(116,478),Vector2(116,190),Vector2(94,244),Vector2(22,214),Vector2(70,92)])
+	var shadow:=Polygon2D.new()
+	shadow.polygon=outline
+	shadow.position=Vector2(10,12)
+	shadow.color=Color(0,0,0,0.55)
+	jersey.add_child(shadow)
+	var shirt:=Polygon2D.new()
+	shirt.polygon=outline
+	shirt.color=Color("101010")
+	jersey.add_child(shirt)
+	for stripe in [[Vector2(112,96),Vector2(60,206)],[Vector2(402,96),Vector2(454,206)]]:
+		var trim:=Line2D.new()
+		trim.points=PackedVector2Array(stripe)
+		trim.width=10
+		trim.default_color=Color("e8e8e8")
+		jersey.add_child(trim)
+	for cuff in [[Vector2(22,214),Vector2(94,244)],[Vector2(492,214),Vector2(420,244)]]:
+		var line:=Line2D.new()
+		line.points=PackedVector2Array(cuff)
+		line.width=9
+		line.default_color=PAPER
+		jersey.add_child(line)
+	var collar:=Line2D.new()
+	collar.points=PackedVector2Array([Vector2(180,40),Vector2(214,56),Vector2(257,62),Vector2(300,56),Vector2(334,40)])
+	collar.width=9
+	collar.default_color=PAPER
+	jersey.add_child(collar)
+	var edge:=Line2D.new()
+	edge.points=outline
+	edge.closed=true
+	edge.width=3
+	edge.default_color=Color("bdbdbd")
+	jersey.add_child(edge)
+	for i in 7:
+		gift_rect(jersey,136+i*40,200,1,270,Color("1c1c1c"))
+	var name_label:=Label.new()
+	name_label.text="GRISE"
+	name_label.position=Vector2(116,96)
+	name_label.size=Vector2(282,70)
+	name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	name_label.add_theme_font_size_override("font_size",52)
+	name_label.add_theme_color_override("font_color",PAPER)
+	jersey.add_child(Art.headline(name_label))
+	var number:=Label.new()
+	number.text="09"
+	number.position=Vector2(116,150)
+	number.size=Vector2(282,240)
+	number.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	number.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	number.add_theme_font_size_override("font_size",200)
+	number.add_theme_color_override("font_color",PAPER)
+	number.add_theme_constant_override("outline_size",10)
+	number.add_theme_color_override("font_outline_color",Color("3a3a3a"))
+	jersey.add_child(Art.headline(number))
+	var crest_label:=Label.new()
+	crest_label.text="SATURDAY   EGOIST"
+	crest_label.position=Vector2(116,420)
+	crest_label.size=Vector2(282,40)
+	crest_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	crest_label.add_theme_font_size_override("font_size",16)
+	crest_label.add_theme_color_override("font_color",Color("9a9a9a"))
+	jersey.add_child(crest_label)
+	return jersey
 
 func ending():
 	screen("final","FIRMA    /    "+state.club)

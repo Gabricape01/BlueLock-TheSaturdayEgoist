@@ -48,6 +48,15 @@ for name,notes in [("goal",[220,277.18,329.63,440]),("success",[261.63,329.63,39
         u=t-i*.12
         x+=np.where(u>=0,.16*(tone(u,f)+.25*tone(u,f*2))*np.exp(-np.maximum(u,0)*3),0)
     write(name,x)
+# Gift ending: paper tearing, then a rising reveal stinger with a bright hit.
+t=time(.6); env=np.minimum(1,t/.05)*np.exp(-t*4)
+write("unwrap",env*(.32*noise(t)*(0.55+0.45*np.sign(np.sin(2*np.pi*38*t)))+.10*sweep(t,900,2600)))
+t=time(2.6); x=.20*noise(t)*np.exp(-((t-.35)/.18)**2)+.10*sweep(t,180,1400)*np.where(t<.5,(t/.5)**2,0)
+for i,f in enumerate([293.66,369.99,440,587.33,739.99]):
+    u=t-.5-i*.06
+    x+=np.where(u>=0,.11*(tone(u,f)+.35*tone(u,f*2)+.12*tone(u,f*3))*np.exp(-np.maximum(u,0)*1.4),0)
+u=t-.5; x+=np.where(u>=0,.30*sweep(np.maximum(u,0),110,46)*np.exp(-np.maximum(u,0)*6)+.12*noise(t)*np.exp(-np.maximum(u,0)*14),0)
+write("reveal",x)
 # Two original 8-second synth loops, exact integer number of beats.
 for name,intense in [("ambient",False),("tension",True)]:
     t=time(8); x=np.zeros_like(t)

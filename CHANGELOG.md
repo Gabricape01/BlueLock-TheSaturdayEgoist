@@ -1,5 +1,15 @@
 # Changelog
 
+## V9.10.2 · Finale: rivelazione della maglia
+
+"Apri il regalo" ora è una vera scena di rivelazione, nello stile del cap. 07 (bianco e nero, inchiostro, UI blu).
+- **Pacchetto Secret Santa** chiuso al centro, con raggi manga che girano e respiro leggero. Si apre toccando il pacchetto o "Apri il pacchetto".
+- **Apertura**: il pacchetto trema, il coperchio vola via, lampo bianco, la maglia MARCO «GRISE» N° 09 entra con un rimbalzo; i testi di prima entrano uno alla volta (testo invariato). Nuovo pulsante "Riapri il pacchetto".
+- **Suoni nuovi** in `tools/generate_audio.py`: `unwrap` (carta strappata) e `reveal` (salita + accordo + colpo). 26 WAV.
+- **Maglia di Gabri** (`art/ch07/07_maglia.webp`, rossa/nera/oro) **a colori**, senza filtro inchiostro: l'unico colore del finale in bianco e nero. Il pacchetto resta disegnato in codice (immagine facoltativa `07_pacchetto.webp`, vedi `docs/arte-cap06-07.md`, sezione 5). Con "Animazioni istantanee" attivo la scena salta l'animazione.
+- `render_ch07.gd`: 3 catture in più (pacchetto, apertura, maglia), 16 in totale. `test_immersion`: controlli su pacchetto, apertura e testo.
+Test headless in locale (Godot 4.6): test_immersion verde, render_ch07 16 catture. Nessuna prova su dispositivo.
+
 ## V9.10.1 · Capitoli 06-07: tavole, sprite NEL e sfondi
 
 Dal feedback di Gabri: a Kaiser mancavano le espressioni, il cap. 06 mostrava poche tavole e il cap. 07 usava ancora il vecchio impaginato. Decisione: 06 e 07 in bianco e nero. Il codice è pronto per l'arte nuova; finché un file manca resta un segnaposto. Elenco file e dimensioni in `docs/arte-cap06-07.md`.
