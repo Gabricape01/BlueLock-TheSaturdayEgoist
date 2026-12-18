@@ -1,5 +1,18 @@
 # Changelog
 
+## V9.9.3-match · Partita a ritmo (sperimentale)
+
+Prova separata, solo nel menu Minigiochi (non nella storia). Da tenere solo se funziona sul telefono.
+- **Partita a ritmo**: stesso motore del Ritmo (story/minigames/rhythm.gd, comportamento invariato), estesa in story/minigames/rhythm_match.gd. Il brano è diviso in azioni di 8-16 note, alternate attacco/difesa. Attacco: precisione ≥85% = GOL, sotto = azione sfumata. Difesa: sotto il 70% = gol subito. Le ultime due azioni chiedono +5%.
+- **Contropiede**: difesa ≥95% trasforma l'azione successiva in attacco (basta l'80%). **Flow**: attacco giocato in Flow senza errori = gol sicuro.
+- **Rigori** se pari a fine brano: 5 note singole, segna solo il PERFETTO. Il rigorista avversario è un'estrazione con seme fisso (50/60/70/80% per livello), poi morte improvvisa; dopo 10 tiri l'avversario non segna più, dopo 15 ancora pari = sconfitta.
+- **Vittoria** necessaria per salvare le stelle; le stelle misurano la precisione del brano (rigori esclusi). Niente Pressione nelle partite: gli errori di fila non fanno perdere, decidono solo i gol.
+- **Cap. 02 e 05 più difficili** (scelte di Gabri): *Pressing*, cioè in difesa più note marcate che compaiono tardi (densità per livello; le finte non ci sono più, sostituite da dribbling e tiro caricato); *Rimonta del rivale*, +5% di soglia in difesa per ogni gol di vantaggio (massimo 90%); *Secondo tempo*, dal 45' il brano accelera dell'8% (musica e note insieme). Niente velocità di scorrimento extra: la difficoltà viene dagli schemi, non dalla velocità. Opzioni per partita in matches.json; Kaiser e Rin invariate.
+- **Muro e marcatura prima** (dopo la prova di Gabri su Kaiser e Rin, vale per tutto il Ritmo): il cambio di corsia del muro scatta al 30% del percorso invece che al 60%, le note marcate compaiono al 25% invece che al 50%. A livello Normale nel finale di Kaiser restano circa 0,7 s per reagire invece di 0,36 s.
+- Interfaccia: tabellone con minuto e risultato, striscia delle azioni (azzurro attacco, rosso difesa, oro gol/contropiede, verde difesa riuscita), riga live con precisione e soglia, GOL! grande con palla in volo.
+- Quattro partite sui brani dei cap. 02, 05, 06 (Kaiser) e 07: story/minigames/matches.json. Voce "Partita a ritmo · prova" in Minigiochi. Il livello scelto vale anche qui.
+Test: tests/test_rhythm_match.gd 68 PASS headless (Godot 4.6 locale, sopra V9.9.3); test_minigames 148, test_adventure 105, test_story_rhythm 56 invariati. 9 catture controllate (tests/render_rhythm_match.gd; il pareggio dei rigori è impostato dallo script). Nessuna prova su dispositivo.
+
 ## V9.9.8 · Dribbling e tiro caricato al posto delle finte
 
 Richiesta di Gabri: le finte (frasi di Bachira da ripetere e note dorate da non toccare) non funzionano, perché le note si vedono arrivare.

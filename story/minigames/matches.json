@@ -1,0 +1,39 @@
+{
+	"note": "Rhythm match (experimental): each entry plays a rhythm chart as a match. Only in the Minigiochi menu, not in the story. Planned for the matches of chapters 02, 05, 06 and 07. pressing/comeback/second_half/scroll: see story/minigames/rhythm_match.gd.",
+	"matches": [
+		{
+			"id": "match_ch02",
+			"chart": "ch02_terzo_uomo",
+			"title": "Cap. 02 · 3 contro 3",
+			"away": "Bachira",
+			"intro": "Il terzo uomo arriva a tempo. Buona per imparare la regola del gol.",
+			"pressing": true,
+			"comeback": true,
+			"second_half": 1.08
+		},
+		{
+			"id": "match_ch05",
+			"chart": "ch05_tunnel",
+			"title": "Cap. 05 · 4 contro 4",
+			"away": "Isagi",
+			"intro": "Note lunghe, finte e inversioni. Le difese sono lunghe.",
+			"pressing": true,
+			"comeback": true,
+			"second_half": 1.08
+		},
+		{
+			"id": "match_ch06",
+			"chart": "ch06_kaiser",
+			"title": "Cap. 06 · Contro Kaiser",
+			"away": "Kaiser",
+			"intro": "Kaiser accelera e ruba la combo: ogni errore pesa doppio."
+		},
+		{
+			"id": "match_ch07",
+			"chart": "ch07_settimo",
+			"title": "Cap. 07 · La finale",
+			"away": "Rin",
+			"intro": "Tutte le meccaniche insieme. Il finale chiede il 90%."
+		}
+	]
+}

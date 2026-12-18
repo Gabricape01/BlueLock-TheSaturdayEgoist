@@ -12,6 +12,7 @@ const MARKET = preload("res://story/nel_market.gd")
 const FIELD = preload("res://gameplay/Training.tscn")
 const RHYTHM = preload("res://story/minigames/rhythm.gd")
 const QTE = preload("res://story/minigames/qte.gd")
+const RHYTHM_MATCH = preload("res://story/minigames/rhythm_match.gd")
 const RHYTHM_CHARTS = ["ch00_replay","ch01_varchi","ch02_terzo_uomo","ch03_cambi","ch04_punto_cieco","ch05_tunnel","ch06_munchen","ch06_manshine","ch06_barcha","ch06_ubers","ch06_paris","ch06_kaiser","ch07_settimo"]
 const QTE_PACKS = ["ch00_replay","ch02_terzo_uomo","ch04_punto_cieco","ch05_decisivo","ch06_kaiser"]
 const HERO = preload("res://assets/ui/grise.svg")
@@ -430,8 +431,53 @@ func minigames():
 	btn("−",330,596,70,shift_latency.bind(-10)).name="LatencyDown"
 	btn("+",410,596,70,shift_latency.bind(10)).name="LatencyUp"
 	btn("QTE assistito   ·   "+("ON" if assist else "OFF"),510,596,330,toggle_minigame_assist).name="Assist"
+	btn("Partita a ritmo  ·  prova",885,584,330,match_menu,true).name="RhythmMatch"
 	btn("Menu principale",885,648,330,home)
 	txt("Se le note sembrano in ritardo rispetto al suono, alza il ritardo audio.",64,652,800,40,16,PALE)
+
+# Rhythm match (experimental): a chart played as a match, menu only.
+func match_list()->Array:
+	var res=load("res://story/minigames/matches.json")
+	return res.data.get("matches",[]) if res is JSON and res.data is Dictionary else []
+
+func match_menu():
+	remove_field()
+	remove_minigame()
+	screen("match_menu","PARTITA A RITMO")
+	txt("Prova sperimentale. Il brano è una partita: ogni frase è un'azione, in attacco o in difesa.",64,96,1150,40,22,PALE)
+	var rules:=["ATTACCO  ·  chiudi l'azione con l'85% di precisione = GOL.","DIFESA  ·  sotto il 70% segnano loro.","Difesa quasi perfetta = CONTROPIEDE.   In FLOW senza errori = gol sicuro.","Pareggio = RIGORI: solo il PERFETTO segna.   Per passare devi vincere."]
+	for i in rules.size():
+		txt(rules[i],64,140+i*32,1150,30,18,Color.WHITE if i<3 else GOLD)
+	var all:=match_list()
+	for i in all.size():
+		var x:int=64+i*290
+		box(x,290,272,270,Color("10233a"))
+		box(x,290,272,5,GOLD)
+		Art.headline(txt(str(all[i].title),x+14,302,248,44,22,GOLD))
+		txt(str(all[i].get("intro","")),x+14,348,248,110,16,PALE)
+		btn("Gioca"+stars_text(str(all[i].id)),x+14,486,244,start_match.bind(i),i==0).name="Match"+str(i)
+	btn("Livello   ·   "+RHYTHM.LEVEL_NAMES[rhythm_level],64,596,338,cycle_match_level).name="MatchLevel"
+	btn("Minigiochi",885,648,330,minigames)
+
+func cycle_match_level():
+	rhythm_level=(rhythm_level+1)%RHYTHM.LEVEL_NAMES.size()
+	save_prefs()
+	match_menu()
+
+func start_match(index:int):
+	var info:Dictionary=match_list()[index]
+	var data:=minigame_data("rhythm",str(info.chart))
+	if data.is_empty(): return
+	screen("minigame",str(info.title).to_upper())
+	score.silence()
+	var node=RHYTHM_MATCH.new()
+	node.setup_match(info,data,latency_ms,rhythm_level)
+	node.name="Minigame"
+	var id:=str(info.id)
+	node.finished.connect(func(ok,stars,stats): if ok: record_minigame(id,ok,stars,stats))
+	node.exit_requested.connect(match_menu.call_deferred)
+	minigame=node
+	layer.add_child(node)
 
 func shift_latency(step:int):
 	latency_ms=clampi(latency_ms+step,-200,200)
@@ -563,7 +609,7 @@ func chapter()->Dictionary:
 	return BOOK.data[state.ch]
 
 func _notification(what):
-	if what==NOTIFICATION_APPLICATION_PAUSED and not archive and not state.is_empty() and page not in ["home","extras","settings","confirm","test_chapters","sprites","touch_probe","minigames","minigame"]:
+	if what==NOTIFICATION_APPLICATION_PAUSED and not archive and not state.is_empty() and page not in ["home","extras","settings","confirm","test_chapters","sprites","touch_probe","minigames","minigame","match_menu"]:
 		write_slot()
 
 func route():
