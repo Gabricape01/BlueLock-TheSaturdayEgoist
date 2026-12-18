@@ -3,8 +3,8 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
-## V9.9.10 · Capitoli 06-07: tavole e sprite NEL (codice pronto, arte da fare)
-Cap. 07 su tavole + visual novel in bianco e nero, tavole del 06 nel flusso dei dialoghi, pose multiple per Kaiser, Noa e Master. Da fare: 50 immagini elencate in docs/arte-cap06-07.md (36 sprite, 9 tavole, 5 sfondi), poi montaggio atlas e catture nuove.
+## V9.9.10 · Capitoli 06-07: tavole e sprite NEL (sviluppata, CI da verificare)
+Cap. 07 su tavole + visual novel in bianco e nero, tavole del 06 nel flusso dei dialoghi, pose multiple per Kaiser, Noa e Master. Arte di Gabri integrata (60 pose NEL, 9 tavole, 4 sfondi). Da fare: tavola 07 «Ci sono», sfondo spogliatoi 07, prova su Android.
 
 ## V9.9.9 · Ritmo verticale a tre colonne (sviluppata, CI da verificare)
 Ritmo in portrait con tre colonne e fasce di tocco intere, finestre più larghe, brani rigenerati meno fitti (Normale ≤ 2 note/s nei tre brani principali), un BPM per brano. Nuove note doppie su ogni coppia di colonne e scatti (note lunghe su due colonne). Tolti dribbling, cambi di BPM, inversioni, scivolata e note fantasma. Fix: la colonna marcata copre davvero le note. Gate: test_minigames 194 PASS, test_story_rhythm 62 PASS, test_rhythm_match 68 PASS, 15 + 13 + 9 catture. Da fare: prova su Android (rotazione, tocchi a tre fasce), taratura difficoltà dopo la prova.

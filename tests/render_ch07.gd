@@ -13,7 +13,7 @@ func run():
 	root.add_child(a)
 	a.slow=true
 	a.start_test_chapter(6,false)
-	for beat in [[1,0,"06_kaiser_panel"],[1,2,"06_kaiser_sprite"],[1,9,"06_fermo_immagine"],[2,5,"06_noa_sprite"]]:
+	for beat in [[1,0,"06_kaiser_panel"],[1,2,"06_kaiser_sprite"],[1,9,"06_fermo_immagine"],[2,5,"06_noa_sprite"],[2,6,"06_noa_grise"]]:
 		a.state.part=beat[0]
 		a.state.line=beat[1]
 		a.dialogue()
@@ -21,7 +21,7 @@ func run():
 	a.fresh()
 	a.state.ch=7
 	a.state.flags["nel_club_id"]="munchen"
-	for beat in [[0,0,"07_ufficio_panel"],[0,1,"07_ego"],[0,4,"07_grise"],[1,0,"07_armadietto"],[1,2,"07_isagi"],[2,3,"07_sette_matita"],[2,6,"07_firma"]]:
+	for beat in [[0,0,"07_ufficio_panel"],[0,6,"07_video_sette"],[0,1,"07_ego"],[0,4,"07_grise"],[1,0,"07_armadietto"],[1,2,"07_isagi"],[2,3,"07_sette_matita"],[2,6,"07_firma"]]:
 		a.state.part=beat[0]
 		a.state.line=beat[1]
 		a.state.stage="talk"
@@ -29,7 +29,7 @@ func run():
 		await shot(beat[2])
 	a.queue_free()
 	await create_timer(0.35).timeout
-	print("PASS captured 11 chapter 06-07 screenshots")
+	print("PASS captured 13 chapter 06-07 screenshots")
 	quit()
 
 func shot(title:String):

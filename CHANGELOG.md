@@ -7,8 +7,9 @@ Dal feedback di Gabri: a Kaiser mancavano le espressioni, il cap. 06 mostrava po
 - **Tavole del cap. 06 nei dialoghi**: la tavola si apre quando cambia l'inquadratura, poi si torna agli sprite (prima solo sulle righe fuori campo). Tre tavole nuove previste (07-09), con segnaposto.
 - **Personaggi NEL con più pose**: Kaiser e Noa 10 espressioni, Prince, Lavinho, Snuffy e Loki 4 (`nel_poses` in sprite_manifest.json). Kaiser e Noa alternano le pose quando parlano, i Master passano da "parla" a "sorriso" dopo la risposta. Senza atlas resta il busto unico di nel_cast.png.
 - **Sfondi dedicati previsti** per sala e campo NEL, stanza dei colloqui, ufficio e spogliatoi del 07, con gli sfondi attuali come segnaposto.
-- Nuova cattura `tests/render_ch07.gd` (11 frame 06-07, artefatto CI).
-Test headless in locale (Godot 4.6): test_ch06 (con nuovi controlli su tavole nel flusso e pose NEL), test_visual, test_story_content, test_story_script, test_adventure 105, test_polish 34, test_immersion 60, test_ch06_market, test_ch05, test_sprite_library verdi; render_ch07 11 catture. Nessuna prova su dispositivo. Arte nuova non ancora presente: tutte le immagini nuove sono segnaposto.
+- **Arte di Gabri aggiunta**: 6 atlas NEL con 10 espressioni (Kaiser, Noa, Prince, Lavinho, Snuffy, Loki), 4 tavole del 06 (tra cui la nuova 10_noa_grise), 5 tavole del 07, 4 sfondi (sala e campo NEL, stanza colloqui, ufficio). Pose del pacchetto: neutral, smile, smirk, angry, surprised, sad, serious, determined, embarrassed, shocked. Mancano ancora la tavola 07 «Ci sono» e gli spogliatoi del 07 (restano i segnaposto).
+- Nuova cattura `tests/render_ch07.gd` (13 frame 06-07, artefatto CI).
+Test headless in locale (Godot 4.6): test_ch06 (con nuovi controlli su tavole nel flusso e pose NEL), test_visual, test_story_content, test_story_script, test_adventure 105, test_polish 34, test_immersion 60, test_ch06_market, test_ch05, test_sprite_library verdi; render_ch07 13 catture, render_ch06 17. Nessuna prova su dispositivo.
 
 ## V9.9.9 · Ritmo verticale a tre colonne
 

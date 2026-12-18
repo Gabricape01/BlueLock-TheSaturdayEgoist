@@ -62,19 +62,20 @@ func run():
 			check(a.layer.get_node("VignetteZoom/PanelArt").texture==a.shot_texture(shot),"actual NEL panel")
 			a.layer.get_node("VignetteZoom").free()
 			check(a.line_label.get_minimum_size().y<=64,"dialogue fits "+a.line_label.text)
-	check(seen.size()==9,"nine narrative illustrations")
+	check(seen.size()==10,"ten narrative illustrations")
 	# Every illustrated shot opens on its panel at least once during the dialogue.
 	var opened:Dictionary={}
 	for part in 3:
 		var scene:Dictionary=a.chapter().scenes[part]
 		for n in scene.lines.size():
 			if a.nel_panel_line(scene,n): opened[int(scene.shots[n])]=true
-	check(opened.size()==9,"every NEL panel shown in the flow")
+	check(opened.size()==10,"every NEL panel shown in the flow")
 	# NEL cast: planned poses resolve to a texture (the bust until the atlas exists).
 	for id in a.Sprites.BOOK.data.nel_cast:
 		for pose in a.Sprites.poses(id):
 			check(a.Sprites.texture(id,pose)!=null,"NEL pose "+id+" "+pose)
-	check(a.Sprites.poses("kaiser").size()==10 and a.Sprites.poses("noa").size()==10,"Kaiser and Noa expressions")
+	for id in a.Sprites.BOOK.data.nel_cast:
+		check(a.Sprites.poses(id).size()==10 and a.Sprites.nel_atlas_ready(id),"ten expressions "+id)
 	a.home()
 	var ids:Array=[]
 	var names:Array=[]

@@ -992,12 +992,12 @@ func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 	btn("Alla scelta" if not c.choices.is_empty() else "Alla fine",930,641,144,skip_lines).disabled=answer or (c.choices.is_empty() and state.line>=c.lines.size()-1)
 	btn("Avanti   →",1083,641,149,next_line,true)
 
-const NEL_SHOTS=["01_cinque_schermi","02_kaiser","03_kaiser_impact","04_noa","05_confronto","06_provino","07_anri_club","08_fermo_immagine","09_ego_scelta"]
+const NEL_SHOTS=["01_cinque_schermi","02_kaiser","03_kaiser_impact","04_noa","05_confronto","06_provino","07_anri_club","08_fermo_immagine","09_ego_scelta","10_noa_grise"]
 # Planned chapter 06 panels shown in place of the missing file until it exists.
-const NEL_SHOT_FALLBACK={7:1,8:3,9:1}
+const NEL_SHOT_FALLBACK={7:1,8:3,9:1,10:4}
 # Chapter 07 panels, by narrative beat, with an existing panel as a placeholder.
 const CH07_PANELS=["01_ufficio","02_video_sette","03_armadietto","04_ci_sono","05_sette_matita","06_firma"]
-const CH07_FALLBACK=["res://art/ch00/10_ego_monitor.webp","res://art/ch00/02_sette_gol.webp","res://art/ch00/04_notifica.webp","res://art/ch00/04_notifica.webp","res://art/ch00/07_decisione.webp","res://art/ch00/07_decisione.webp"]
+const CH07_FALLBACK=["res://art/ch00/10_ego_monitor.webp","res://art/ch00/02_sette_gol.webp","res://art/ch00/04_notifica.webp","res://art/ch07/03_armadietto.webp","res://art/ch00/07_decisione.webp","res://art/ch00/07_decisione.webp"]
 # Dedicated NEL backgrounds, with the chapter 02 rooms as placeholders.
 const NEL_ROOMS={"sala":["res://art/backgrounds/ch06/sala_nel.webp","res://art/backgrounds/ch02/sala_video.webp"],"campo":["res://art/backgrounds/ch06/campo_nel.webp","res://art/backgrounds/ch02/campo.webp"]}
 const NEL_INTERVIEW_ROOM="res://art/backgrounds/ch06/colloquio.webp"
@@ -1087,7 +1087,7 @@ static func nel_panel_line(c:Dictionary,n:int)->bool:
 	if c.lines[n][0]=="FUORI CAMPO": return true
 	return n==0 or int(c.shots[n])!=int(c.shots[n-1])
 
-const NEL_MOODS={"kaiser":["smirk","speaking","provocative","arrogant","commanding"],"noa":["serious","speaking","analytical","commanding"]}
+const NEL_MOODS={"kaiser":["smirk","smile","serious","smirk","determined"],"noa":["serious","neutral","determined","serious"]}
 
 func nel_expression(partner:String,n:int)->String:
 	if NEL_MOODS.has(partner): return NEL_MOODS[partner][n%NEL_MOODS[partner].size()]
@@ -1305,7 +1305,7 @@ func master_dialogue():
 	screen("master","06   /   COLLOQUIO  •  "+club.name.to_upper())
 	var panel:Texture2D=load("res://art/ch06/interviews/"+club.id+".png")
 	var master:String={"munchen":"noa","manshine":"prince","barcha":"lavinho","ubers":"snuffy","paris":"loki"}[club.id]
-	var actors:=[nel_actor("grise","determined" if answered else "thinking",0.26,false),nel_actor(master,"smile" if answered and Sprites.has_pose(master,"smile") else "speaking",0.74,true)]
+	var actors:=[nel_actor("grise","determined" if answered else "thinking",0.26,false),nel_actor(master,"smile" if answered else "neutral",0.74,true)]
 	var room:Texture2D=load(NEL_INTERVIEW_ROOM) if ResourceLoader.exists(NEL_INTERVIEW_ROOM,"Texture2D") else Art.place(club.background)
 	var stage:=Sprites.compose(layer,room,Rect2(36,94,1208,612),actors)
 	monochrome_stage(stage)

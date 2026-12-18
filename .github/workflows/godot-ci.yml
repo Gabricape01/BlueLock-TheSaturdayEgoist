@@ -263,12 +263,12 @@ jobs:
           path: ci-ch06/
           if-no-files-found: error
           retention-days: 7
-      - name: Capture the 11 chapter 06-07 controlled frames
+      - name: Capture the 13 chapter 06-07 controlled frames
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_ch07.gd 2>&1 | tee ci-logs/ch07-render.log
-          grep '^PASS captured 11 chapter 06-07 screenshots' ci-logs/ch07-render.log
+          grep '^PASS captured 13 chapter 06-07 screenshots' ci-logs/ch07-render.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/ch07-render.log; then exit 1; fi
-          test "$(find ci-ch07 -name '*.png' | wc -l)" -eq 11
+          test "$(find ci-ch07 -name '*.png' | wc -l)" -eq 13
       - uses: actions/upload-artifact@v4
         with:
           name: V9.9.10-Chapter07-Screenshots
