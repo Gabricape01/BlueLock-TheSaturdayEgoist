@@ -150,10 +150,13 @@ func series_tests() -> void:
 	r.free()
 	r = make(data)
 	group = series_of(r, 4)
+	step_to(r, group[0].t - 0.5)
+	var lost_before: int = r.stats.series_lost
+	var perfect_before: int = r.stats.perfect
 	for k in group.size() - 1: hit(r, group[k])
 	step_to(r, group[-1].t + 0.5)
-	check(r.stats.series_lost == 1 and group.slice(0, group.size() - 1).all(func(x): return x.state == "annulled") and r.stats.perfect == 0, "missing the last note cancels the whole series")
-	check(r.accuracy_so_far() == 0.0, "cancelled hits are worth nothing")
+	check(r.stats.series_lost == lost_before + 1 and group.slice(0, group.size() - 1).all(func(x): return x.state == "annulled") and r.stats.perfect == perfect_before, "missing the last note cancels the whole series")
+	check(r.stats.perfect == 0 and r.stats.good == 0, "cancelled hits are worth nothing")
 	r.free()
 	r = make(data)
 	group = series_of(r, 4)
@@ -177,18 +180,21 @@ func series_tests() -> void:
 	# a touch with no tile coming is an error
 	r = make(data)
 	group = series_of(r, 4)
+	step_to(r, group[0].t - 0.5)
+	var empty_before: int = r.stats.empty
+	var lost_before2: int = r.stats.series_lost
 	hit(r, group[0])
 	hit(r, group[1])
 	var empty_lane := -1
 	for lane in 4:
 		var near := false
 		for x in r.notes:
-			if x.side == lane and absf(x.t - r.t) < 0.6: near = true
+			if x.side == lane and absf(x.t - r.t) < 0.4: near = true
 		if not near:
 			empty_lane = lane
 			break
 	r.press(empty_lane)
-	check(r.stats.empty == 1 and r.stats.series_lost == 1 and group[0].state == "annulled", "an empty touch is an error and costs the series")
+	check(r.stats.empty == empty_before + 1 and r.stats.series_lost == lost_before2 + 1 and group[0].state == "annulled", "an empty touch is an error and costs the series")
 	r.free()
 	# the 3-2-1 countdown after a pause
 	r = make(data)
@@ -204,6 +210,13 @@ func series_tests() -> void:
 	var seq: Array = r.first_series()
 	check(seq.size() >= 3 and seq[0][1] == r.notes[0].side, "the preview shows the first series")
 	check(r.star_thresholds() == data.stars_lv[1], "stars use the Normale thresholds of the chart")
+	# stars come from the score: shares of a perfect run's score
+	var targets: Array = r.star_points()
+	check(targets.size() == 3 and int(targets[0]) < int(targets[1]) and int(targets[1]) < int(targets[2]) and int(targets[2]) < r.perfect_score(), "star targets in points, below the perfect score %s" % str(targets))
+	r.points = int(targets[0]) - 100
+	check(r.star_count() == 0, "one point short of the first target: no star")
+	r.points = int(targets[1])
+	check(r.star_count() == 2, "second target reached: two stars, whatever the accuracy")
 	r.free()
 	r = make(data, 3)
 	check(r.star_thresholds() == data.stars_lv[3], "World Class has its own star thresholds")
@@ -287,10 +300,9 @@ func rhythm_tests() -> void:
 			rl.free()
 		check(data.notes.size() >= 80 and data.has("bpm") and data.stars.size() == 3 and data.phases.size() >= 4, id + " chart loads with phases")
 		check(seconds >= 75.0, id + " lasts at least 75 s")
+		# Piano Tiles: one speed per song, so every tile of one row is the same height
 		var speeds: Array = data.phases.map(func(ph): return float(ph.scroll))
-		var faster := true
-		for k in range(1, speeds.size()): faster = faster and speeds[k] < speeds[k - 1]
-		check(faster, id + " scroll quickens phase after phase")
+		check(speeds.all(func(v): return is_equal_approx(v, speeds[0])), id + " one speed per song: tiles all the same height")
 		var r = RHYTHM.new()
 		r.setup(data)
 		perfect(r)

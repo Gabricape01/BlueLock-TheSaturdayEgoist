@@ -54,19 +54,12 @@ const LANE_HALF := 90.0
 const LANE_TOP := 330.0
 const TOUCH_TOP := 110.0
 const HIT_FROM_BOTTOM := 250.0
-const RADIUS := 56.0
-const HIT_RADIUS := 86.0
-# Tiles (rectangles) take the place of the round notes: the center reaches the target on the beat.
-const TILE_H := 104.0     # shortest tile and the height of the hit pads
-const TILE_MAX := 210.0   # Piano Tiles: tall, narrow tiles
-const TILE_W := 116.0
-const TILE_PAD := 8.0
 const BLUE := Color("2f7bff")
 # First note of a series: windows this much wider.
 const FIRST_BONUS := 1.3
 const SERIES_BONUS := 60
 # A touch with no tile closer than this (seconds) in its column is an error.
-const EMPTY_GUARD := 0.5
+const EMPTY_GUARD := 0.3
 const PREVIEW_TIME := 3.0
 const RESUME_TIME := 3.0
 const HOLD_GRACE := 0.15
@@ -214,6 +207,7 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 			"first": false,
 		})
 	notes.sort_custom(func(a, b): return a.t < b.t)
+	pair_rows()
 	var seen := {}
 	for n in notes:
 		if n.series >= 0 and not seen.has(n.series):
@@ -249,6 +243,19 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 	paused = false
 	resume_left = 0.0
 	fit_tiles()
+
+# Two tiles in one row are a double (Egoist and World Class add a second tile
+# to some rows); a double left alone at this level is a plain tile.
+func pair_rows() -> void:
+	var rows := {}
+	for n in notes:
+		if not n.type in ["tap", "double"]: continue
+		var key := snappedf(n.t, 0.001)
+		if not rows.has(key): rows[key] = []
+		rows[key].append(n)
+	for group in rows.values():
+		var two: bool = group.size() == 2 and group[0].side != group[1].side
+		for n in group: n.type = "double" if two else "tap"
 
 static func lane_of_side(value) -> int:
 	if value is String: return int(SIDE_KEYS.get(value, 0))
@@ -317,20 +324,6 @@ func phase_at(time: float) -> int:
 	for k in phases.size():
 		if time >= phases[k].t: i = k
 	return i
-
-# Piano Tiles look: every tile is TILE_MAX tall, its bottom edge on the beat.
-# Only a tile followed closely in its own column is cut, so they never overlap.
-func fit_tiles() -> void:
-	var travel := BASE_H - HIT_FROM_BOTTOM - (LANE_TOP + 16.0)
-	var next := {}
-	for k in range(notes.size() - 1, -1, -1):
-		var n: Dictionary = notes[k]
-		var lane: int = n.side
-		var h := TILE_MAX
-		if n.type in ["hold", "charge", "slide"]: h = TILE_H
-		elif next.has(lane): h = minf(h, (next[lane] - n.t) / scroll_at(n.t) * travel - 14.0)
-		n["h"] = clampf(h, TILE_H, TILE_MAX)
-		next[lane] = n.t
 
 func scroll_at(time: float) -> float:
 	if phases.is_empty(): return 1.6
@@ -463,7 +456,7 @@ func build() -> void:
 	under.draw.connect(paint_lanes)
 	stage.add_child(under)
 	for lane in LANES:
-		var hint := label(LANE_NAMES[lane], LANE_X[lane] - LANE_HALF, hit_y + TILE_H * 0.5 + 30.0, LANE_HALF * 2.0, 40, 22, Color.WHITE)
+		var hint := label(LANE_NAMES[lane], LANE_X[lane] - LANE_HALF, hit_y + 150.0, LANE_HALF * 2.0, 40, 22, Color(1, 1, 1, 0.6))
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		outline(hint, 6)
 	canvas = Control.new()
@@ -535,12 +528,13 @@ func build() -> void:
 	combo_label = label("", 0, LANE_TOP + 92, W, 60, 38, Color.WHITE)
 	combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	outline(combo_label, 10)
-	banner_bg = rect(Vector2(20, LANE_TOP + 270), Vector2(W - 40, 170), Color("04101fb0"))
+	# phase banner under the hit line, where it never hides the tiles coming
+	banner_bg = rect(Vector2(16, hit_y + 22), Vector2(W - 32, 196), Color("04101fe0"))
 	banner_bg.modulate.a = 0.0
-	banner = label("", 30, LANE_TOP + 276, W - 60, 56, 32, GOLD)
+	banner = label("", 30, hit_y + 30, W - 60, 56, 32, GOLD)
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	outline(banner, 10)
-	banner_sub = label("", 40, LANE_TOP + 330, W - 80, 104, 20, Color.WHITE)
+	banner_sub = label("", 40, hit_y + 86, W - 80, 124, 20, Color.WHITE)
 	banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	outline(banner_sub, 6)
 	for item in [banner, banner_sub, banner_bg]: item.modulate.a = 0.0
@@ -756,7 +750,7 @@ func announce(p: int) -> void:
 	for item in [banner, banner_sub, banner_bg]: item.modulate.a = 1.0
 	if is_inside_tree():
 		var tw := create_tween()
-		tw.tween_interval(1.8)
+		tw.tween_interval(2.0)
 		tw.tween_property(banner, "modulate:a", 0.0, 0.4)
 		tw.parallel().tween_property(banner_sub, "modulate:a", 0.0, 0.4)
 		tw.parallel().tween_property(banner_bg, "modulate:a", 0.0, 0.4)
@@ -827,7 +821,7 @@ func press(lane: int) -> void:
 # A touch where no tile is coming: an error, like a wrong key in Piano Tiles.
 func empty_tap(lane: int, now: float) -> void:
 	for n in notes:
-		if n.side == lane and n.state in ["wait", "holding", "charging"] and absf(n.t - now) <= EMPTY_GUARD: return
+		if n.side == lane and n.state in ["wait", "holding", "charging"] and absf(n.t - now) <= maxf(EMPTY_GUARD, note_late(n) + 0.02): return
 		if n.state in ["holding", "charging"] and (n.cur == lane or n.side == lane): return
 		if n.type == "slide" and n.state == "holding" and n.to == lane: return
 	if now < -0.2: return  # before the song starts nothing counts
@@ -1093,17 +1087,45 @@ func accuracy_so_far() -> float:
 	if seen == 0: return 1.0
 	return total / seen
 
-# Thresholds calibrated per level by the chart generator ("stars_lv").
+# Stars come from the SCORE: each threshold is a share of the score of a
+# perfect run at this level ("stars_lv", calibrated by the chart generator
+# with a simulated player). Rhythm matches keep their accuracy rule.
 func star_thresholds() -> Array:
 	var per: Array = chart.get("stars_lv", [])
 	if per.size() > level: return per[level]
 	return chart.get("stars", [0.6, 0.8, 0.92])
 
+func score_stars() -> bool:
+	return true
+
+static var _perfect_cache := {}
+# Score of a perfect run of this chart at this level (played once, off screen).
+func perfect_score() -> int:
+	var key := "%s|%d|%d" % [str(chart.get("id", chart.get("title", ""))), level, notes.size()]
+	if _perfect_cache.has(key): return _perfect_cache[key]
+	_perfect_cache[key] = 1 << 40  # the dry run itself needs no stars
+	var dry = load("res://story/minigames/rhythm.gd").new()
+	dry.setup(chart, false, 0.0, level)
+	dry.autoplay()
+	var best: int = maxi(1, dry.points)
+	dry.free()
+	_perfect_cache[key] = best
+	return best
+
+# Points needed for 1, 2 and 3 stars.
+func star_points() -> Array:
+	var best := perfect_score()
+	return star_thresholds().map(func(f): return int(round(float(f) * best / 100.0)) * 100)
+
 func star_count() -> int:
-	var acc := accuracy()
 	var count := 0
-	for threshold in star_thresholds():
-		if acc >= float(threshold): count += 1
+	if score_stars():
+		for need in star_points():
+			if points >= int(need): count += 1
+	else:
+		var acc := accuracy()
+		for threshold in star_thresholds():
+			if acc >= float(threshold): count += 1
 	if count == 3 and not challenge_met(): count = 2
 	return count
 
@@ -1282,9 +1304,16 @@ func end_meta() -> void:
 # Star goals, shown again in the pause menu.
 func objectives_text() -> String:
 	var th: Array = star_thresholds()
-	var lines := ["OBIETTIVI   ·   precisione finora %d%%" % roundi(accuracy_so_far() * 100.0)]
-	for k in th.size():
-		lines.append("%s   precisione %d%%" % ["★".repeat(k + 1), roundi(float(th[k]) * 100.0)])
+	var lines: Array = []
+	if score_stars():
+		th = star_points()
+		lines.append("OBIETTIVI   ·   punti finora %s" % format_points(points))
+		for k in th.size():
+			lines.append("%s   %s punti" % ["★".repeat(k + 1), format_points(int(th[k]))])
+	else:
+		lines.append("OBIETTIVI   ·   precisione finora %d%%" % roundi(accuracy_so_far() * 100.0))
+		for k in th.size():
+			lines.append("%s   precisione %d%%" % ["★".repeat(k + 1), roundi(float(th[k]) * 100.0)])
 	if challenge_text() != "": lines[lines.size() - 1] += "   +   sfida: " + challenge_text()
 	if story_mode and pass_stars > 0: lines.append("Per andare avanti nella storia servono %s" % "★".repeat(pass_stars))
 	return "\n".join(lines)
@@ -1412,23 +1441,21 @@ func paint_lanes() -> void:
 	var knob := Vector2(bar.position.x + bar.size.x * duel, bar.get_center().y)
 	under.draw_circle(knob, 15, INK)
 	under.draw_circle(knob, 11, Color.WHITE)
+	# Piano Tiles board: four flat columns side by side, thin white seams,
+	# one hit line. Tiles fill their whole column.
 	for lane in LANES:
-		var x: float = LANE_X[lane]
+		var x0: float = LANE_X[lane] - LANE_HALF
 		var c := lane_color(lane)
-		var body := Rect2(x - LANE_HALF, LANE_TOP, LANE_HALF * 2.0, H - LANE_TOP)
-		under.draw_rect(body, Color(c.darkened(0.6), 0.5 + (0.15 if flow_time > 0.0 else 0.0)))
-		under.draw_line(Vector2(x - LANE_HALF, LANE_TOP), Vector2(x - LANE_HALF, H), Color(c, 0.45), 2.0)
-		under.draw_line(Vector2(x + LANE_HALF, LANE_TOP), Vector2(x + LANE_HALF, H), Color(c, 0.45), 2.0)
-		if held[lane]: under.draw_rect(Rect2(x - LANE_HALF, hit_y - 200.0, LANE_HALF * 2.0, H - hit_y + 200.0), Color(c, 0.12))
-		for k in 10:
-			var gy := LANE_TOP + fmod(k * 90.0 + (t * 260.0 if running else 0.0), H - LANE_TOP)
-			under.draw_line(Vector2(x - LANE_HALF, gy), Vector2(x + LANE_HALF, gy), Color(1, 1, 1, 0.05), 3.0)
-		# the target: a rectangle the size of a tile on the hit line
+		under.draw_rect(Rect2(x0, LANE_TOP, LANE_HALF * 2.0, H - LANE_TOP), Color(c.darkened(0.86), 0.82 + (0.1 if flow_time > 0.0 else 0.0)))
+		under.draw_rect(Rect2(x0, LANE_TOP, LANE_HALF * 2.0, (H - LANE_TOP) * 0.35), Color(1, 1, 1, 0.025))
+		if held[lane]: under.draw_rect(Rect2(x0, LANE_TOP, LANE_HALF * 2.0, H - LANE_TOP), Color(c, 0.07))
 		var glow := flash[lane]
-		var target := tile_box(x, hit_y).grow(10.0)
-		under.draw_style_box(rounded(Color(c, 0.12 + glow * 0.25), 22), target.grow(12.0 + glow * 8.0))
-		under.draw_style_box(rounded(Color(c.darkened(0.7), 0.85), 18), target)
-		under.draw_style_box(rounded(Color(0, 0, 0, 0), 18, c.lerp(Color.WHITE, glow), 7), target)
+		if glow > 0.0: under.draw_rect(Rect2(x0, hit_y, LANE_HALF * 2.0, H - hit_y), Color(c, 0.3 * glow))
+	under.draw_rect(Rect2(0, hit_y, W, H - hit_y), Color(0, 0, 0, 0.28))
+	for k in LANES + 1:
+		var sx := clampf(k * LANE_HALF * 2.0, 1.0, W - 1.0)
+		under.draw_line(Vector2(sx, LANE_TOP), Vector2(sx, H), Color(1, 1, 1, 0.32), 2.0)
+	under.draw_rect(Rect2(0, hit_y - 2.0, W, 4.0), Color(tint.lerp(Color.WHITE, 0.5), 0.8))
 
 # The rival covers a column while a marked note is on its way there.
 func marked(lane: int) -> bool:
@@ -1469,27 +1496,66 @@ func paint_preview() -> void:
 	var seq := first_series()
 	cover.draw_rect(Rect2(0, LANE_TOP, W, H - LANE_TOP), Color(0.01, 0.03, 0.07, 0.82))
 	cover.draw_string(font, Vector2(0, LANE_TOP + 90), "PRIMA SERIE", HORIZONTAL_ALIGNMENT_CENTER, W, 40, GOLD)
-	cover.draw_string(font, Vector2(0, LANE_TOP + 130), "%d tessere: un errore e la serie è persa" % seq.size(), HORIZONTAL_ALIGNMENT_CENTER, W, 22, Color.WHITE)
+	cover.draw_string(font, Vector2(0, LANE_TOP + 130), "%d tessere in fila: un errore e la serie è persa" % seq.size(), HORIZONTAL_ALIGNMENT_CENTER, W, 22, Color.WHITE)
 	var top := LANE_TOP + 170.0
 	var bottom := hit_y - 40.0
-	var step := minf(90.0, (bottom - top) / maxf(1.0, seq.size()))
+	# the series as Piano Tiles rows: one tile per row, rows touching
+	var rows := {}
+	for item in seq: rows[snappedf(item[0], 0.001)] = true
+	var order: Array = rows.keys()
+	order.sort()
+	var step := minf(90.0, (bottom - top) / maxf(1.0, order.size()))
 	for k in seq.size():
 		var lane: int = seq[k][1]
-		var y := bottom - step * (k + 1)
-		var r := Rect2(LANE_X[lane] - LANE_HALF + 14, y + 6, LANE_HALF * 2.0 - 28, step - 12)
-		cover.draw_style_box(rounded(lane_color(lane), 14), r)
-		cover.draw_style_box(rounded(Color(0, 0, 0, 0), 14, Color.WHITE, 3), r)
-		cover.draw_string(font, Vector2(r.position.x, r.get_center().y + 10), str(k + 1), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 28, INK)
+		var row := order.find(snappedf(seq[k][0], 0.001))
+		var y := bottom - step * (row + 1)
+		var r := Rect2(LANE_X[lane] - LANE_HALF + 1.0, y, LANE_HALF * 2.0 - 2.0, step)
+		cover.draw_rect(r, lane_color(lane))
+		cover.draw_rect(Rect2(r.position, Vector2(r.size.x, 2.0)), INK)
+		if step >= 30.0: cover.draw_string(font, Vector2(r.position.x, r.get_center().y + 10), str(row + 1), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 26, INK)
 	for k2 in range(1, LANES):
 		cover.draw_line(Vector2(LANE_X[k2] - LANE_HALF, top), Vector2(LANE_X[k2] - LANE_HALF, bottom), Color(1, 1, 1, 0.35), 2.0)
 	cover.draw_string(font, Vector2(0, H - 60), "Si parte tra %d" % int(ceil(preview_left)), HORIZONTAL_ALIGNMENT_CENTER, W, 30, CYAN)
 
 func visible_state(n: Dictionary) -> bool:
-	return not n.state in ["hit", "miss", "dodged", "foul_hit", "broken", "annulled"]
+	return not n.state in ["dodged"]
 
-# Tiles: rectangles in the column color, the same look the round notes had.
-func tile_box(x: float, y: float, _scale: float = 1.0, h: float = TILE_H) -> Rect2:
-	return Rect2(x - TILE_W * 0.5, y + TILE_H * 0.5 - h, TILE_W, h)
+# Seconds of song a tile covers: one row, or the whole long note. A tile is
+# cut only if the next tile of its column comes sooner (hand-made charts).
+func fit_tiles() -> void:
+	var row := row_time()
+	var next := {}
+	for k in range(notes.size() - 1, -1, -1):
+		var n: Dictionary = notes[k]
+		var lane: int = n.side
+		var d := row
+		if n.type in LONG: d = maxf(n.len, row * 0.5)
+		elif next.has(lane): d = minf(d, next[lane] - n.t)
+		n["dur"] = maxf(d, row * 0.25)
+		next[lane] = n.t
+
+func row_time() -> float:
+	return float(chart.get("row", 1.0)) * spb
+
+func travel() -> float:
+	return hit_y - spawn_y()
+
+# Height on screen of `seconds` of song starting at `time`: tiles of one row are
+# all the same height and the next row starts exactly where a tile ends.
+func span_px(seconds: float, time: float) -> float:
+	return seconds / scroll_at(time) * travel()
+
+func tile_height(n: Dictionary) -> float:
+	return span_px(float(n.get("dur", row_time())), n.t)
+
+# A tile fills its column; its bottom edge reaches the hit line on the beat.
+func tile_box(x: float, bottom: float, h: float) -> Rect2:
+	return Rect2(x - LANE_HALF + 1.0, bottom - h, LANE_HALF * 2.0 - 2.0, h)
+
+# The part of a tile below the scoreboard.
+func clip_box(r: Rect2) -> Rect2:
+	var top := maxf(r.position.y, LANE_TOP)
+	return Rect2(r.position.x, top, r.size.x, maxf(0.0, r.end.y - top))
 
 var _boxes := {}
 func rounded(fill: Color, radius: int, border: Color = Color(0, 0, 0, 0), width: int = 0) -> StyleBoxFlat:
@@ -1506,163 +1572,126 @@ func rounded(fill: Color, radius: int, border: Color = Color(0, 0, 0, 0), width:
 	_boxes[key] = box
 	return box
 
-func draw_tile(r: Rect2, fill: Color, rim: Color = Color.WHITE, glow: bool = true) -> void:
-	if glow: canvas.draw_style_box(rounded(Color(fill, 0.3), 20), r.grow(6.0))
-	canvas.draw_style_box(rounded(fill, 16), r)
-	canvas.draw_style_box(rounded(Color(1, 1, 1, 0.32), 10), Rect2(r.position + Vector2(10, 8), Vector2(r.size.x * 0.42, minf(26.0, r.size.y * 0.24))))
-	canvas.draw_style_box(rounded(Color(0, 0, 0, 0), 16, rim, 4), r)
+# Flat Piano Tiles key: solid color, a darker foot, a dark seam on top so two
+# tiles stacked in one column still read as two.
+func draw_tile(r: Rect2, fill: Color, lit: bool = true) -> void:
+	var c := clip_box(r)
+	if c.size.y <= 0.5: return
+	canvas.draw_rect(c, fill)
+	if lit:
+		canvas.draw_rect(clip_box(Rect2(r.position.x, r.end.y - minf(16.0, r.size.y * 0.12), r.size.x, minf(16.0, r.size.y * 0.12))), fill.darkened(0.3))
+		canvas.draw_rect(clip_box(Rect2(r.position.x + 10.0, r.position.y + 10.0, 6.0, maxf(0.0, r.size.y - 36.0))), Color(1, 1, 1, 0.22))
+	if r.position.y >= LANE_TOP: canvas.draw_rect(Rect2(r.position.x, r.position.y, r.size.x, 3.0), Color(INK, 0.85))
+
+# Color of a tile after it was judged: played tiles go dark like in Piano
+# Tiles, missed ones turn red.
+func spent_color(n: Dictionary, c: Color) -> Color:
+	match n.state:
+		"miss", "foul_hit", "broken": return Color(RED, 0.75)
+		"annulled": return Color(RED.darkened(0.5), 0.45)
+	return Color(c.lerp(Color.WHITE, 0.5), 0.16)
 
 func paint() -> void:
 	var font := ThemeDB.fallback_font
-	paint_series_links()
 	paint_chains()
 	for n in notes:
 		if not visible_state(n): continue
 		var p := progress_of(n.t)
-		if p < -0.02: continue
-		if n.late and p < LATE_SHOW: continue
-		var y := y_at(p)
-		if y > hit_y + 120.0 and not n.state in ["holding", "charging"]: continue
+		var bottom := y_at(p)
+		var h := tile_height(n)
+		if bottom <= LANE_TOP or bottom - h >= H: continue
+		if n.late and p < LATE_SHOW and n.state == "wait": continue
 		var x: float = note_x(n, p)
-		var scale := 1.0
-		var r := RADIUS * scale
 		var c := lane_color(n.side)
-		if n.jump:
+		var live: bool = n.state in ["wait", "holding", "charging"]
+		if n.jump and n.state == "wait":
 			if p < JUMP_AT + 0.08: c = lane_color(n.from)
 			if p < JUMP_AT + 0.1:
 				var wy := y_at(JUMP_AT)
 				var wx: float = LANE_X[n.from]
 				canvas.draw_rect(Rect2(wx - LANE_HALF + 8.0, wy - 10.0, LANE_HALF * 2.0 - 16.0, 20.0), Color(RED, 0.9))
 				canvas.draw_string(font, Vector2(wx - LANE_HALF, wy - 16), "MURO", HORIZONTAL_ALIGNMENT_CENTER, LANE_HALF * 2.0, 22, RED)
-		var box := tile_box(x, y, scale, float(n.get("h", TILE_H)))
-		if box.position.y < LANE_TOP + 8.0:   # tiles slide out from under the scoreboard
-			box = Rect2(box.position.x, LANE_TOP + 8.0, box.size.x, box.end.y - LANE_TOP - 8.0)
-			if box.size.y < 12.0: continue
-		if n.chain >= 0: canvas.draw_style_box(rounded(Color(0, 0, 0, 0), 20, GOLD, 5), box.grow(9.0 * scale))
-		if n.late: canvas.draw_style_box(rounded(Color(RED, 0.35), 22), box.grow(14.0 * scale))
-		if n.type == "charge":
-			paint_charge(n, p, r)
-			continue
+		var box := tile_box(x, bottom, h)
 		if n.type == "slide":
-			paint_slide(n, p, r)
+			paint_slide(n, bottom, live)
 			continue
-		if n.type == "hold":
-			var tail := y_at(progress_of(n.t + n.len))
-			var head := hit_y if n.state == "holding" else y
-			if head > tail:
-				var w := box.size.x * 0.3
-				canvas.draw_rect(Rect2(x - w, tail, w * 2.0, head - tail), Color(c, 0.55 if n.state == "holding" else 0.4))
-				canvas.draw_rect(Rect2(x - w, tail, w * 2.0, head - tail), Color.WHITE, false, 3.0)
-			if n.state == "holding": continue
+		if n.type == "charge":
+			paint_charge(n, box, live)
+			continue
 		if n.type == "foul":
-			draw_tile(box, Color("b3202c"), Color.WHITE, false)
-			var k := minf(box.size.x, box.size.y) * 0.25
-			var m := box.get_center()
-			canvas.draw_line(m + Vector2(-k, -k), m + Vector2(k, k), Color.WHITE, 6.0 * scale)
-			canvas.draw_line(m + Vector2(-k, k), m + Vector2(k, -k), Color.WHITE, 6.0 * scale)
-			canvas.draw_string(font, Vector2(box.position.x, box.end.y + 22 * scale), "FALLO", HORIZONTAL_ALIGNMENT_CENTER, box.size.x, int(18 * scale), RED)
+			draw_tile(box, Color("b3202c") if n.state == "wait" else Color(RED, 0.4), n.state == "wait")
+			var cb := clip_box(box)
+			if cb.size.y > 40.0:
+				var k := minf(cb.size.x, cb.size.y) * 0.2
+				var m := cb.get_center()
+				canvas.draw_line(m + Vector2(-k, -k), m + Vector2(k, k), Color.WHITE, 6.0)
+				canvas.draw_line(m + Vector2(-k, k), m + Vector2(k, -k), Color.WHITE, 6.0)
+				canvas.draw_string(font, Vector2(cb.position.x, m.y + k + 30.0), "FALLO", HORIZONTAL_ALIGNMENT_CENTER, cb.size.x, 18, Color.WHITE)
 			continue
 		var fill := GOLD if n.type == "shot" else c
-		draw_tile(box, fill)
-		if n.type in ["double", "shot"]:
-			canvas.draw_style_box(rounded(Color(0, 0, 0, 0), 22, Color.WHITE, 4), box.grow(10.0 * scale))
-		if n.type == "shot":
-			canvas.draw_string(font, Vector2(box.position.x, box.get_center().y + 9 * scale), "TIRO", HORIZONTAL_ALIGNMENT_CENTER, box.size.x, int(26 * scale), INK)
-	paint_doubles()
+		if not live: fill = spent_color(n, fill)
+		draw_tile(box, fill, live)
+		if n.late and live: canvas.draw_rect(clip_box(box), Color(RED, 0.9), false, 4.0)
+		if n.type == "hold" and live: paint_held_fill(n, box, c)
+		if n.type == "shot" and live:
+			canvas.draw_string(font, Vector2(box.position.x, minf(box.end.y, H) - box.size.y * 0.5 + 10.0), "TIRO", HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 28, INK)
 
-# Thin line joining the tiles of the same series, so a series reads as one run.
-func paint_series_links() -> void:
-	var last := {}
-	for n in notes:
-		if n.series < 0 or n.state != "wait" or n.type == "foul": continue
-		var p := progress_of(n.t)
-		if p < -0.02 or p > 1.1 or (n.late and p < LATE_SHOW): continue
-		var pt := Vector2(note_x(n, p), y_at(p))
-		if last.has(n.series):
-			canvas.draw_line(last[n.series], pt, Color(1, 1, 1, 0.22), 6.0)
-		last[n.series] = pt
+# Long tile: the part already past the hit line lights up while the thumb
+# holds it, a white core shows it must be held.
+func paint_held_fill(n: Dictionary, box: Rect2, c: Color) -> void:
+	var core := Rect2(box.get_center().x - 7.0, box.position.y + 14.0, 14.0, maxf(0.0, box.size.y - 28.0))
+	canvas.draw_rect(clip_box(core), Color(1, 1, 1, 0.55))
+	if n.state in ["holding", "charging"]:
+		var lit := Rect2(box.position.x, maxf(box.position.y, hit_y), box.size.x, 0.0)
+		lit.size.y = maxf(0.0, box.end.y - lit.position.y)
+		canvas.draw_rect(lit, Color(c.lerp(Color.WHITE, 0.55), 0.9))
 
-# Double notes: a white bar joins the two tiles that go together.
-func paint_doubles() -> void:
-	for n in notes:
-		if not n.type in ["double", "shot"] or n.state != "wait": continue
-		var mate := partner(n)
-		if mate.is_empty() or mate.side < n.side: continue
-		var p := progress_of(n.t)
-		if p < -0.02 or p > 1.15 or (n.late and p < LATE_SHOW): continue
-		var y := y_at(p)
-		var scale := 1.0
-		var a := Vector2(note_x(n, p), y)
-		var b := Vector2(note_x(mate, p), y)
-		canvas.draw_line(a, b, Color(INK, 0.8), 18.0 * scale)
-		canvas.draw_line(a, b, GOLD if n.type == "shot" else Color.WHITE, 9.0 * scale)
-
-# Slide: a trail that runs down its column and turns into the next one; the
-# tile rides its head. While held, the target column lights up.
+# Slide: a long tile that starts in its column and continues, after the turn,
+# in the column next to it. The thumb slides across at the arrow.
 func slide_x(n: Dictionary, time: float) -> float:
 	return lerpf(LANE_X[n.side], LANE_X[n.to], smoothstep(n.ts - 0.1, n.ts + 0.1, time))
 
-func paint_slide(n: Dictionary, p: float, r: float) -> void:
+func paint_slide(n: Dictionary, bottom: float, live: bool) -> void:
 	var font := ThemeDB.fallback_font
-	var now := t - latency
-	var holding: bool = n.state == "holding"
-	var from: float = maxf(n.t, now) if holding else n.t
-	var pts := PackedVector2Array()
-	for k in 33:
-		var time := lerpf(from, n.t + n.len, float(k) / 32.0)
-		var q := progress_of(time)
-		if q < -0.02: break
-		var yy := y_at(minf(q, 1.0)) if holding else y_at(q)
-		pts.append(Vector2(slide_x(n, time), yy))
-	var c := lane_color(n.to)
-	if pts.size() >= 2:
-		canvas.draw_polyline(pts, Color(INK, 0.7), r * 1.25 + 8.0)
-		canvas.draw_polyline(pts, Color(c, 0.75), r * 1.25)
-		canvas.draw_polyline(pts, Color(1, 1, 1, 0.85), 3.0)
-	var turn_q := progress_of(n.ts)
-	if turn_q > -0.02 and not n.moved:
-		var ty := y_at(minf(turn_q, 1.0))
+	var low_h := span_px(n.ts - n.t, n.t)
+	var high_h := span_px(n.t + n.len - n.ts, n.t)
+	var c0 := lane_color(n.side)
+	var c1 := lane_color(n.to)
+	var low := tile_box(LANE_X[n.side], bottom, low_h)
+	var high := tile_box(LANE_X[n.to], bottom - low_h, high_h)
+	draw_tile(low, c0 if live else spent_color(n, c0), live)
+	draw_tile(high, c1 if live else spent_color(n, c1), live)
+	if not live: return
+	paint_held_fill(n, low, c0)
+	if n.moved: paint_held_fill(n, high, c1)
+	var turn := low.position.y
+	if turn > LANE_TOP + 20.0:
 		var dir := 1.0 if n.to > n.side else -1.0
 		var mid := (LANE_X[n.side] + LANE_X[n.to]) * 0.5
-		var a := r * 0.5
-		canvas.draw_colored_polygon(PackedVector2Array([Vector2(mid + dir * a, ty), Vector2(mid - dir * a * 0.6, ty - a), Vector2(mid - dir * a * 0.6, ty + a)]), Color.WHITE)
-	var hx: float = slide_x(n, from)
-	var hy: float = hit_y if holding else y_at(p)
-	draw_tile(tile_box(hx, hy, r / RADIUS), lane_color(n.side) if not n.moved else c)
-	if holding and not n.moved:
-		var ready: bool = now >= n.ts - SLIDE_EARLY
-		canvas.draw_string(font, Vector2(LANE_X[n.to] - LANE_HALF, hit_y - TILE_H * 0.5 - 24), "SCIVOLA QUI" if ready else "TIENI", HORIZONTAL_ALIGNMENT_CENTER, LANE_HALF * 2.0, 22, GREEN if ready else GOLD)
-		canvas.draw_style_box(rounded(Color(0, 0, 0, 0), 20, GREEN if ready else Color(GOLD, 0.6), 6), tile_box(LANE_X[n.to], hit_y).grow(14.0))
-	elif not holding:
-		canvas.draw_string(font, Vector2(hx - 90, hy + TILE_H * 0.5 * r / RADIUS + 24), "SCATTO", HORIZONTAL_ALIGNMENT_CENTER, 180, 18, c)
+		var a := 30.0
+		canvas.draw_colored_polygon(PackedVector2Array([Vector2(mid + dir * a, turn), Vector2(mid - dir * a * 0.6, turn - a), Vector2(mid - dir * a * 0.6, turn + a)]), Color.WHITE)
+	if n.state == "holding" and not n.moved:
+		var ready: bool = (t - latency) >= n.ts - SLIDE_EARLY
+		canvas.draw_string(font, Vector2(LANE_X[n.to] - LANE_HALF, hit_y - 24), "SCIVOLA QUI" if ready else "TIENI", HORIZONTAL_ALIGNMENT_CENTER, LANE_HALF * 2.0, 22, GREEN if ready else GOLD)
+	elif n.state == "wait" and bottom > LANE_TOP + 30.0:
+		canvas.draw_string(font, Vector2(low.position.x, minf(bottom, H) - 22.0), "SCATTO", HORIZONTAL_ALIGNMENT_CENTER, low.size.x, 20, INK)
 
-# Charged shot (outer columns only): a gold bar ending in a target; while
-# charging a bar fills up and turns green when it is time to let go.
-func paint_charge(n: Dictionary, p: float, r: float) -> void:
+# Charged shot (outer columns only): a long gold tile; let go when its top edge
+# (the gold bar) reaches the hit line.
+func paint_charge(n: Dictionary, box: Rect2, live: bool) -> void:
 	var font := ThemeDB.fallback_font
 	var now := t - latency
-	var x: float = LANE_X[n.side]
-	var tail := y_at(progress_of(n.t + n.len))
-	var head := hit_y if n.state == "charging" else y_at(p)
-	var w := LANE_HALF * 0.4
-	if head > tail:
-		canvas.draw_rect(Rect2(x - w, tail, w * 2.0, head - tail), Color(GOLD, 0.45 if n.state == "charging" else 0.3))
-		canvas.draw_rect(Rect2(x - w, tail, w * 2.0, head - tail), Color.WHITE, false, 2.0)
-	if progress_of(n.t + n.len) > -0.02:
-		var target := Rect2(x - LANE_HALF + 18, tail - 16, LANE_HALF * 2.0 - 36, 32)
-		canvas.draw_style_box(rounded(Color(0, 0, 0, 0), 10, GOLD, 6), target)
-		canvas.draw_string(font, Vector2(x - 80, tail - 24), "LASCIA!", HORIZONTAL_ALIGNMENT_CENTER, 160, 20, GOLD)
+	draw_tile(box, GOLD if live else spent_color(n, GOLD), live)
+	if not live: return
+	var ready: bool = n.state == "charging" and absf(now - (n.t + n.len)) <= window()
+	if box.position.y > LANE_TOP:
+		canvas.draw_rect(Rect2(box.position.x, box.position.y, box.size.x, 12.0), GREEN if ready else Color.WHITE)
+		canvas.draw_string(font, Vector2(box.position.x, box.position.y + 40.0), "LASCIA!", HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 22, INK)
+	paint_held_fill(n, box, GREEN if ready else GOLD)
 	if n.state == "charging":
-		var k := clampf((now - n.t) / maxf(0.01, n.len), 0.0, 1.0)
-		var ready := absf(now - (n.t + n.len)) <= window()
-		var box := tile_box(x, hit_y).grow(14.0)
-		canvas.draw_rect(Rect2(box.position.x, box.end.y + 6, box.size.x * k, 12), GREEN if ready else GOLD)
-		canvas.draw_style_box(rounded(Color(0, 0, 0, 0), 20, GREEN if ready else GOLD, 8), box)
-		canvas.draw_string(font, Vector2(x - 110, hit_y - TILE_H * 0.5 - 26), "TIRA!" if ready else "CARICA", HORIZONTAL_ALIGNMENT_CENTER, 220, 26, GREEN if ready else GOLD)
-		return
-	var hb := tile_box(x, head, r / RADIUS)
-	draw_tile(hb, GOLD)
-	canvas.draw_string(font, Vector2(hb.position.x, hb.get_center().y + 8), "TIENI", HORIZONTAL_ALIGNMENT_CENTER, hb.size.x, int(22 * clampf(p, 0.55, 1.0)), INK)
+		canvas.draw_string(font, Vector2(LANE_X[n.side] - 110, hit_y - 26), "TIRA!" if ready else "CARICA", HORIZONTAL_ALIGNMENT_CENTER, 220, 26, GREEN if ready else GOLD)
+	elif box.end.y > LANE_TOP + 40.0:
+		canvas.draw_string(font, Vector2(box.position.x, minf(box.end.y, H) - 24.0), "TIENI", HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 22, INK)
 
 # Column x of a note; a "jump" note slides to its real column at the wall.
 func note_x(n: Dictionary, p: float) -> float:
