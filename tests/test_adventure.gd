@@ -20,7 +20,7 @@ func journey():
 		a.next_line()
 		for scene_id in 3:
 			a.skip_lines()
-			a.choose(1)
+			if not a.current_scene().choices.is_empty(): a.choose(1)
 			a.next_line()
 		if i in [0,7]:
 			check(a.page=="rhythm" and a.minigame.chart.id==a.story_track() and a.minigame.level==a.story_level(),"chapter track "+str(i))

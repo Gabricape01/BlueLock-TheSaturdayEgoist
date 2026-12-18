@@ -43,17 +43,18 @@ func run():
 				spoken_count+=1
 			check(a.line_label.text==c.lines[line][1],"dialogue text")
 			a.next_line()
-		panel(int(c.choice_panel))
-		var snapshot:Dictionary=a.state.duplicate(true)
-		for pick in c.choices.size():
-			a.state=snapshot.duplicate(true)
-			a.choose(pick)
-			panel(int(c.reply_panels[pick]))
-			check(a.line_label.text==c.reply[pick],"choice reply")
-			a.resume("auto")
-			panel(int(c.reply_panels[pick]))
-		a.next_line()
-	check(spoken_count==30,"all dialogue beats use sprites")
+		if not c.choices.is_empty():
+			panel(int(c.choice_panel))
+			var snapshot:Dictionary=a.state.duplicate(true)
+			for pick in c.choices.size():
+				a.state=snapshot.duplicate(true)
+				a.choose(pick)
+				panel(int(c.reply_panels[pick]))
+				check(a.line_label.text==c.reply[pick],"choice reply")
+				a.resume("auto")
+				panel(int(c.reply_panels[pick]))
+			a.next_line()
+	check(spoken_count==31,"all dialogue beats use sprites")
 	for path in a.Art.CH00_PANELS:
 		check(ResourceLoader.exists(path),"retained panel "+path)
 	check(a.page=="rhythm" and a.minigame.chart.id=="ch00_replay","chapter 00 replay Rhythm")
@@ -64,7 +65,7 @@ func run():
 	a.read_chapter(0)
 	for scene_id in 3:
 		a.skip_lines()
-		a.choose(0)
+		if not a.current_scene().choices.is_empty(): a.choose(0)
 		a.next_line()
 	check(a.read_slot("auto")==before,"archive does not modify campaign")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(a.prefix+"auto.json"))

@@ -3,6 +3,9 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.9.8 · Nuovo copione narrativo (sviluppata, CI da verificare)
+Scene, richiami, colloqui dei club e finale per club dal Copione V9.9.8. Dettagli in CHANGELOG.md.
+
 ## V9.9.3-match · Partita a ritmo (sperimentale, CI da verificare)
 Brano = partita: azioni attacco/difesa, gol a soglia, contropiede, gol in Flow, rigori. Solo nel menu Minigiochi. Gate: test_rhythm_match 68 PASS, 9 catture, APK in CI. Da decidere dopo prova su Android: tenerla e collegarla alle partite dei cap. 02, 05, 06, 07 nella storia, taratura soglie.
 

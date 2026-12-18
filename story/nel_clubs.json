@@ -8,15 +8,15 @@
     "background": "sala_video",
     "scenario": 2,
     "accent": "d85843",
-    "opening": "Il tuo destro è potente, Grise. Non mi interessa il rumore del tiro: voglio sapere perché scegli quel preciso istante.",
-    "question": "Quale principio porterai in campo?",
+    "opening": "191 gol in 38 partite. Hai già dimostrato che sai segnare, Grise. Non ti sto chiedendo un tiro più forte: voglio capire quanto ti costa ottenere quello che hai già.",
+    "question": "Quale parte della tua finalizzazione vuoi rendere più affidabile?",
     "choices": [
-      "Cerco il tiro più efficiente.",
-      "Attacco lo spazio prima del tiro."
+      "Voglio trovare il tiro più efficace, anche se non è il più bello.",
+      "Voglio guadagnarmi lo spazio prima che arrivi il pallone."
     ],
     "replies": [
-      "Allora valuta la posizione del portiere. Un tiro preciso fatto presto può valere più di uno spettacolare.",
-      "Crea la finestra prima che arrivi il pallone. Misureremo quanto spazio hai guadagnato, non quanto forte hai corso."
+      "Allora smetti di cercare il gesto più impressionante. Guarda il portiere: se ti concede un angolo e un istante, usali.",
+      "Misureremo due cose: quanto spazio crei e quanto ne resta quando ricevi. Correre senza ottenere un vantaggio non vale niente."
     ],
     "focus": [
       "Efficienza del tiro",
@@ -24,9 +24,10 @@
     ],
     "code": "BM",
     "verdict": [
-      "Hai scelto il momento giusto per calciare.",
-      "Guarda il portiere prima di caricare il destro."
-    ]
+      "Hai calciato quando la porta era ancora aperta. Questo è ciò che cercavo.",
+      "Il tiro è già potente. La prossima volta leggi il portiere prima di caricare."
+    ],
+    "clause": "Clausola del club: ogni tiro deve avere una ragione."
   },
   {
     "id": "manshine",
@@ -37,15 +38,15 @@
     "background": "palestra",
     "scenario": 8,
     "accent": "73c9ed",
-    "opening": "Hai già la potenza. Ma il primo passo ti costa tempo e il sinistro ti limita. Il fisico deve servire la tua idea di gioco.",
-    "question": "Su quale limite vuoi lavorare?",
+    "opening": "Bel destro, Grise. Se avessi anche un primo passo esplosivo e un sinistro su cui contare, il difensore dovrebbe preoccuparsi di molte più cose. È qui che entriamo in gioco noi.",
+    "question": "Dimmi: quale limite vuoi smettere di trascinarti dietro?",
     "choices": [
-      "Miglioro il primo passo.",
-      "Rendo stabile il tiro col sinistro."
+      "Voglio vincere il primo metro.",
+      "Voglio un sinistro che non mi tradisca sotto pressione."
     ],
     "replies": [
-      "Cercheremo una partenza corta e controllata. Se vinci il primo metro, non devi vincere tutti gli altri.",
-      "Prima equilibrio, poi forza. Il piede debole diventa un'opzione vera soltanto quando puoi usarlo sotto pressione."
+      "Ottima scelta! Il primo metro non lo vinci agitando le braccia: lo vinci partendo in equilibrio. Prepariamo il tuo corpo per quella situazione.",
+      "Prima stabilità, poi potenza. Non mi interessa che tu faccia un gran gol in allenamento. Voglio che ti venga naturale farlo con un uomo addosso."
     ],
     "focus": [
       "Accelerazione iniziale",
@@ -53,9 +54,10 @@
     ],
     "code": "MC",
     "verdict": [
-      "Sei rimasto in equilibrio anche sotto pressione.",
-      "Riparti dal piede di appoggio."
-    ]
+      "Ecco il movimento che cercavo. Sei rimasto stabile anche sotto pressione.",
+      "Non cercare altra forza. Ricomincia dall'appoggio e riprova."
+    ],
+    "clause": "Clausola del club: primo metro e sinistro in programma."
   },
   {
     "id": "barcha",
@@ -66,15 +68,15 @@
     "background": "campo",
     "scenario": 4,
     "accent": "f2b64f",
-    "opening": "Quando prepari sempre lo stesso tiro, il difensore conosce già il finale. Voglio vedere una soluzione che nasca davanti a lui.",
-    "question": "Come sorprenderai il marcatore?",
+    "opening": "Tutto bene, eh? Hai un destro che fa paura. Ma se io fossi il tuo difensore, saprei già come finisce ogni volta che lo carichi. Che noia!",
+    "question": "Che cosa gli fai vedere, un secondo prima di sorprenderlo?",
     "choices": [
-      "Cambio la traiettoria.",
-      "Uso una finta prima del tiro."
+      "Una traiettoria che non si aspetta.",
+      "Un dribbling che gli faccia perdere l'appoggio."
     ],
     "replies": [
-      "Leggi il corpo del portiere, poi disegna la curva. La fantasia serve a trovare una porta che sembrava chiusa.",
-      "Non fare la finta per bellezza. Aspetta che il difensore sposti il peso e usa subito il varco."
+      "Bello. Leggi dove si prepara a parare il portiere e lascia che il tiro gli arrivi da un'altra parte. Non fare una curva solo per il gusto di farla.",
+      "Balla quanto vuoi, ma fallo reagire davvero. Appena sposta il peso, attacca il varco: non aspettare che finisca di ammirarti."
     ],
     "focus": [
       "Traiettoria creativa",
@@ -82,9 +84,10 @@
     ],
     "code": "FCB",
     "verdict": [
-      "Hai nascosto la traiettoria fino al contatto.",
-      "Cambia ritmo prima del gesto."
-    ]
+      "Ah! Stavolta non sapeva dove guardare. Ho visto qualcosa di tuo.",
+      "Stai ancora annunciando quello che farai. Cambia ritmo prima del gesto."
+    ],
+    "clause": "Clausola del club: sorprendere, anche i compagni."
   },
   {
     "id": "ubers",
@@ -95,15 +98,15 @@
     "background": "sala_video",
     "scenario": 5,
     "accent": "c1cbd9",
-    "opening": "Una punta non aspetta che la partita diventi semplice. Organizza il movimento che porta al tiro, anche quando non ha il pallone.",
-    "question": "Come costruirai l'occasione?",
+    "opening": "Hai visto il tuo dossier? Segni più di cinque gol a partita eppure sai già che segnare tanto non sempre significa vincere. Una punta può influenzare la partita anche quando non tocca la palla.",
+    "question": "Come vuoi costruire l'occasione prima del tiro?",
     "choices": [
-      "Leggo prima le linee difensive.",
-      "Cerco una combinazione a due."
+      "Scelgo quale linea difensiva mettere in crisi.",
+      "Preparo una combinazione a due con un ritorno."
     ],
     "replies": [
-      "Individua il difensore che deve scegliere tra te e il compagno. È lì che puoi rompere la struttura.",
-      "La sponda deve avere un seguito. Decidi già dove ricevere il ritorno prima di liberarti del pallone."
+      "Studia chi deve scegliere fra te e il tuo compagno. Se lo costringi a decidere all'ultimo, la struttura perde un pezzo.",
+      "Non passare il pallone e poi cercare qualcosa da fare. Decidi prima dove riceverai: è il ritorno che giustifica il primo passaggio."
     ],
     "focus": [
       "Lettura difensiva",
@@ -111,9 +114,10 @@
     ],
     "code": "UB",
     "verdict": [
-      "Hai letto la linea prima che si aprisse.",
-      "Individua il secondo movimento."
-    ]
+      "Hai scelto il varco prima che esistesse. Hai costruito la tua occasione.",
+      "Non guardare soltanto la prima soluzione. La seconda è quella che ti serve."
+    ],
+    "clause": "Clausola del club: sempre una seconda soluzione pronta."
   },
   {
     "id": "paris",
@@ -124,15 +128,15 @@
     "background": "arena",
     "scenario": 7,
     "accent": "b49afb",
-    "opening": "Non devi essere il più veloce su trenta metri. Devi capire dove finirà l'azione prima del giocatore che ti marca.",
-    "question": "Dove vuoi guadagnare tempo?",
+    "opening": "Ti hanno già detto che devi diventare più veloce? Io ti direi di arrivare prima. Non significa necessariamente la stessa cosa.",
+    "question": "Dove pensi di poter guadagnare quell'istante?",
     "choices": [
-      "Decido prima di ricevere.",
-      "Parto sul punto cieco."
+      "Prendo la decisione prima che mi arrivi la palla.",
+      "Parto appena il marcatore mi perde di vista."
     ],
     "replies": [
-      "Controlla la posizione dei compagni prima del passaggio. Quando arriva la palla, la decisione deve essere pronta.",
-      "Studia la spalla del difensore. Parti mentre guarda il pallone e non quando ti ha già visto."
+      "Prima di ricevere devi già sapere chi hai intorno. Se la decisione è pronta, l'avversario ha un problema ancora prima che tu tocchi il pallone.",
+      "Osserva la spalla del marcatore, non soltanto il punto d'arrivo. Parti mentre cerca la palla e fai sì che debba rincorrerti."
     ],
     "focus": [
       "Decisione anticipata",
@@ -140,8 +144,9 @@
     ],
     "code": "PXG",
     "verdict": [
-      "Hai guadagnato tempo prima di ricevere.",
-      "Anticipa la scelta di un passo."
-    ]
+      "Hai guadagnato il vantaggio prima del tocco. Bene.",
+      "Non ti serve necessariamente correre di più. Devi anticipare la scelta."
+    ],
+    "clause": "Clausola del club: arrivare prima del pallone."
   }
 ]

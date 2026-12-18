@@ -62,7 +62,7 @@ jobs:
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/import.log; then exit 1; fi
       - name: Campaign save, routing and playable pair drill
         run: |
-          for test in test_adventure test_story_pair test_story_content test_visual test_immersion test_polish test_balance test_ch00 test_ch01 test_ch02 test_ch03 test_ch04 test_ch05 test_ch06 test_ch06_market test_sprite_library test_minigames test_hero test_story_rhythm; do
+          for test in test_adventure test_story_pair test_story_content test_story_script test_visual test_immersion test_polish test_balance test_ch00 test_ch01 test_ch02 test_ch03 test_ch04 test_ch05 test_ch06 test_ch06_market test_sprite_library test_minigames test_hero test_story_rhythm; do
             timeout 90s godot --headless --path . --script tests/$test.gd 2>&1 | tee ci-logs/$test.log
             if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/$test.log; then exit 1; fi
           done
@@ -203,48 +203,48 @@ jobs:
           path: ci-ch00/
           if-no-files-found: error
           retention-days: 7
-      - name: Capture the 24 chapter 01 frames
+      - name: Capture the 25 chapter 01 frames
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_ch01.gd 2>&1 | tee ci-logs/ch01-render.log
-          grep '^PASS captured 24 chapter 01 screenshots' ci-logs/ch01-render.log
+          grep '^PASS captured 25 chapter 01 screenshots' ci-logs/ch01-render.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/ch01-render.log | grep -vE '^ERROR: [0-9]+ resources still in use at exit'; then exit 1; fi
-          test "$(find ci-ch01 -name '*.png' | wc -l)" -eq 24
+          test "$(find ci-ch01 -name '*.png' | wc -l)" -eq 25
       - uses: actions/upload-artifact@v4
         with:
           name: V9.9.8-Chapter01-Screenshots
           path: ci-ch01/
           if-no-files-found: error
           retention-days: 7
-      - name: Capture the 34 chapter 02 frames
+      - name: Capture the 33 chapter 02 frames
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_ch02.gd 2>&1 | tee ci-logs/ch02-render.log
-          grep '^PASS captured 34 chapter 02 screenshots' ci-logs/ch02-render.log
+          grep '^PASS captured 33 chapter 02 screenshots' ci-logs/ch02-render.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/ch02-render.log | grep -vE '^ERROR: [0-9]+ resources still in use at exit'; then exit 1; fi
-          test "$(find ci-ch02 -name '*.png' | wc -l)" -eq 34
+          test "$(find ci-ch02 -name '*.png' | wc -l)" -eq 33
       - uses: actions/upload-artifact@v4
         with:
           name: V9.9.8-Chapter02-Screenshots
           path: ci-ch02/
           if-no-files-found: error
           retention-days: 7
-      - name: Capture the 30 chapter 03 frames
+      - name: Capture the 29 chapter 03 frames
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_ch03.gd 2>&1 | tee ci-logs/ch03-render.log
-          grep '^PASS captured 30 chapter 03 screenshots' ci-logs/ch03-render.log
+          grep '^PASS captured 29 chapter 03 screenshots' ci-logs/ch03-render.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/ch03-render.log | grep -vE '^ERROR: [0-9]+ resources still in use at exit'; then exit 1; fi
-          test "$(find ci-ch03 -name '*.png' | wc -l)" -eq 30
+          test "$(find ci-ch03 -name '*.png' | wc -l)" -eq 29
       - uses: actions/upload-artifact@v4
         with:
           name: V9.9.8-Chapter03-Screenshots
           path: ci-ch03/
           if-no-files-found: error
           retention-days: 7
-      - name: Capture the 31 chapter 04 frames
+      - name: Capture the 30 chapter 04 frames
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_ch04.gd 2>&1 | tee ci-logs/ch04-render.log
-          grep '^PASS captured 31 chapter 04 screenshots' ci-logs/ch04-render.log
+          grep '^PASS captured 30 chapter 04 screenshots' ci-logs/ch04-render.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/ch04-render.log | grep -vE '^ERROR: [0-9]+ resources still in use at exit'; then exit 1; fi
-          test "$(find ci-ch04 -name '*.png' | wc -l)" -eq 31
+          test "$(find ci-ch04 -name '*.png' | wc -l)" -eq 30
       - uses: actions/upload-artifact@v4
         with:
           name: V9.9.8-Chapter04-Screenshots

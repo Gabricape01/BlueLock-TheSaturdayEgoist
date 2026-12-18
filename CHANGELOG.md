@@ -1,5 +1,16 @@
 # Changelog
 
+## V9.9.8 · Nuovo copione narrativo (Copione V9.9.8)
+
+Storia riscritta dal copione `Copione_V9.9.8.pdf`: 24 scene, dodici lineari e dodici con una scelta di dialogo, più i cinque colloqui dei club (Noel Noa, Chris Prince, Lavinho, Marc Snuffy, Julian Loki). Vignette e sprite esistenti invariati.
+- **Scelte senza effetti**: le scelte di dialogo non danno più Rivalità/Intesa/Controllo e non cambiano il gameplay (tolti bonus al timer, boost del campo e override del portatore). Restano memorizzate solo per i richiami.
+- **Scene lineari**: l'ultima battuta porta alla scena successiva senza scelta ("Alla fine" al posto di "Alla scelta").
+- **Richiami** in apertura della scena 2 in base alla risposta della scena 1.
+- **Colloqui dei club** (nel_clubs.json): nuove battute, risposte e verdetti. La regia del cap. 06 ora segue chi parla, non gli indici fissi.
+- **Correzioni richieste**: (1) cap. 07 scena 1 dice "Sette. Uno è autogol", coerente col cap. 00 e col sette a matita; (2) cap. 05 scene 1-2 introducono "osservatori" e "dossier" con battute di contesto (aggiunte, non nel PDF); (3) il club scelto nel cap. 06 cambia il cap. 07: battuta di Ego nella scena 1, messaggio del Master nella scena 2, battuta di Ego e chiusura della firma nella scena 3, clausola nel contratto (battute scritte da me nello stile del copione).
+- Vecchi salvataggi a metà scena ripartono dall'inizio della scena (story_revision 2).
+Test headless: test_story_content, test_ch00-06, test_ch06_market, test_adventure, test_polish, test_visual, test_immersion, test_balance, test_story_pair verdi; nuovo test_story_script. Catture rigenerate (ch01 25, ch02 33, ch03 29, ch04 30). tests/validate_assets.py fallisce con KeyError 'skins' (controllo GLB, non toccato da questa PR). Nessuna prova su dispositivo.
+
 ## V9.9.3-match · Partita a ritmo (sperimentale)
 
 Prova separata, solo nel menu Minigiochi (non nella storia). Da tenere solo se funziona sul telefono.

@@ -196,6 +196,7 @@ func write_slot(slot:="auto"):
 	state.chapter4_revision=1
 	state.chapter5_revision=1
 	state.chapter6_revision=2
+	state.story_revision=2
 	f.store_string(JSON.stringify(state))
 	f.flush()
 	save_error=f.get_error()!=OK
@@ -219,7 +220,9 @@ func read_slot(slot:String)->Dictionary:
 	if not data.part is float and not data.part is int: return {}
 	data.part=int(data.part)
 	if data.part<0 or data.part>=3: return {}
-	var current:Dictionary=BOOK.data[data.ch].scenes[data.part]
+	var saved_flags:Variant=data.get("flags")
+	var saved_club:String=str(saved_flags.get("nel_club_id","")) if saved_flags is Dictionary else ""
+	var current:Dictionary=merged_scene(BOOK.data[data.ch].scenes[data.part],saved_club)
 	# V9 replaces only chapter 00. Old mid-scene saves restart the current scene;
 	# confirmed replies retain the selected choice and already granted stats.
 	if data.ch==0 and data.get("chapter0_revision",0)<1:
@@ -239,10 +242,17 @@ func read_slot(slot:String)->Dictionary:
 		data.line=0 if data.stage=="talk" else current.lines.size()
 	elif data.get("script_revision",0)<74 and current.has("added_at") and data.line>=current.added_at:
 		data.line+=4
+	# The V9.9.9 script rewrote every scene: restart the current scene, keep progress.
+	if data.get("story_revision",0)<2 and data.stage in ["talk","reply"]:
+		data.stage="talk"
+		data.line=0
+		data.pick=0
+	elif data.get("story_revision",0)<2 and data.stage in ["master","master_reply","market"]:
+		data.line=current.lines.size()
 	if data.line>current.lines.size(): return {}
 	if data.get("stage") not in ["talk","reply","master","master_reply","market","hub","brief","play","result","final"]: return {}
 	if not data.get("log") is Array or not data.get("flags") is Dictionary or not data.get("match") is Dictionary: return {}
-	if data.pick<0 or data.pick>=current.choices.size(): return {}
+	if not current.choices.is_empty() and (data.pick<0 or data.pick>=current.choices.size()): return {}
 	if data.stage in ["hub","brief","play","result"] and data.ch not in [1,2,3,4,5,6]: return {}
 	if data.stage=="final" and data.ch!=7: return {}
 	if not data.has_all(["result","club","bonus","won","intro"]): return {}
@@ -681,7 +691,27 @@ func read_chapter(i:int):
 	dialogue()
 
 func current_scene()->Dictionary:
-	return chapter().scenes[state.part]
+	return merged_scene(chapter().scenes[state.part],str(state.flags.get("nel_club_id","")))
+
+# Chapter 07 reacts to the club chosen in chapter 06: extra lines are inserted
+# at club_at and the final reply gets the club's own closing beat.
+static func merged_scene(raw:Dictionary,club_id:String)->Dictionary:
+	if club_id.is_empty() or not raw.has("club_lines") or not raw.club_lines.has(club_id): return raw
+	var scene:Dictionary=raw.duplicate(true)
+	var at:int=int(raw.club_at)
+	var extra:Array=raw.club_lines[club_id]
+	for k in extra.size():
+		var narration:bool=extra[k][0]=="FUORI CAMPO"
+		scene.lines.insert(at+k,extra[k].duplicate())
+		for key in ["portrait","faces","panels","vn","shots"]:
+			if not scene.has(key): continue
+			var value:Variant=raw[key][mini(at,raw[key].size()-1)]
+			if narration:
+				value="" if key=="portrait" else (-1 if key=="faces" else (null if key=="vn" else value))
+			scene[key].insert(at+k,value.duplicate(true) if value is Array or value is Dictionary else value)
+	if raw.has("club_reply") and raw.club_reply.has(club_id):
+		for k in scene.reply.size(): scene.reply[k]=str(scene.reply[k])+" "+str(raw.club_reply[club_id])
+	return scene
 
 
 # Every beat resolves to a real, local texture. Do not display another
@@ -810,7 +840,6 @@ func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 		return
 	var entry:Array=c.lines[state.line] if not answer else ["ESITO",c.reply[state.pick]]
 	var speaker:String="GRISE" if state.ch==6 and answer else entry[0]
-	if answer and state.part<2 and state.ch!=6: speaker+="  /  "+("RIVALITÀ +1" if state.pick==0 else "INTESA +1")
 	if spoken:
 		box(65,506,325,39,Color("143f74"))
 		box(65,506,5,39,CYAN)
@@ -820,14 +849,13 @@ func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 	line_label=txt(entry[1],66,553 if spoken else 574,1148,68,25,Color("f1f5fb"))
 	line_label.vertical_alignment=VERTICAL_ALIGNMENT_TOP
 	var caption_font:=25
-	while line_label.get_minimum_size().y>68.0 and caption_font>20:
+	while line_label.get_minimum_size().y>64.0 and caption_font>20:
 		caption_font-=1
 		line_label.add_theme_font_size_override("font_size",caption_font)
 	line_label.size=Vector2(1148,68)
-	if answer and not archive and c.has("recall"):
-		var choice:int=state.flags.get("decision_%d_0"%state.ch,-1)
-		if choice in [0,1]:
-			txt("GRISE  /  "+c.recall[choice],66,645,710,48,17,PALE).name="Recall"
+	var recall:=recall_text(c,answer)
+	if recall!="":
+		txt("GRISE  /  "+recall,66,645,710,48,17,PALE).name="Recall"
 	else:
 		txt(("DIALOGO" if spoken else "INTERMEZZO")+"  •  SCENA %d / 3"%(state.part+1),66,650,700,34,14,PALE)
 	if not slow:
@@ -835,7 +863,7 @@ func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 		printing=line_label.create_tween()
 		printing.tween_property(line_label,"visible_ratio",1.0,entry[1].length()*0.017)
 	btn("Indietro",789,641,132,back_line).disabled=state.line==0 or answer
-	btn("Alla scelta",930,641,144,skip_lines).disabled=answer
+	btn("Alla scelta" if not c.choices.is_empty() else "Alla fine",930,641,144,skip_lines).disabled=answer or (c.choices.is_empty() and state.line>=c.lines.size()-1)
 	btn("Avanti   →",1083,641,149,next_line,true)
 
 const NEL_SHOTS=["01_cinque_schermi","02_kaiser","03_kaiser_impact","04_noa","05_confronto","06_provino"]
@@ -901,36 +929,26 @@ func nel_beat(c:Dictionary,deciding:bool,answer:bool):
 	var speaker:String="GRISE" if deciding or answer else c.lines[n][0]
 	if speaker=="FUORI CAMPO": return null
 	var player:=speaker.begins_with("GRISE")
-	var pose:String="thinking" if deciding else "determined" if answer else NEL_POSES[state.part][n]
-	var room:String="ch02/campo"
-	var partner:String
-	var expression:String="neutral"
-	match int(state.part):
-		0:
-			room="ch02/sala_video"
-			partner="anri" if n in [2,3,4] else "ego"
-			if partner=="anri": expression=["presenting","analytical","serious"][n-2]
-			else: expression="focused" if player else "commanding" if n==7 else "speaking"
-		1:
-			partner="kaiser" if n<9 else "isagi"
-			if partner=="isagi": expression="surprised" if n>=11 else "focused" if player else "speaking"
-		2:
-			if n<4: partner="kaiser"
-			elif n<7: partner="noa"
-			elif n==9:
-				partner="ego"
-				expression="commanding"
-				room="ch02/sala_video"
+	var pose:String="thinking" if deciding or speaker.ends_with("PENSIERO") else "determined" if answer else NEL_GRISE_POSES[n%NEL_GRISE_POSES.size()]
+	var partner:String=nel_partner(c,n)
+	var room:String="ch02/sala_video" if state.part==0 or partner in ["ego","anri"] else "ch02/campo"
+	var expression:String="neutral" if player or partner in ["kaiser","noa"] else "speaking"
 	var actors:Array=[]
-	if partner!="": actors.append(nel_actor(partner,expression,0.73,not player))
+	actors.append(nel_actor(partner,expression,0.73,not player))
 	actors.append(nel_actor("grise",pose,0.5 if partner=="" else 0.2 if partner=="ego" else 0.27,player))
 	return {"background":"res://art/backgrounds/"+room+".webp","actors":actors}
 
-const NEL_POSES=[
-	["neutral","focused","thinking","focused","speaking","neutral","smile","thinking"],
-	["neutral","confident","focused","provocative","focused","surprised","surprised","speaking","angry","thinking","smile","confident","determined"],
-	["focused","confident","neutral","determined","focused","speaking","thinking","thinking","determined","focused"]
-]
+const NEL_PARTNERS={"EGO":"ego","ANRI":"anri","KAISER":"kaiser","NOEL NOA":"noa","ISAGI":"isagi"}
+const NEL_GRISE_POSES=["focused","confident","determined","thinking","speaking","focused","neutral"]
+
+# The partner on stage is whoever speaks nearest to the line, so the staging
+# follows the script instead of fixed line numbers.
+func nel_partner(c:Dictionary,n:int)->String:
+	for k in range(n,-1,-1):
+		if NEL_PARTNERS.has(c.lines[k][0]): return NEL_PARTNERS[c.lines[k][0]]
+	for k in range(n+1,c.lines.size()):
+		if NEL_PARTNERS.has(c.lines[k][0]): return NEL_PARTNERS[c.lines[k][0]]
+	return "ego"
 
 func dialogue():
 	var c:=current_scene()
@@ -969,15 +987,12 @@ func dialogue():
 			btn(c.choices[i],735,286+i*72,471,choose.bind(i),i==0)
 		return
 	var entry:Array=c.lines[state.line] if not answer else ["ESITO",c.reply[state.pick]]
-	if answer and state.part<2:
-		entry[0]+="    /    "+("Rivalità +1" if state.pick==0 else "Intesa +1")
 	txt(entry[0],735,224,471,54,20,BLUE)
 	line_label=txt(entry[1],735,286,469,183,24,BLACK)
 	line_label.vertical_alignment=VERTICAL_ALIGNMENT_TOP
-	if answer and not archive and c.has("recall"):
-		var choice:int=state.flags.get("decision_%d_0"%state.ch,-1)
-		if choice in [0,1]:
-			txt("GRISE    /    "+c.recall[choice],735,478,466,96,17,Color("395578")).name="Recall"
+	var recall:=recall_text(c,answer)
+	if recall!="":
+		txt("GRISE    /    "+recall,735,478,466,96,17,Color("395578")).name="Recall"
 	if not archive and not answer and state.part==0 and state.line==0 and state.ch>=2:
 		var previous:String=state.flags.get("echo"+str(state.ch-1),"")
 		if previous!="": txt(previous,735,478,466,96,17,Color("395578"))
@@ -986,40 +1001,56 @@ func dialogue():
 		printing=line_label.create_tween()
 		printing.tween_property(line_label,"visible_ratio",1.0,entry[1].length()*0.017)
 	btn("Indietro",734,598,126,back_line).disabled=state.line==0 or answer
-	btn("Alla scelta",869,598,145,skip_lines).disabled=answer
+	btn("Alla scelta" if not c.choices.is_empty() else "Alla fine",869,598,145,skip_lines).disabled=answer or (c.choices.is_empty() and state.line>=c.lines.size()-1)
 	btn("Avanti   →",1023,598,184,next_line,true)
+
+# Scene 2 opens with a callback to the answer given in scene 1 (narrative only).
+func recall_text(c:Dictionary,answer:bool)->String:
+	if archive or not c.has("recall"): return ""
+	if not answer and state.line!=0: return ""
+	var choice:int=int(state.flags.get("decision_%d_0"%state.ch,-1))
+	if choice in [0,1]: return str(c.recall[choice])
+	return ""
+
+func linear_scene()->bool:
+	return current_scene().choices.is_empty()
 
 func back_line():
 	state.line-=1
 	dialogue()
 
 func skip_lines():
-	state.line=current_scene().lines.size()
+	var c:=current_scene()
+	state.line=c.lines.size() if not c.choices.is_empty() else c.lines.size()-1
 	dialogue()
 
 func next_line():
 	if line_label.visible_ratio<0.999: line_label.visible_ratio=1; slow_finish(); return
-	if state.stage=="reply":
-		if state.part<2:
-			state.part+=1
-			state.line=0
-			state.pick=0
-			state.stage="talk"
-			if archive: dialogue()
-			else: route()
-			return
-		if state.ch==6:
-			state.stage="master"
-			if archive: master_dialogue()
-			else: route()
-			return
-		if archive: archive=false; extras(); return
-		state.stage="final" if state.ch==7 else ("play" if state.ch==0 else "brief")
-		route()
+	if state.stage=="reply" or (state.stage=="talk" and linear_scene() and state.line>=current_scene().lines.size()-1):
+		finish_scene()
 		return
-	else: state.line+=1
+	state.line+=1
 	if archive: dialogue()
 	else: route()
+
+# Leaves a scene after its answer, or after its last line when it has no choice.
+func finish_scene():
+	if state.part<2:
+		state.part+=1
+		state.line=0
+		state.pick=0
+		state.stage="talk"
+		if archive: dialogue()
+		else: route()
+		return
+	if state.ch==6:
+		state.stage="master"
+		if archive: master_dialogue()
+		else: route()
+		return
+	if archive: archive=false; extras(); return
+	state.stage="final" if state.ch==7 else ("play" if state.ch==0 else "brief")
+	route()
 
 func slow_finish():
 	if printing and printing.is_valid(): printing.kill()
@@ -1037,16 +1068,8 @@ func choose(i:int):
 		state.flags.erase("nel_master_choice")
 		state.flags.erase("nel_focus")
 	if archive: dialogue(); return
+	# Dialogue choices are narrative only: no bonus, skill or gameplay effect.
 	state.flags["decision_%d_%d"%[state.ch,state.part]]=i
-	if state.part<2:
-		if i==0: state.rival+=1
-		else: state.bond+=1
-		route()
-		return
-	if state.ch==0: state.intro=i
-	if state.ch==3 and i==0: state.skill+=1
-	if i==0: state.rival+=1
-	else: state.bond+=1
 	route()
 
 # The club index is deliberately the legacy scouting index. The interview
@@ -1782,7 +1805,7 @@ func trial(title:String,optional:bool):
 	practice=optional
 	hits=0
 	goal=3 if title=="Gabbia" else 4
-	clock=(15 if assist else 10)+(1 if not optional and state.flags.get("decision_%d_0"%state.ch,1)==0 else 0)
+	clock=15 if assist else 10
 	sequence.clear()
 	for k in 4:
 		var lane:=randi_range(0,2)
@@ -1874,7 +1897,7 @@ func launch(free:bool,story_hero:=false):
 	if free: return
 	field.level=campaign_level()
 	field.starting_flow=charge()
-	field.boost=minf(0.13,state.skill*0.012+state.bond*0.003+(0.025 if state.flags.get("decision_%d_1"%state.ch,1)==0 else 0))
+	field.boost=minf(0.13,state.skill*0.012+state.bond*0.003)
 	if state.ch in [2,5]:
 		field.match_mode=true
 		if state.match.is_empty() or not field.match_model.restore(state.match):
@@ -1882,7 +1905,7 @@ func launch(free:bool,story_hero:=false):
 		field.load_match_turn()
 	else:
 		field.sim.pair_drill=state.ch==4
-		field.holder_override=1 if state.ch==4 and state.pick==1 else 0
+		field.holder_override=0
 		field.scenario=6 if state.ch==4 else (DUEL_SCENARIO if state.ch==6 and state.flags.get("nel_duel",false) else (int(selected_club().scenario) if state.ch==6 else 8))
 		field.reset_scenario()
 
@@ -2061,6 +2084,8 @@ func ending():
 	Art.headline(txt("CONTRATTO DI INGAGGIO",81,135,818,79,46,BLACK))
 	txt("IT–01   /   "+state.club.to_upper()+"     •     N° 09",84,216,750,48,23,BLUE)
 	var terms:="Marco «Grise» entra in squadra come punta centrale.\nPrimo impegno: sabato, al solito campo.\nClausola speciale: il settimo gol si conta."
+	for club in NEL.data:
+		if club.id==state.flags.get("nel_club_id","") and club.has("clause"): terms+="\n"+club.clause
 	txt(terms,83,271,757,128,23,BLACK)
 	txt("PROVE VINTE   %d / 6      +      %d XP      +      LIV. %d"%[state.wins,state.xp,1+int(state.xp/60)],84,405,749,47,19,BLUE)
 	box(84,516,586,2,BLACK)

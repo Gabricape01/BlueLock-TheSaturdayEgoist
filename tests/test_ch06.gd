@@ -18,7 +18,7 @@ func enter_selection():
 	a.route()
 	for part in 2:
 		a.skip_lines()
-		a.choose(0)
+		if not a.current_scene().choices.is_empty(): a.choose(0)
 		a.next_line()
 	a.skip_lines()
 

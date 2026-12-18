@@ -29,7 +29,7 @@ func run():
 	a=null
 	await create_timer(0.35).timeout
 	for i in 8: await process_frame
-	print("PASS captured 34 chapter 02 screenshots")
+	print("PASS captured 33 chapter 02 screenshots")
 	call_deferred("quit")
 func shot(title:String):
 	for i in 4: await process_frame

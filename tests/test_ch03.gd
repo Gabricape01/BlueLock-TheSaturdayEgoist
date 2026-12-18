@@ -42,14 +42,15 @@ func run():
 			else:
 				check(a.layer.get_node("DialoguePicture").texture.resource_path==a.Art.CH03_PANELS[int(c.panels[n])-1],"narrative panel")
 			a.next_line()
-		var snapshot:Dictionary=a.state.duplicate(true)
-		for pick in c.choices.size():
-			a.state=snapshot.duplicate(true)
-			a.choose(pick)
-			check(a.line_label.text==c.reply[pick],"reply")
-			a.resume("auto")
-			check(a.line_label.text==c.reply[pick],"saved choice")
-		a.next_line()
+		if not c.choices.is_empty():
+			var snapshot:Dictionary=a.state.duplicate(true)
+			for pick in c.choices.size():
+				a.state=snapshot.duplicate(true)
+				a.choose(pick)
+				check(a.line_label.text==c.reply[pick],"reply")
+				a.resume("auto")
+				check(a.line_label.text==c.reply[pick],"saved choice")
+			a.next_line()
 	check(count==22 and a.page=="brief","22 spoken beats and trial briefing")
 	var snapshot:Dictionary=a.state.duplicate(true)
 	a.begin()
@@ -73,7 +74,7 @@ func run():
 	a.read_chapter(3)
 	for i in 3:
 		a.skip_lines()
-		a.choose(0)
+		if not a.current_scene().choices.is_empty(): a.choose(0)
 		a.next_line()
 	check(a.read_slot("auto")==before,"archive does not overwrite active save")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(a.prefix+"auto.json"))

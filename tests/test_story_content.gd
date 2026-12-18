@@ -31,7 +31,8 @@ func run():
 					for actor in beat.actors: verify(a.Sprites.has_pose(actor.character,actor.pose),"U-20 valid sprite pose")
 			if i>0 or j>=2:
 				var raw:=JSON.stringify(sc).to_lower()
-				verify(not raw.contains("sami") and not raw.contains("nico"),"outside cast")
+				var cast:=RegEx.create_from_string("\\b(sami|nico)\\b")
+				verify(cast.search(raw)==null,"outside cast")
 				for l in sc.lines: verify(l[0] in ["GRISE","GRISE  /  PENSIERO","FUORI CAMPO","ISAGI","RIN","EGO","ANRI"] or (i==6 and l[0] in ["KAISER","NOEL NOA"]) or (i in [2,5] and l[0] in ["BACHIRA","BAROU","NAGI"]),"speaker")
 			a.state.part=j
 			a.state.stage="talk"
@@ -71,7 +72,7 @@ func run():
 	a.read_chapter(0)
 	for j in 3:
 		a.skip_lines()
-		a.choose(0)
+		if not a.current_scene().choices.is_empty(): a.choose(0)
 		a.next_line()
 	verify(a.read_slot("auto")==before,"archive does not overwrite")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(a.prefix+"auto.json"))
