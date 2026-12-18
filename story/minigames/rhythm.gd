@@ -1154,6 +1154,8 @@ func play_event(e: Array) -> void:
 # Deterministic perfect run used by tests and QA. Ends with finished emitted.
 func autoplay() -> void:
 	use_audio = false
+	preview_left = 0.0
+	resume_left = 0.0
 	if player != null: player.stop()
 	for e in perfect_events():
 		var at: float = e[0] + latency
