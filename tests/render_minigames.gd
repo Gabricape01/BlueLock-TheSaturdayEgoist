@@ -22,11 +22,15 @@ func run():
 	if r.player != null: r.player.stop()
 	play_until(r, r.phases[1].t + 0.3)
 	await shot("02_rhythm_phase_banner")
+	play_until(r, r.phases[2].t + 5.2)
+	await shot("12_rhythm_fouls")
 	play_until(r, r.phases[4].t + 4.6)
 	await shot("03_rhythm_swipe_phase")
-	play_until(r, r.phases[5].t + 3.3)
+	play_until(r, r.phases[5].t + 4.4)
+	await shot("13_rhythm_wall")
+	play_until(r, r.phases[7].t + 3.3)
 	await shot("08_rhythm_finale_flow")
-	a.rhythm_level = 2
+	a.rhythm_level = 3
 	a.start_minigame("rhythm", "ch01_varchi")
 	r = a.minigame
 	r.set_process(false)
@@ -36,8 +40,10 @@ func run():
 	for n in r.notes:
 		if n.late: late = n; break
 	play_until(r, late.t - r.scroll_at(late.t) * 0.3)
-	await shot("09_rhythm_ch01_marking_egoist")
-	play_until(r, r.phases[4].t + 9.0)
+	await shot("09_rhythm_ch01_marking_world_class")
+	play_until(r, r.phases[3].t + 5.0)
+	await shot("14_rhythm_chains_boss")
+	play_until(r, r.phases[5].t + 9.0)
 	await shot("10_rhythm_ch01_finale_all")
 	a.rhythm_level = 1
 	a.start_minigame("rhythm", "ch05_tunnel")
@@ -78,13 +84,13 @@ func play_until(r, time: float) -> void:
 	var k := 0
 	for n in r.notes:
 		k += 1
-		if n.state != "wait" or n.type == "fake" or k % 9 == 0: continue
+		if n.state != "wait" or n.type == "fake" or n.type == "foul" or k % 9 == 0: continue
 		if n.t > time: break
 		var thumb: int = r.thumb_for(n.side, n.t)
 		if n.type == "swipe": events.append([n.t, 2, thumb])
 		else:
 			events.append([n.t, 0, thumb])
-			var up: float = n.t + (n.len if n.type == "hold" else 0.03)
+			var up: float = n.t + (n.len if n.type in ["hold", "drib", "charge"] else 0.03)
 			if up <= time: events.append([up, 1, thumb])
 	events.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] == 1 and b[1] != 1))
 	for e in events:

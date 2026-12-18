@@ -54,14 +54,12 @@ func run():
 	var snapshot:Dictionary=a.state.duplicate(true)
 	a.begin()
 	check(a.page=="rhythm" and a.minigame.chart.get("id","ch03_cambi")=="ch03_cambi","four changes of side as Rhythm")
-	a.remove_minigame()
+	a.minigame.autoplay()
+	a.rhythm_continue()
+	await process_frame
+	check(a.page=="result" and a.state.won and a.state.flags.get("stars_rhythm3",0)==3,"Rhythm decides the chapter")
 	a.state=snapshot.duplicate(true)
-	a.state.flags["rhythm3"]=true
-	a.begin()
-	check(a.page=="pitch" and a.field.story_hero and a.field.hero.level_index==a.STORY_STRIKER[3],"Ego Striker finisher")
-	a.remove_field()
-	a.state=snapshot.duplicate(true)
-	check(a.chapter().task=="Dribbla e batti il portiere","unchanged training objective")
+	check(a.chapter().task=="Dribbla a ritmo e batti il portiere","unchanged training objective")
 	for outcome in ["win","loss"]:
 		a.finish(outcome=="win","GOL" if outcome=="win" else "PARATA")
 		var before:Dictionary=a.state.duplicate(true)

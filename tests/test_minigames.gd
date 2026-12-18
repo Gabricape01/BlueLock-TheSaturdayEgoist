@@ -27,13 +27,13 @@ func step_to(r, time: float) -> void:
 func perfect(r) -> void:
 	var events: Array = []
 	for n in r.notes:
-		if n.type == "fake": continue
+		if n.type == "fake" or n.type == "foul": continue
 		var thumb: int = r.thumb_for(n.side, n.t)
 		if n.type == "swipe":
 			events.append([n.t, 2, thumb])
 			continue
 		events.append([n.t, 0, thumb])
-		events.append([n.t + (n.len if n.type == "hold" else 0.03), 1, thumb])
+		events.append([n.t + (n.len if n.type in RHYTHM.LONG else 0.03), 1, thumb])
 	events.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] == 1 and b[1] != 1))
 	for e in events:
 		step_to(r, e[0] + r.latency)
@@ -53,6 +53,84 @@ func first(r, type: String) -> Dictionary:
 		if n.type == type: return n
 	return {}
 
+const STORY_IDS := ["ch00_replay", "ch02_terzo_uomo", "ch04_punto_cieco", "ch06_munchen", "ch06_kaiser", "ch07_settimo"]
+
+func charge_and_dribble_tests() -> void:
+	# Charged shot: press starts the charge, the release is what is judged.
+	var r = make(chart("ch05_tunnel"))
+	var c: Dictionary = first(r, "charge")
+	check(not c.is_empty(), "ch05 has charged shots")
+	step_to(r, c.t)
+	r.press(c.side)
+	check(c.state == "charging" and r.stats.perfect + r.stats.good == 0, "charge starts on press, not graded yet")
+	step_to(r, c.t + c.len)
+	r.release(c.side)
+	check(c.state == "hit" and c.grade == "perfetto" and r.stats.goals == 1, "release on the beat: GOL")
+	r.free()
+	r = make(chart("ch05_tunnel"))
+	c = first(r, "charge")
+	step_to(r, c.t)
+	r.press(c.side)
+	step_to(r, c.t + c.len - 0.3)
+	r.release(c.side)
+	check(c.state == "miss" and r.stats.shots_out == 1 and r.stats.combo == 0, "early release: weak shot")
+	r.free()
+	r = make(chart("ch05_tunnel"))
+	c = first(r, "charge")
+	step_to(r, c.t)
+	r.press(c.side)
+	step_to(r, c.t + c.len + 0.4)
+	check(c.state == "miss" and r.stats.shots_out == 1, "never released: out")
+	r.free()
+	r = make(chart("ch05_tunnel"))
+	c = first(r, "charge")
+	step_to(r, c.t)
+	r.press(c.side)
+	step_to(r, c.t + c.len + r.window() * 0.8)
+	r.release(c.side)
+	check(c.state == "hit" and c.grade == "buono", "slightly late release: scrappy goal")
+	r.free()
+	# Dribbling: keep pressed and follow the trail with the thumb.
+	r = make(chart("ch01_varchi"))
+	var d: Dictionary = first(r, "drib")
+	check(not d.is_empty() and d.path.size() >= 3 and d.path.max() != d.path.min(), "dribbling trail changes lane")
+	var thumb: int = r.thumb_for(d.side, d.t)
+	step_to(r, d.t)
+	r.steer(thumb, RHYTHM.LANE_X[thumb] + r.drib_offset(d, d.t) * RHYTHM.DRIB_SHIFT)
+	r.press(thumb)
+	check(d.state == "holding", "dribbling starts on press")
+	var time: float = d.t
+	while time < d.t + d.len - 0.02:
+		time += 1.0 / 60.0
+		r.steer(thumb, RHYTHM.LANE_X[thumb] + r.drib_offset(d, time) * RHYTHM.DRIB_SHIFT)
+		step_to(r, time)
+	step_to(r, d.t + d.len + 0.02)
+	check(d.state == "hit" and r.stats.dribbles == 1, "following the trail completes the dribbling")
+	r.release(thumb)
+	r.free()
+	r = make(chart("ch01_varchi"))
+	d = first(r, "drib")
+	thumb = r.thumb_for(d.side, d.t)
+	step_to(r, d.t)
+	r.steer(thumb, RHYTHM.LANE_X[thumb] + r.drib_offset(d, d.t) * RHYTHM.DRIB_SHIFT)
+	r.press(thumb)
+	var away: float = -1.0 if d.path.max() > 0 else 1.0
+	r.steer(thumb, RHYTHM.LANE_X[thumb] + away * RHYTHM.DRIB_SHIFT * 1.6)
+	step_to(r, d.t + RHYTHM.DRIB_GRACE * 0.5)
+	check(d.state == "holding", "a brief slip is forgiven")
+	step_to(r, d.t + RHYTHM.DRIB_GRACE + 0.1)
+	check(d.state == "miss" and r.stats.balls_lost == 1, "off the trail: ball lost")
+	r.free()
+	r = make(chart("ch01_varchi"))
+	d = first(r, "drib")
+	thumb = r.thumb_for(d.side, d.t)
+	step_to(r, d.t)
+	r.press(thumb)
+	step_to(r, d.t + d.len * 0.4)
+	r.release(thumb)
+	check(d.state == "miss" and r.stats.balls_lost == 1, "lifting the thumb loses the ball")
+	r.free()
+
 func rhythm_tests() -> void:
 	for id in CHARTS:
 		var data := chart(id)
@@ -64,6 +142,8 @@ func rhythm_tests() -> void:
 		for raw in data.notes:
 			var tags: Array = [str(raw.type)]
 			if raw.get("late", false): tags.append("late")
+			if raw.has("chain"): tags.append("chain")
+			if raw.get("jump", false): tags.append("jump")
 			for tag in tags:
 				if tag == "shot": continue
 				if float(raw.b) < finale_b: before[tag] = true
@@ -77,12 +157,12 @@ func rhythm_tests() -> void:
 		for raw in data.notes: if raw.type == "slide": slides += 1
 		check(slides == 0, id + " has no change-of-side notes")
 		var counts: Array = []
-		for lvl in 3:
+		for lvl in 4:
 			var probe = make(data, lvl)
 			counts.append(probe.notes.size())
 			probe.free()
-		check(counts[0] < counts[1] and counts[1] < counts[2], id + " Facile < Normale < Egoist notes %s" % str(counts))
-		for lvl in [0, 2]:
+		check(counts[0] < counts[1] and counts[1] < counts[2] and counts[2] < counts[3], id + " Facile < Normale < Egoist < World Class notes %s" % str(counts))
+		for lvl in [0, 2, 3]:
 			var rl = RHYTHM.new()
 			rl.setup(data, false, 0.0, lvl)
 			perfect(rl)
@@ -113,24 +193,34 @@ func rhythm_tests() -> void:
 	r.press(n.side)
 	check(n.state == "hit" and n.grade == "perfetto", "inside 50 ms is perfect")
 	r.release(n.side)
-	n = r.notes[1]
+	var t0: float = n.t
+	for m in r.notes:
+		if m.type == "tap" and m.t > t0 + 0.4:
+			n = m
+			break
 	step_to(r, n.t + 0.10)
 	r.press(n.side)
 	check(n.state == "hit" and n.grade == "buono", "inside 110 ms is good")
 	r.release(n.side)
-	n = r.notes[2]
+	t0 = n.t
+	for m in r.notes:
+		if m.type == "tap" and m.t > t0 + 0.4:
+			n = m
+			break
 	step_to(r, n.t + 0.13)
 	r.press(n.side)
 	check(n.state != "hit", "past 110 ms does not count")
 	r.release(n.side)
 	r.free()
 	r = make(data)
-	var fake: Dictionary = first(r, "fake")
-	step_to(r, fake.t)
-	r.press(fake.side)
-	check(fake.state == "fake_hit" and r.stats.fake_hit == 1 and r.stats.combo == 0, "touching a fake breaks the combo")
-	r.release(fake.side)
+	var fouls := 0
+	for id in CHARTS + STORY_IDS:
+		for raw in chart(id).notes:
+			if raw.type in ["fake", "call"]: check(false, "%s has no feints or calls" % id)
+			if raw.type == "foul": fouls += 1
+	check(fouls > 0, "fouls stay as the do-not-touch note")
 	r.free()
+	charge_and_dribble_tests()
 	r = make(data)
 	var hold: Dictionary = first(r, "hold")
 	step_to(r, hold.t)
@@ -192,6 +282,17 @@ func rhythm_tests() -> void:
 	r.press(n.side)
 	check(n.state != "hit", "Egoist refuses a 100 ms hit")
 	r.free()
+	r = make(data, 3)
+	n = first(r, "tap")
+	step_to(r, n.t + 0.08)
+	r.press(n.side)
+	check(n.state != "hit", "World Class refuses an 80 ms hit")
+	r.free()
+	r = RHYTHM.new()
+	r.setup(data, false, 0.0, 3)
+	for k in 3: r.fail("MANCATO")
+	check(r.done and r.knocked, "World Class: three errors in a row knock you out")
+	r.free()
 	# pressure: five misses in a row end the duel
 	r = RHYTHM.new()
 	r.setup(data)
@@ -204,6 +305,95 @@ func rhythm_tests() -> void:
 	r.success("BUONO", Color.WHITE, 150)
 	for k in 4: r.fail("MANCATO")
 	check(not r.done and r.pressure == 4, "a hit resets the pressure")
+	r.free()
+	# chains: all or nothing
+	var d1c := chart("ch01_varchi")
+	r = make(d1c)
+	var cid := -1
+	for x in r.notes:
+		if x.chain >= 0: cid = x.chain; break
+	check(cid >= 0, "ch01 has chains")
+	var links: Array = r.notes.filter(func(x): return x.chain == cid)
+	for x in links:
+		step_to(r, x.t)
+		r.press(r.thumb_for(x.side, x.t))
+		r.release(r.thumb_for(x.side, x.t))
+	check(r.stats.chains == 1 and links.all(func(x): return x.state == "hit"), "a full chain pays the chain bonus")
+	r.free()
+	r = make(d1c)
+	links = r.notes.filter(func(x): return x.chain == cid)
+	for k in links.size() - 1:
+		step_to(r, links[k].t)
+		r.press(r.thumb_for(links[k].side, links[k].t))
+		r.release(r.thumb_for(links[k].side, links[k].t))
+	step_to(r, links[-1].t + 0.5)
+	check(r.stats.chains_broken == 1 and links.all(func(x): return x.state == "broken") and r.stats.perfect == 0, "missing the last link breaks the whole chain")
+	r.free()
+	# fouls: +2 pressure, passing them is clean
+	r = make(data)
+	var foul: Dictionary = first(r, "foul")
+	check(not foul.is_empty(), "ch03 has foul notes")
+	step_to(r, foul.t)
+	var p0: int = r.pressure
+	r.press(foul.side)
+	check(foul.state == "foul_hit" and r.pressure == p0 + 2 and r.stats.fouls == 1, "touching a foul costs 2 Pressione")
+	r.free()
+	r = make(data)
+	foul = first(r, "foul")
+	step_to(r, foul.t + 0.5)
+	check(foul.state == "dodged", "letting a foul pass is clean")
+	r.free()
+	# blocked lane: the note travels in the other lane, then jumps
+	r = make(data)
+	var jump: Dictionary = {}
+	for x in r.notes:
+		if x.jump: jump = x; break
+	check(not jump.is_empty(), "ch03 has blocked-lane notes")
+	check(r.note_x(jump, 0.3) == r.LANE_X[1 - jump.side] and r.note_x(jump, 0.95) == r.LANE_X[jump.side], "jump note moves to its real lane at the wall")
+	step_to(r, jump.t)
+	r.press(1 - jump.side)
+	check(jump.state == "wait", "the starting lane does not count for a jump note")
+	r.press(jump.side)
+	check(jump.state == "hit", "the real lane hits the jump note")
+	r.free()
+	# tempo: the finale is faster
+	var d3: Dictionary = chart("ch03_cambi")
+	r = make(d3)
+	var tb: float = float(d3.tempo[0].b)
+	var before_change: float = r.beat_time(tb) - r.beat_time(tb - 1.0)
+	var after_change: float = r.beat_time(tb + 1.0) - r.beat_time(tb)
+	check(absf(before_change - 60.0 / float(d3.bpm)) < 0.001 and absf(after_change - 60.0 / float(d3.tempo[0].bpm)) < 0.001 and d3.tempo.size() >= 4, "BPM changes move the beat grid (change of pace)")
+	r.free()
+	# boss: Rin steals the combo, 8 hits in a row take it back
+	r = make(d1c)
+	r.boss_on = true
+	r.stats.combo = 20
+	r.fail("MANCATO")
+	check(r.stolen == 20 and r.stats.steals == 1 and r.stats.combo == 0, "boss steals the combo on a mistake")
+	for k in r.RECOVER: r.success("BUONO", Color.WHITE, 150)
+	check(r.stolen == 0 and r.stats.combo == 28 and r.stats.recovered == 1, "eight hits in a row take the combo back")
+	r.free()
+	# challenge gates the third star
+	r = make(d1c)
+	perfect(r)
+	check(r.challenge_met() and r.star_count() == 3, "perfect run meets the zero-error challenge")
+	r.stats.miss = 1
+	check(not r.challenge_met() and r.star_count() == 2, "one error keeps the third star locked")
+	r.free()
+	# personal leaderboard
+	var board_file := "user://board_%d.cfg" % Time.get_ticks_usec()
+	for k in 7:
+		r = make(d1c, 2)
+		r.board_path = board_file
+		r.points = 1000 * (k + 1)
+		r.complete()
+		r.free()
+	r = make(d1c, 2)
+	r.board_path = board_file
+	var top: Array = r.load_board()
+	check(top.size() == 5 and int(top[0].score) == 7000 and int(top[4].score) == 3000, "leaderboard keeps the personal top 5 per track and level")
+	r.level = 1
+	check(r.load_board().is_empty(), "each level has its own leaderboard")
 	r.free()
 	# marking: the note shows up only in the last part of the lane
 	var d1 := chart("ch01_varchi")
@@ -294,7 +484,12 @@ func menu_tests() -> void:
 	a.home()
 	check(a.layer.find_child("Minigames", true, false) != null, "home has the Minigiochi entry")
 	a.minigames()
-	check(a.page == "minigames" and a.layer.find_child("Shot", true, false) != null and a.layer.find_child("Rhythm2", true, false) != null and a.layer.find_child("Qte4", true, false) != null, "menu lists shot, 3 rhythm and 5 QTE")
+	check(a.page == "minigames" and a.layer.find_child("Shot", true, false) != null and a.layer.find_child("RhythmPlay", true, false) != null and a.layer.find_child("Qte4", true, false) != null, "menu lists shot, rhythm tracks and 5 QTE")
+	a.shift_rhythm_pick(-1)
+	check(a.layer.find_child("RhythmTrack", true, false).text.contains("replay"), "track selector reaches chapter 00")
+	a.shift_rhythm_pick(-1)
+	check(a.layer.find_child("RhythmTrack", true, false).text.contains("settimo"), "track selector wraps to chapter 07")
+	a.shift_rhythm_pick(2)
 	for id in CHARTS:
 		a.start_minigame("rhythm", id)
 		check(a.page == "minigame" and is_instance_valid(a.minigame) and a.minigame.is_inside_tree(), "rhythm %s opens" % id)
@@ -303,6 +498,11 @@ func menu_tests() -> void:
 	a.start_minigame("rhythm", "ch01_varchi")
 	check(a.minigame.level == 2, "rhythm starts at the chosen level")
 	a.cycle_rhythm_level()
+	check(a.rhythm_level == 3 and a.layer.find_child("RhythmLevel", true, false).text.contains("World Class"), "menu reaches the World Class level")
+	a.start_minigame("rhythm", "ch05_tunnel")
+	check(a.minigame.level == 3 and a.minigame.window() < 0.08 and a.minigame.PRESSURE_LIMIT[3] == 3, "World Class: narrowest window, 3 errors allowed")
+	a.cycle_rhythm_level()
+	check(a.rhythm_level == 0, "level selector wraps back to Facile")
 	a.cycle_rhythm_level()
 	a.start_minigame("rhythm", "ch03_cambi")
 	var r = a.minigame
@@ -311,7 +511,9 @@ func menu_tests() -> void:
 	check(a.minigame_best("ch03_cambi") == 3, "best stars saved outside the campaign")
 	r.exit_requested.emit()
 	await process_frame
-	check(a.page == "minigames" and a.layer.find_child("Rhythm1", true, false).text.contains("★★★"), "exit returns to the menu with stars")
+	a.rhythm_pick = 3
+	a.minigames()
+	check(a.page == "minigames" and a.layer.find_child("RhythmPlay", true, false).text.contains("★★★"), "exit returns to the menu with stars")
 	for id in PACKS:
 		a.start_minigame("qte", id)
 		check(is_instance_valid(a.minigame) and a.minigame.is_inside_tree() and a.minigame.find_child("Option0", true, false) != null, "QTE %s opens with options" % id)

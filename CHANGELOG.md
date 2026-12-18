@@ -1,5 +1,72 @@
 # Changelog
 
+## V9.9.8 · Dribbling e tiro caricato al posto delle finte
+
+Richiesta di Gabri: le finte (frasi di Bachira da ripetere e note dorate da non toccare) non funzionano, perché le note si vedono arrivare.
+- **Dribbling** (nota viola a serpentina): tieni premuto e trascina il pollice a destra e sinistra nella tua metà dello schermo seguendo la scia. Un anello verde sulla linea di colpo mostra dove stare (rosso se esci). Fuori scia per più di 0,25 s o dito alzato: PALLA PERSA. Tolleranza per livello 90/72/64/56 px. L'altro pollice intanto batte il tempo.
+- **Tiro caricato** (nota d'oro con bersaglio): premi per caricare, l'anello si riempie e diventa verde; il rilascio è il momento giudicato. Perfetto: GOL, buono: GOL SPORCO, presto: TIRO DEBOLE, tardi: FUORI.
+- Finte e frasi da ripetere tolte da tutti i brani; i falli rossi restano come note da non toccare. Cap. 00 chiude col sinistro caricato; cap. 01 e 03 Dribbling; cap. 02 Uno-due, Dribbling di Bachira, Tiro caricato; cap. 04 Tiro nascosto; cap. 05 Sangue freddo; München e Kaiser con tiri caricati anche a metà battuta; cap. 07 Tiri e falli e Bachira a serpentina. Musica invariata (stesse fasi).
+- Fine brano: conteggio Gol e Dribbling al posto di Finte.
+Test headless: test_minigames 160 (nuovi test su carica, rilascio, scia e palla persa), test_story_rhythm 60, test_adventure 105, test_ch01/02/03/05 e market superati; catture storia 13. Nessuna prova su dispositivo.
+
+## V9.9.7 · Difficoltà dai pattern, non dalla velocità
+
+Regola di Gabri: la difficoltà deve venire dalle combinazioni, non da una velocità impossibile.
+- Discesa delle note mai sotto 1,3 s a Normale (MIN_SCROLL). Egoist ×0,92 e World Class ×0,85 invece di ×0,82 e ×0,70: World Class va da 0,76 s a circa 1,1 s nei finali.
+- Rampe di BPM più moderate: Kaiser 136 → 146 (era 144 → 160), cap. 07 128 → 140 (era 132 → 152), Manshine 124 → 136 (era 128 → 148), cap. 05 92 → 114 e finale 116 (era 124/126), cambi di ritmo del cap. 03 104/122/108/124.
+- Più note di combinazione ai livelli alti: extra Egoist 40% → 50%, World Class 75% → 85%.
+Test headless: test_minigames 148, test_story_rhythm 60, test_adventure 105, test_ch01/03/05 e market superati.
+
+## V9.9.6 · Muro e marcatura leggibili
+
+- Muro: la nota cambia corsia a un terzo della discesa invece che al 60% (JUMP_AT 0.6 → 0.3). Marcatura: le note coperte compaiono a un quarto della corsia invece che a metà (LATE_SHOW 0.5 → 0.25). A Normale nel finale di Kaiser il tempo per reagire passa da circa 0,36 s a 0,7 s. Su segnalazione di Gabri dopo la prova su telefono; stessi valori della partita a ritmo (PR 8).
+Test headless: test_minigames 148, test_story_rhythm 60, test_adventure 105.
+
+## V9.9.5 · Musica epica orchestrale e capitoli più vari
+
+- **Musica**: tutti i 13 brani rigenerati nello stile orchestrale epico approvato (archi, coro, tamburi da guerra, ottoni). La tensione sale per capitolo: dal replay calmo del cap. 00 al finale del cap. 07, con ostinati in sedicesimi, ottoni bassi e accordi di tritono nei capitoli più pericolosi. Nuovo stile "orchestral" in tools/minigames/gen_music.py (parametro danger). Brani originali, sostituibili.
+- **Pattern nuovi**: generatore a frasi di 8 battute (motivo, risposta, variazione, chiusura) con un vocabolario ritmico per capitolo: base, spinta, controtempo, veloce, terzine. Battute uniche dal 71–88% al 93–100%; ritmi unici dal 16–44% al 56–82%.
+- **Ogni capitolo ha la sua identità**: niente più fase "Tocco" uguale per tutti (resta solo nel tutorial). Cap. 01 Gabbia; cap. 02 Frase lunga (una battuta intera da ricordare) e Specchio (risposta con lati invertiti); cap. 03 Conduzione con note lunghe e Cambi di ritmo (104/128/110/132 BPM); cap. 04 Lettura in controtempo; cap. 05 Cuore a mille (accelera da 92 a 124 BPM); club del cap. 06 diversi (München controtempi, Manshine sprint che accelera, Barcha terzine, Ubers sistema che si inverte ogni 4 battute, Paris falli e catene); Kaiser Impact che sale fino a 160 BPM; cap. 07 richiama Bachira e accelera fino a 152 BPM.
+- **Un po' più lunghi**: cap. 01 99 → 114 s, cap. 02 79 → 93 s, cap. 04 75 → 87 s, cap. 05 102 → 126 s, Kaiser 53 → 61 s, cap. 07 67 → 91 s. Facile salta le note fuori griglia (sedicesimi e sincopi).
+Test headless: test_minigames 148, test_story_rhythm 60, test_adventure 105, test_immersion 60, test_hero 100, test_ch00–06 e market superati; catture 14 + 12 + 14. Nessun ascolto né prova su dispositivo da parte mia.
+
+## V9.9.4 · Ritmo: obiettivi in pausa, frasi di Bachira punite
+
+- **Pausa**: mostra gli obiettivi delle stelle (precisione per ★, ★★, ★★★, sfida della terza stella), la precisione finora e, nella storia, le ★★ necessarie per andare avanti.
+- **Cap. 02 botta e risposta**: toccare i cerchi gialli di Bachira ora è un errore (combo azzerata, Pressione +1, sfida "zero errori" persa) e ogni tocco annulla un PERFETTO nella precisione. Il cerchio toccato diventa rosso. Spammare non conviene più.
+Test headless: test_story_rhythm 60 PASS, test_minigames 148, test_adventure 105, test_ch02 superato; 12 catture storia. Nessuna prova su dispositivo.
+
+## V9.9.3 · Tutta la storia a Ritmo, sblocco con 2 stelle, abilità Ego
+
+- **Ogni prova della storia è un brano Ritmo**, dialoghi e panel invariati prima e dopo. Cap. 00 "Il replay" (tutorial, chiusura col sinistro). Cap. 01 "Tre varchi" contro Rin. Cap. 02 "Il terzo uomo": botta e risposta con Bachira (le sue frasi sono cerchi vuoti, poi le ripeti). Cap. 03 "Quattro cambi di lato". Cap. 04 "Punto cieco": note che compaiono tardi e muro. Cap. 05: intro manga, poi "Il tunnel" (battito, respiro, partita). Cap. 06: un brano per club (München, Manshine, Barcha, Ubers, Paris X Gen) per il provino, poi "Kaiser" con boss per tutto il brano e tempo che sale 120 → 144 BPM. Cap. 07 "Il settimo": tutte le meccaniche, prima del contratto.
+- Ego Striker esce dalla storia (resta nel menu Minigiochi). Partite 3v3/4v4, Smarcamento e 2v2 non sono più usati nella campagna; il codice resta.
+- **Sblocco con 2 stelle**: senza ★★ il risultato mostra solo Riprova ed Esci. Il capitolo successivo si apre solo dopo.
+- **Livello minimo crescente**: cap. 00–03 da Facile, cap. 04–06 da Normale, finale cap. 07 solo World Class. Nel riepilogo il pulsante Livello salta i livelli non ammessi.
+- **Abilità Ego** sbloccate con gli XP della campagna (non si spendono): Seconda vita (40 XP, un errore in più), Istinto da bomber (80 XP, Flow più rapido), Metavisione (140 XP, 3 s al 75% una volta per brano, pulsante META o tasto S), Corpo a corpo (200 XP, primo fallo gratis). Uno slot, due dal cap. 05. Si equipaggiano dal riepilogo della prova.
+- **Menu Minigiochi**: selettore ◀ ▶ con tutti i 13 brani, stelle totali.
+- Compiti dei cap. 01–05 riscritti per il Ritmo. Le stelle di Kaiser contano nel cap. 06.
+- Musica: 10 brani segnaposto nuovi generati (sostituibili: file, BPM, offset e mappa del tempo nella traccia).
+Test headless: test_story_rhythm 56 PASS (nuovo), test_minigames 148, test_adventure 105, test_immersion 60, test_hero 100, test_polish 34, test_ch00–06 e test_ch06_market superati. 11 catture storia + 14 minigiochi controllate. Nessuna prova su dispositivo.
+
+## V9.9.2 · Ritmo: catene, falli, muro, cambio di tempo, boss, sfide, classifica
+
+- **Catene** (note legate in oro): vanno prese tutte, se ne manchi una si perde l'intera catena, colpi compresi. Bonus se completa.
+- **Falli** (note rosse con X): toccarli costa 2 Pressione, lasciarli passare è pulito.
+- **Muro**: la nota scende nella corsia sbagliata e passa in quella vera all'ultimo, quando compare il muro del difensore.
+- **Cambio di tempo**: il BPM cambia a metà brano (cap. 01 finale 112, cap. 03 finale 124, cap. 05 respiro 78 → 88 → 98). Griglia, note e musica seguono la stessa mappa ("tempo" nella traccia).
+- **Boss rivale**: nelle fasi centrali del cap. 01, se sbagli con almeno 5 di combo Rin te la ruba. 8 colpi di fila la riprendono, altrimenti a fine fase è persa.
+- **Sfide per la terza stella**: cap. 01 zero errori, cap. 03 combo 100, cap. 05 PERFETTO almeno 90%. Visibili in alto e nel risultato.
+- **Classifica personale**: top 5 per traccia e livello (punteggio, precisione, stelle), salvata in minigames.cfg, evidenziata nel risultato.
+- Nuove fasi: cap. 01 Catene (con Rin boss); cap. 03 Falli e Muro. I finali combinano tutte le meccaniche della traccia.
+- La musica resta sostituibile: ogni traccia indica file, BPM, offset, lead_in e mappa del tempo. I brani generati sono segnaposto.
+Test: tests/test_minigames.gd 146 PASS headless; test_adventure 99, test_polish 34, test_ch01/03/05 superati; 14 catture controllate. Nessuna prova su dispositivo.
+
+## V9.9.1 · Ritmo: musiche nuove e livello World Class
+
+- **Musiche nuove**, una per capitolo. Le scrive da zero tools/minigames/gen_music.py (numpy + scipy, Ogg Vorbis). Cap. 01: elettronica dark con accordi supersaw in sidechain, arpeggio in sedicesimi e melodia. Cap. 03: electro-rock con power chord stoppati, backbeat e doppia chitarra solista. Cap. 05: cinematico, dal battito del cuore con pianoforte agli archi, ai tom e all'inno finale. Ogni fase apre uno strato. Prima di ogni fase ci sono rullata, riser e impatto, poi un piatto all'ingresso. Effetti: delay ping-pong e riverbero. Griglia e durata invariate.
+- **Livello World Class** sopra Egoist: finestre ±32/±75 ms, scorrimento ×0,70, 3 errori di fila concessi, note extra sul pollice libero (197/250/177 note contro le 175/228/155 di Egoist). Selezionabile dal menu Minigiochi e dal riepilogo della prova nella storia.
+Test: tests/test_minigames.gd 129 PASS headless (Godot 4.6 locale). test_adventure 99, test_hero 100, test_polish 34, test_ch01/03/05 superati. Undici catture controllate. Nessuna prova su dispositivo: ascolto e sincronizzazione da verificare su Android.
+
 ## V9.9.0 · Minigiochi dentro la storia
 
 Su richiesta: Ritmo ed Ego Striker entrano nella campagna. Il QTE resta fuori (da rifare).

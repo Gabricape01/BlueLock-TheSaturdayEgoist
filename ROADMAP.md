@@ -3,6 +3,22 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.9.8 · Dribbling e tiro caricato (sviluppata, CI da verificare)
+- Fatto: note drib (scia da seguire col pollice) e charge (rilascio giudicato) in rhythm.gd; finte e frasi da ripetere tolte dai brani.
+- Da verificare su telefono: tolleranza della scia e finestra del rilascio.
+
+## V9.9.5 · Musica epica e capitoli più vari (sviluppata, CI da verificare)
+Stile orchestrale con tensione crescente su tutti i brani, generatore a frasi con vocabolario per capitolo, fasi firma per ogni capitolo e club, brani più lunghi. Da fare: ascolto e prova su Android, eventuale sostituzione con brani CC-BY reali (ambiente con opengameart.org creato per le prossime sessioni).
+
+## V9.9.3 · Storia tutta a Ritmo (sviluppata, CI da verificare)
+Brani per cap. 00–07 (5 club + Kaiser nel 06), sblocco con 2 stelle, livello minimo crescente (Normale dal 04, World Class nel finale), abilità Ego con XP, selettore brani. Gate: test_story_rhythm 56 PASS, test_adventure 105, 11 catture storia. Da fare: brani scelti da Gabri al posto dei segnaposto, prova su Android, bilanciamento soglie XP delle abilità, QTE da rifare.
+
+## V9.9.2 · Ritmo: nuove regole (sviluppata, CI da verificare)
+Catene, falli, muro, cambio BPM, boss che ruba la combo, sfide per la terza stella, classifica personale. Gate: test_minigames 146 PASS, 14 catture. Prossimo: tutta la storia a Ritmo (tracce cap. 00, 02, 04, 06, 07), sblocco con 2 stelle, livello minimo crescente, abilità Ego.
+
+## V9.9.1 · Ritmo: musiche nuove e World Class (sviluppata, CI da verificare)
+Tre brani originali di stile diverso, quarto livello World Class. Gate: test_minigames 129 PASS, 11 catture, APK in CI. Da fare: ascolto e prova su Android.
+
 ## V9.9.0 · Minigiochi dentro la storia (sviluppata, CI da verificare)
 Ritmo nei cap. 01, 03, 05; Ego Striker come tiro finale nei cap. 01 e 03; stelle → XP e Flow; corridoio facoltativo dietro la schermata "Prossima prova". Gate: test_adventure 99 PASS, 7 catture storia. Da fare: QTE rifatto e inserito (cap. 02, 04, 06), prova su Android, bilanciamento dei livelli Ego Striker scelti per la storia.
 
