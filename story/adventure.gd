@@ -524,7 +524,7 @@ func minigames():
 	screen("minigames","MINIGIOCHI")
 	txt("Prova ogni minigioco da solo. Storia e salvataggi della campagna non cambiano.",64,96,1150,40,22,PALE)
 	from_hero=false
-	var columns:=[["TIRO DISEGNATO","Ego Striker: carriera a livelli. Disegna, la palla segue la linea."],["RITMO","Due pollici: metà sinistra = sinistro, metà destra = destro."],["QTE","Il tempo rallenta: scegli prima che scada."]]
+	var columns:=[["TIRO DISEGNATO","Ego Striker: carriera a livelli. Disegna, la palla segue la linea."],["RITMO","In verticale: tre colonne, SX, CENTRO e DX. Tocca la fascia quando la nota arriva."],["QTE","Il tempo rallenta: scegli prima che scada."]]
 	for c in 3:
 		var x:int=64+c*390
 		box(x,140,370,440,Color("10233a"))

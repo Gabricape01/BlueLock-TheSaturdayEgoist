@@ -1,9 +1,9 @@
 extends "res://story/minigames/rhythm.gd"
-# Rhythm match (experimental, Minigiochi menu only). Same two-thumb engine as
+# Rhythm match (experimental, Minigiochi menu only). Same three-column engine as
 # rhythm.gd, but the song is split into actions of 8-16 notes that alternate
-# our attack and their attack. Attack: accuracy >= 85% = GOL. Defence: below
-# 70% = goal conceded. The last two actions need 5% more. A near-perfect
-# defence turns the next action into a counter-attack (80% is enough). An
+# our attack and their attack. Attack: accuracy >= 75% = GOL. Defence: below
+# 60% = goal conceded. The last two actions need 3% more. A near-perfect
+# defence turns the next action into a counter-attack (70% is enough). An
 # attack played in Flow with no mistakes always scores. A draw at the end goes
 # to penalties: single notes, only PERFETTO scores; the rival kicker is a
 # seeded random draw, so a run is reproducible. Win the match to pass; stars
@@ -12,13 +12,14 @@ extends "res://story/minigames/rhythm.gd"
 # Per-match options in matches.json (chapters 02 and 05 use them):
 #   "pressing": defence actions get extra late (marked) notes;
 #   "comeback": each goal of lead makes defence 5% harder;
-#   "second_half": song speed from the 45th minute (1.08 = +8%);
+#   "second_half": song speed from the 45th minute (1.08 = +8%; no match
+#   uses it any more: one tempo per song);
 #   "scroll": lane scroll factor (below 1 = notes travel faster).
 
-const ATTACK_NEED := 0.85
-const DEFEND_NEED := 0.70
-const FINAL_BONUS := 0.05
-const COUNTER_NEED := 0.80
+const ATTACK_NEED := 0.75
+const DEFEND_NEED := 0.60
+const FINAL_BONUS := 0.03
+const COUNTER_NEED := 0.70
 const PERFECT_DEFENCE := 0.95
 const MIN_ACTION := 8
 const TARGET_ACTION := 12
@@ -33,7 +34,7 @@ const RIVAL_PEN := [0.5, 0.6, 0.7, 0.8]
 const FULL_TIME := 90
 const COMEBACK_STEP := 0.05
 const DEFEND_CAP := 0.9
-const PRESS_LATE_EVERY := [5, 3, 3, 2]   # every Nth defence note is marked
+const PRESS_LATE_EVERY := [6, 4, 4, 3]   # every Nth defence note is marked
 
 var match_info: Dictionary = {}
 var actions: Array = []
@@ -232,7 +233,7 @@ func complete() -> void:
 		return
 	if penalties: return  # the shoot-out ends through finish()
 	for n in notes:
-		if n.state == "wait": n.state = "dodged" if n.type in ["fake", "foul"] else "miss"
+		if n.state == "wait": n.state = "dodged" if n.type == "foul" else "miss"
 		elif n.state == "holding": n.state = "hit"
 	judge_ready(t - latency)
 	if goals[0] == goals[1]:
@@ -245,7 +246,7 @@ func finish() -> void:
 	done = true
 	running = false
 	for n in notes:
-		if n.state == "wait": n.state = "dodged" if n.type in ["fake", "foul"] else "miss"
+		if n.state == "wait": n.state = "dodged" if n.type == "foul" else "miss"
 		elif n.state == "holding": n.state = "hit"
 	if player != null: player.stop()
 	won = not knocked and (goals[0] > goals[1] or (penalties and pen_score[0] > pen_score[1]))
@@ -287,7 +288,8 @@ func start_penalties() -> void:
 func add_kick(at: float) -> void:
 	# start from a real note so every key the engine reads is present
 	var note: Dictionary = notes[0].duplicate() if not notes.is_empty() else {}
-	note.merge({"t": at, "side": pen_rng.randi_range(0, 1), "type": "tap", "len": 0.0, "state": "wait", "grade": "", "late": false, "chain": -1, "jump": false, "pen": true}, true)
+	var lane := pen_rng.randi_range(0, LANES - 1)
+	note.merge({"t": at, "side": lane, "type": "tap", "len": 0.0, "state": "wait", "grade": "", "late": false, "chain": -1, "jump": false, "from": lane, "to": lane, "ts": at, "cur": lane, "moved": false, "pen": true}, true)
 	notes.append(note)
 	pens.append({"note": note, "ours": null, "theirs": null, "reply_at": 0.0})
 
@@ -341,35 +343,35 @@ func pressure_limit() -> int:
 # ---------------- presentation ----------------
 func build() -> void:
 	super()
-	var tag := find_child("PressureTag", false, false)
+	var tag := find_child("PressureTag", true, false)
 	if tag != null: tag.visible = false
 	var title_text := str(chart.get("title", "Ritmo")).to_upper()
-	for child in get_children():
-		if child is Label and child.text == title_text: child.size.x = 400
-	var plate := rect(Vector2(440, 6), Vector2(400, 42), Color("0b1f36"))
+	for child in stage.get_children():
+		if child is Label and child.text == title_text: child.visible = false
+	var plate := rect(Vector2(20, 8), Vector2(440, 42), Color("0b1f36"))
 	plate.name = "Scoreboard"
-	scoreboard = label("", 440, 6, 400, 42, 26, Color.WHITE)
+	scoreboard = label("", 20, 8, 440, 42, 24, Color.WHITE)
 	scoreboard.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	scoreboard.name = "Score"
 	outline(scoreboard, 6)
 	strip = Control.new()
-	strip.size = Vector2(1280, 720)
+	strip.size = Vector2(W, H)
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	strip.draw.connect(paint_strip)
-	add_child(strip)
+	stage.add_child(strip)
 	# the duel caption under the bar becomes the live action line
 	action_tag = duel_caption
-	action_tag.position = Vector2(340, 166)
-	action_tag.size = Vector2(600, 28)
-	action_tag.add_theme_font_size_override("font_size", 18)
+	action_tag.position = Vector2(150, 268)
+	action_tag.size = Vector2(420, 56)
+	action_tag.add_theme_font_size_override("font_size", 16)
 	outline(action_tag, 5)
 	ball = Control.new()
 	ball.size = Vector2(28, 28)
 	ball.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ball.draw.connect(paint_ball)
 	ball.visible = false
-	add_child(ball)
-	big = label("", 0, 330, 1280, 120, 96, GOLD)
+	stage.add_child(ball)
+	big = label("", 0, LANE_TOP + 220, W, 120, 84, GOLD)
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	big.name = "BigGoal"
 	outline(big, 16)
@@ -379,11 +381,11 @@ func build() -> void:
 func refresh_hud(now: float) -> void:
 	if not is_instance_valid(scoreboard): return
 	if penalties:
-		scoreboard.text = "RIGORI %d–%d   ·   GRISE %d–%d %s" % [pen_score[0], pen_score[1], goals[0], goals[1], rival_name()]
+		scoreboard.text = "RIGORI %d–%d  ·  %d–%d" % [pen_score[0], pen_score[1], goals[0], goals[1]]
 		scoreboard.add_theme_font_size_override("font_size", 20)
 	else:
 		scoreboard.text = "%d'   GRISE  %d – %d  %s" % [minute(maxf(now, 0.0)), goals[0], goals[1], rival_name()]
-		scoreboard.add_theme_font_size_override("font_size", 26)
+		scoreboard.add_theme_font_size_override("font_size", 22)
 	var a := current_action()
 	if penalties:
 		action_tag.text = "RIGORE %d · solo il PERFETTO segna" % pens.size()
@@ -400,15 +402,15 @@ func refresh_hud(now: float) -> void:
 
 func paint_strip() -> void:
 	if actions.is_empty(): return
-	var x0 := 36.0
-	var w := 760.0
+	var x0 := 24.0
+	var w := W - 48.0
 	var total := match_end()
 	var now := t - latency
 	for i in actions.size():
 		var a: Dictionary = actions[i]
 		var left: float = x0 + w * clampf(a.start / total, 0.0, 1.0)
 		var right: float = x0 + w * clampf(a.end / total, 0.0, 1.0)
-		var r := Rect2(left + 1.0, 82.0, maxf(2.0, right - left - 2.0), 10.0)
+		var r := Rect2(left + 1.0, 128.0, maxf(2.0, right - left - 2.0), 8.0)
 		var c: Color = GOLD if a.counter else (CYAN if a.role == "attack" else RED)
 		match a.result:
 			"goal": c = GOLD
@@ -419,7 +421,7 @@ func paint_strip() -> void:
 		strip.draw_rect(r, c)
 		if i == action_index and not penalties: strip.draw_rect(r.grow(2.0), Color.WHITE, false, 2.0)
 	var head := x0 + w * clampf(now / total, 0.0, 1.0)
-	strip.draw_line(Vector2(head, 78), Vector2(head, 96), Color.WHITE, 2.0)
+	strip.draw_line(Vector2(head, 124), Vector2(head, 140), Color.WHITE, 2.0)
 
 func paint_ball() -> void:
 	var c := Vector2(14, 14)
@@ -441,9 +443,9 @@ func celebrate(ours: bool, text: String) -> void:
 	for item in [banner, banner_sub, banner_bg]:
 		if is_instance_valid(item): item.modulate.a = 0.0
 	big.text = text
-	big.add_theme_font_size_override("font_size", 96 if text.length() <= 10 else 60)
+	big.add_theme_font_size_override("font_size", 84 if text.length() <= 10 else 50)
 	big.add_theme_color_override("font_color", color)
-	big.pivot_offset = Vector2(640, 60)
+	big.pivot_offset = Vector2(W * 0.5, 60)
 	big.scale = Vector2(0.4, 0.4)
 	big.modulate.a = 1.0
 	var tw := create_tween()
@@ -452,8 +454,8 @@ func celebrate(ours: bool, text: String) -> void:
 	tw.tween_interval(0.9)
 	tw.tween_property(big, "modulate:a", 0.0, 0.3)
 	# the ball flies from the shooter into the far top corner
-	var from := Vector2(520, 560) if ours else Vector2(760, 560)
-	var to := Vector2(820, 250) if ours else Vector2(440, 250)
+	var from := Vector2(W * 0.35, hit_y - 60.0) if ours else Vector2(W * 0.65, hit_y - 60.0)
+	var to := Vector2(W * 0.72, LANE_TOP + 40.0) if ours else Vector2(W * 0.28, LANE_TOP + 40.0)
 	ball.position = from
 	ball.visible = true
 	ball.scale = Vector2(1.6, 1.6)
@@ -467,25 +469,31 @@ func celebrate(ours: bool, text: String) -> void:
 	pose(rival, "surprised" if ours else "determined")
 
 func show_end(stars: int) -> void:
-	if not is_inside_tree(): return
-	end_panel = panel(Vector2(800, 420))
+	if not is_inside_tree() or not is_instance_valid(stage): return
+	if is_instance_valid(end_panel): end_panel.queue_free()
+	end_panel = panel(Vector2(660, 700))
 	var head := ""
 	if won: head = "VITTORIA" + (" AI RIGORI" if penalties else "")
 	else: head = "SCONFITTA" + (" AI RIGORI" if penalties else "")
-	var title := label(head, 40, 22, 720, 56, 40, CYAN if won else RED, end_panel)
+	var title := label(head, 30, 22, 600, 64, 42, CYAN if won else RED, end_panel)
 	title.name = "Result"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Art.headline(title)
 	var line := "GRISE  %d – %d  %s" % [goals[0], goals[1], rival_name()]
-	if penalties: line += "     rigori %d–%d" % [pen_score[0], pen_score[1]]
-	label(line, 40, 80, 720, 44, 30, Color.WHITE, end_panel).name = "FinalScore"
-	label("★".repeat(stars) + "☆".repeat(3 - stars), 40, 128, 400, 56, 48, GOLD, end_panel).name = "Stars"
-	var total := label(format_points(points), 420, 128, 340, 56, 40, Color.WHITE, end_panel)
-	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if penalties: line += "\nrigori %d–%d" % [pen_score[0], pen_score[1]]
+	var final := label(line, 30, 92, 600, 84, 30, Color.WHITE, end_panel)
+	final.name = "FinalScore"
+	final.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var star_row := label("★".repeat(stars) + "☆".repeat(3 - stars), 30, 180, 600, 64, 52, GOLD, end_panel)
+	star_row.name = "Stars"
+	star_row.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var total := label(format_points(points), 30, 248, 600, 52, 38, Color.WHITE, end_panel)
+	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var attacks := actions.filter(func(a): return a.role == "attack").size()
-	label("Precisione %d%%     Attacchi %d     Contropiedi %d     Flow ×%d" % [roundi(stats.accuracy * 100.0), attacks, stats.counters, stats.flows], 40, 196, 720, 32, 19, Color.WHITE, end_panel)
-	label("Le stelle contano la precisione. Per passare devi vincere la partita." if not won else "Perfetti %d     Buoni %d     Mancati %d     Livello %s" % [stats.perfect, stats.good, stats.miss, LEVEL_NAMES[level]], 40, 232, 720, 32, 17, PALE, end_panel)
-	button("Rigioca", 40, 320, 220, restart, end_panel, true).name = "Retry"
-	button("Partite", 280, 320, 300, func(): exit_requested.emit(), end_panel).name = "Exit"
+	label("Precisione %d%%   ·   Attacchi %d   ·   Contropiedi %d   ·   Flow ×%d" % [roundi(stats.accuracy * 100.0), attacks, stats.counters, stats.flows], 30, 312, 600, 56, 18, Color.WHITE, end_panel).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label("Le stelle contano la precisione. Per passare devi vincere la partita." if not won else "Perfetti %d   Buoni %d   Mancati %d   Livello %s" % [stats.perfect, stats.good, stats.miss, LEVEL_NAMES[level]], 30, 372, 600, 56, 17, PALE, end_panel).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button("Rigioca", 60, 470, 540, restart, end_panel, true).name = "Retry"
+	button("Partite", 60, 550, 540, func(): exit_requested.emit(), end_panel).name = "Exit"
 
 func restart() -> void:
 	super()

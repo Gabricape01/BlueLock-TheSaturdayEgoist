@@ -22,13 +22,18 @@ func run():
 	if r.player != null: r.player.stop()
 	play_until(r, r.phases[1].t + 0.3)
 	await shot("02_rhythm_phase_banner")
+	var sl: Dictionary = {}
+	for n in r.notes:
+		if n.type == "slide" and n.t > r.t: sl = n; break
+	play_until(r, sl.ts - 0.08)
+	await shot("03_rhythm_slide")
 	play_until(r, r.phases[2].t + 5.2)
 	await shot("12_rhythm_fouls")
+	play_until(r, r.phases[3].t + 4.2)
+	await shot("15_rhythm_doubles")
 	play_until(r, r.phases[4].t + 4.6)
-	await shot("03_rhythm_swipe_phase")
-	play_until(r, r.phases[5].t + 4.4)
 	await shot("13_rhythm_wall")
-	play_until(r, r.phases[7].t + 3.3)
+	play_until(r, r.phases[5].t + 3.3)
 	await shot("08_rhythm_finale_flow")
 	a.rhythm_level = 3
 	a.start_minigame("rhythm", "ch01_varchi")
@@ -51,11 +56,11 @@ func run():
 	r.set_process(false)
 	r.use_audio = false
 	if r.player != null: r.player.stop()
-	for k in r.phases.size():
-		if r.phases[k].invert:
-			play_until(r, r.phases[k].t + 4.0)
-			break
-	await shot("11_rhythm_inversion")
+	var covered: Dictionary = {}
+	for n in r.notes:
+		if n.late: covered = n; break
+	play_until(r, covered.t - r.scroll_at(covered.t) * 0.5)
+	await shot("11_rhythm_covered_column")
 	a.start_minigame("qte", "ch05_decisivo")
 	var q = a.minigame
 	q.set_process(false)
@@ -79,28 +84,33 @@ func run():
 	quit(0)
 
 # Plays perfectly (skipping one note in nine, for a realistic run) up to a time.
-func play_until(r, time: float) -> void:
+func play_until(r, time: float, skip: int = 9) -> void:
 	var events: Array = []
 	var k := 0
 	for n in r.notes:
 		k += 1
-		if n.state != "wait" or n.type == "fake" or n.type == "foul" or k % 9 == 0: continue
+		if n.state != "wait" or n.type == "foul" or (skip > 0 and k % skip == 0): continue
 		if n.t > time: break
-		var thumb: int = r.thumb_for(n.side, n.t)
-		if n.type == "swipe": events.append([n.t, 2, thumb])
+		events.append([n.t, 0, n.side, -1])
+		if n.type == "slide":
+			if n.ts <= time: events.append([n.ts, 3, n.side, n.to])
+			if n.t + n.len <= time: events.append([n.t + n.len, 1, n.to, -1])
 		else:
-			events.append([n.t, 0, thumb])
-			var up: float = n.t + (n.len if n.type in ["hold", "drib", "charge"] else 0.03)
-			if up <= time: events.append([up, 1, thumb])
-	events.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] == 1 and b[1] != 1))
+			var up: float = n.t + (n.len if n.type in r.LONG else 0.03)
+			if up <= time: events.append([up, 1, n.side, -1])
+	events.sort_custom(func(x, y): return x[0] < y[0] or (x[0] == y[0] and x[1] == 1 and y[1] != 1))
 	for e in events:
+		if r.done: return
 		if e[0] > r.t: r.advance(e[0] - r.t)
-		if e[1] == 0: r.press(e[2])
-		elif e[1] == 2: r.swipe(e[2])
-		else: r.release(e[2])
-	if time > r.t: r.advance(time - r.t)
+		r.play_event(e)
+	if time > r.t and not r.done: r.advance(time - r.t)
 
 func shot(title: String):
+	# the rhythm turns the window to portrait, the rest of the game is landscape
+	var want := Vector2i(720, 1280) if root.content_scale_size.x == 720 else Vector2i(1280, 720)
+	if root.size != want:
+		root.size = want
+		for i in 3: await process_frame
 	for i in 4: await process_frame
 	await RenderingServer.frame_post_draw
 	var pic := root.get_texture().get_image()

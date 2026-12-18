@@ -66,34 +66,37 @@ func quiet(m):
 	return m
 
 # Plays perfectly up to a time, skipping one note in `skip` (0 = none).
-func play_until(r, time: float, skip: int) -> void:
+func play_until(r, time: float, skip: int = 0) -> void:
 	var events: Array = []
 	var k := 0
 	for n in r.notes:
 		k += 1
-		if n.state != "wait" or n.type == "fake" or (skip > 0 and k % skip == 0): continue
+		if n.state != "wait" or n.type == "foul" or (skip > 0 and k % skip == 0): continue
 		if n.t > time: break
-		var thumb: int = r.thumb_for(n.side, n.t)
-		if n.type == "swipe": events.append([n.t, 2, thumb])
+		events.append([n.t, 0, n.side, -1])
+		if n.type == "slide":
+			if n.ts <= time: events.append([n.ts, 3, n.side, n.to])
+			if n.t + n.len <= time: events.append([n.t + n.len, 1, n.to, -1])
 		else:
-			events.append([n.t, 0, thumb])
 			var up: float = n.t + (n.len if n.type in r.LONG else 0.03)
-			if up <= time: events.append([up, 1, thumb])
-	events.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] == 1 and b[1] != 1))
+			if up <= time: events.append([up, 1, n.side, -1])
+	events.sort_custom(func(x, y): return x[0] < y[0] or (x[0] == y[0] and x[1] == 1 and y[1] != 1))
 	for e in events:
 		if r.done: return
 		if e[0] > r.t: step(r, e[0])
-		if e[1] == 0: r.press(e[2])
-		elif e[1] == 2: r.swipe(e[2])
-		else: r.release(e[2])
+		r.play_event(e)
 	if time > r.t and not r.done: step(r, time)
 
-# One real second moves the chart by speed() in the faster second half.
 func step(r, time: float) -> void:
 	var k: float = r.speed() if r.second_half and not r.penalties else 1.0
 	r.advance((time - r.t) / k)
 
 func shot(title: String):
+	# the rhythm turns the window to portrait, the rest of the game is landscape
+	var want := Vector2i(720, 1280) if root.content_scale_size.x == 720 else Vector2i(1280, 720)
+	if root.size != want:
+		root.size = want
+		for i in 3: await process_frame
 	for i in 4: await process_frame
 	await RenderingServer.frame_post_draw
 	var pic := root.get_texture().get_image()

@@ -29,24 +29,23 @@ func step_to(m, time: float) -> void:
 	var k: float = m.speed() if m.second_half and not m.penalties else 1.0
 	m.advance((time - m.t) / k)
 
-# Plays the given notes: offset 0 = perfect, larger = "buono".
+# Plays the given notes: offset 0 = perfect, larger = "buono". Slides move
+# into their second column when the trail turns.
 func play(m, list: Array, offset: float = 0.0) -> void:
 	var events: Array = []
 	for n in list:
-		if n.type == "fake" or n.type == "foul": continue
-		var thumb: int = m.thumb_for(n.side, n.t)
-		if n.type == "swipe":
-			events.append([n.t + offset, 2, thumb])
-			continue
-		events.append([n.t + offset, 0, thumb])
-		events.append([n.t + offset + (n.len if n.type in m.LONG else 0.03), 1, thumb])
+		if n.type == "foul": continue
+		events.append([n.t + offset, 0, n.side, -1])
+		if n.type == "slide":
+			events.append([n.ts + offset, 3, n.side, n.to])
+			events.append([n.t + offset + n.len, 1, n.to, -1])
+		else:
+			events.append([n.t + offset + (n.len if n.type in m.LONG else 0.03), 1, n.side, -1])
 	events.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] == 1 and b[1] != 1))
 	for e in events:
 		if m.done: return
 		step_to(m, e[0])
-		if e[1] == 0: m.press(e[2])
-		elif e[1] == 2: m.swipe(e[2])
-		else: m.release(e[2])
+		m.play_event(e)
 
 func count_role(m, role: String) -> int:
 	return m.actions.filter(func(a): return a.role == role).size()

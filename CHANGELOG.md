@@ -1,5 +1,18 @@
 # Changelog
 
+## V9.9.9 · Ritmo verticale a tre colonne
+
+Dal feedback di Gabri dopo la prova su telefono. Dialoghi, tavole, regole delle partite (niente "5 errori di fila" nelle partite) e stile della musica invariati.
+- **Solo il Ritmo in verticale**: `rhythm.gd` passa lo schermo in portrait quando entra in scena (content scale 720 × 1280, orientamento sensor portrait su Android) e lo riporta com'era quando esce; menu, dialoghi e tavole restano orizzontali. Sui telefoni alti le colonne si allungano (fino a 1800 px di progetto).
+- **Tre colonne** SX, CENTRO, DX. Ogni colonna è una fascia intera dello schermo (terzi di 240 px), sotto la barra in alto. Finestre di tempismo più larghe (Normale: PERFETTO 65 ms, BUONO 150 ms), scorrimento più lento, Pressione più tollerante (Facile 10, Normale 8, Egoist 6, World Class 4 errori di fila).
+- **Nuove note**: doppie su qualsiasi coppia di colonne (unite da una barra), **scatto** = nota lunga che a metà gira nella colonna accanto (si trascina il pollice; con la tastiera si preme il tasto della nuova colonna).
+- **Tolti**: dribbling a serpentina, cambi di BPM a metà brano (anche il "secondo tempo +8%" delle partite), inversioni, scivolata (swipe) e residui di finte/note fantasma.
+- **Restano**: note singole e lunghe, catene, falli, muro, colonna marcata, boss che ruba la combo, tiro caricato, stelle e sfide, abilità Ego, classifica personale.
+- **Abilità Ego Metavisione**: pulsante RALLENTA, 3 secondi al 60% (prima 75%).
+- **Bug**: nella colonna marcata alcune note (lunghe, doppie, tiri caricati) restavano visibili sopra la copertura, che era disegnata sotto le note e semitrasparente. Ora la copertura è opaca e disegnata sopra le note; tutte le note della colonna coperta sono marcate.
+- **Brani rigenerati** per 3 colonne (`tools/minigames/gen_charts.py`, musica rigenerata con un solo BPM). Densità Normale: 1,0–2,35 note/s (prima fino a ~2,5 nei brani principali). Partite: gol in attacco 75% (prima 85%), difesa 60% (prima 70%), contropiede 70%, finale +3%.
+Test headless in locale: tutte le suite del passo "Campaign save" verdi (test_minigames 194 PASS, test_story_rhythm 62 PASS), test_rhythm_match 68 PASS; catture render_minigames 15, render_story_minigames 13, render_rhythm_match 9, render_story 14. Nessuna prova su dispositivo: rotazione e tocchi a tre fasce da verificare su Android.
+
 ## V9.9.8 · Nuovo menu principale e icona app
 
 - **Menu principale** ricostruito sul riferimento: illustrazione di Grise con gli occhiali a tutto schermo (`art/menu/sfondo_menu.webp`, 183 KB al posto del PNG da 2,4 MB), titolo THE SATURDAY EGOIST in alto a sinistra, quattro pulsanti inclinati (Continua, Nuova partita, Minigiochi, Impostazioni) su pannello scuro diagonale, etichetta GRISE / 09 a destra, versione in basso a destra. Su schermi larghi titolo e pulsanti restano sul bordo sinistro, l'etichetta su quello destro.

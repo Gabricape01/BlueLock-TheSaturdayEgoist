@@ -18,18 +18,6 @@ func make(id: String, lvl: int, ego: Array = []):
 	r.setup(a.minigame_data("rhythm", id), false, 0.0, lvl)
 	return r
 
-# Legacy call-and-response chart (no story track uses it any more).
-func calls_chart():
-	var r = RHYTHM.new()
-	var notes := []
-	for k in 6:
-		notes.append({"b": 4.0 + k * 4.0, "side": "L" if k % 2 == 0 else "R", "type": "call"})
-		notes.append({"b": 4.5 + k * 4.0, "side": "R", "type": "call"})
-		notes.append({"b": 6.0 + k * 4.0, "side": "L" if k % 2 == 0 else "R"})
-		notes.append({"b": 6.5 + k * 4.0, "side": "R"})
-	r.setup({"id": "t_calls", "bpm": 120, "rival": "bachira", "notes": notes, "phases": [{"b": 0, "name": "Botta e risposta", "intro": "", "scroll": 1.6}]}, false, 0.0, 1)
-	return r
-
 func first(r, type: String) -> Dictionary:
 	for n in r.notes:
 		if n.type == type: return n
@@ -92,30 +80,11 @@ func run() -> void:
 	var goals: String = pz.pause_panel.get_node("Objectives").text
 	check(goals.contains("★★★") and goals.contains("92%") and goals.contains("Zero errori") and goals.contains("servono ★★"), "pause lists the star goals")
 	pz.queue_free()
-	# Bachira's call: tapping the gold rings is an error.
-	var cr = calls_chart()
-	cr.pressure_on = false
-	var call: Dictionary = cr.calls[0]
-	cr.advance(call.t - cr.t)
-	var miss0: int = cr.stats.miss
-	cr.press(cr.thumb_for(call.side, call.t))
-	check(call.touched and cr.stats.calls_hit == 1 and cr.stats.miss == miss0 + 1 and cr.stats.combo == 0, "tapping a call counts as an error")
-	cr.press(cr.thumb_for(call.side, call.t))
-	check(cr.stats.calls_hit == 1, "a call is punished once")
-	cr.free()
-	var spam = calls_chart()
-	spam.autoplay()
-	var clean_acc: float = spam.accuracy()
-	spam.free()
-	var spam2 = calls_chart()
-	spam2.pressure_on = false
-	for c in spam2.calls:
-		if c.t > spam2.t: spam2.advance(c.t - spam2.t)
-		spam2.press(spam2.thumb_for(c.side, c.t))
-		spam2.release(spam2.thumb_for(c.side, c.t))
-	spam2.autoplay()
-	check(spam2.stats.calls_hit == spam2.calls.size() and spam2.accuracy() < clean_acc and spam2.stats.stars < 3, "spamming the calls costs stars")
-	spam2.free()
+	# Story tracks are portrait, three columns, one BPM.
+	for ch in [0, 1, 3, 5, 7]:
+		a.state.ch = ch
+		var td: Dictionary = a.minigame_data("rhythm", a.story_track())
+		check(int(td.get("columns", 0)) == 3 and not td.has("tempo"), "chapter %d track: three columns, one tempo" % ch)
 	# Ego abilities: XP unlocks, slots, equip from the briefing.
 	a.state.ch = 2
 	a.state.stage = "brief"
@@ -143,7 +112,7 @@ func run() -> void:
 	a.state.flags["u20_intro_seen"] = true
 	a.play_task()
 	check(a.page == "rhythm" and a.minigame.ego.has("meta") and a.minigame.ego.has("vita"), "story track receives equipped abilities")
-	check(a.minigame.has_node("Meta"), "META button on the HUD")
+	check(a.minigame.find_child("Meta", true, false) != null, "RALLENTA button on the HUD")
 	a.remove_minigame()
 	# Ego effects inside the Rhythm judge.
 	var base = make("ch01_varchi", 2)
@@ -154,7 +123,7 @@ func run() -> void:
 	var t0: float = meta.t
 	check(meta.use_meta(), "Metavisione activates")
 	meta.advance(1.0)
-	check(absf(meta.t - t0 - RHYTHM.META_SPEED) < 0.001, "Metavisione slows time to 75%")
+	check(absf(meta.t - t0 - RHYTHM.META_SPEED) < 0.001 and RHYTHM.META_SPEED <= 0.6, "Metavisione slows time to 60%")
 	meta.advance(2.5)
 	meta.advance(1.0)
 	check(meta.meta_left == 0.0 and absf(meta.t - t0 - (3.0 * RHYTHM.META_SPEED + 0.5 + 1.0)) < 0.001, "Metavisione lasts 3 s")
@@ -171,7 +140,7 @@ func run() -> void:
 		r.pressure_on = false
 		r.advance(foul.t - r.t)
 		var p0: int = r.pressure
-		r.press(r.thumb_for(foul.side, foul.t))
+		r.press(foul.side)
 		gained.append(r.pressure - p0)
 	check(gained[0] == 0 and gained[1] == plain.FOUL_PRESSURE and body.stats.fouls == 1, "Corpo a corpo: first foul free")
 	var fast = make("ch01_varchi", 1, ["bomber"])

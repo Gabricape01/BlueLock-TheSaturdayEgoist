@@ -3,6 +3,9 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.9.9 · Ritmo verticale a tre colonne (sviluppata, CI da verificare)
+Ritmo in portrait con tre colonne e fasce di tocco intere, finestre più larghe, brani rigenerati meno fitti (Normale ≤ 2 note/s nei tre brani principali), un BPM per brano. Nuove note doppie su ogni coppia di colonne e scatti (note lunghe su due colonne). Tolti dribbling, cambi di BPM, inversioni, scivolata e note fantasma. Fix: la colonna marcata copre davvero le note. Gate: test_minigames 194 PASS, test_story_rhythm 62 PASS, test_rhythm_match 68 PASS, 15 + 13 + 9 catture. Da fare: prova su Android (rotazione, tocchi a tre fasce), taratura difficoltà dopo la prova.
+
 ## V9.9.8 · Nuovo copione narrativo (sviluppata, CI da verificare)
 Scene, richiami, colloqui dei club e finale per club dal Copione V9.9.8. Dettagli in CHANGELOG.md.
 
