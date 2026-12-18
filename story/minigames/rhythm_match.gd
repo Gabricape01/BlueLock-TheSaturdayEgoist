@@ -351,9 +351,9 @@ func build() -> void:
 	var title_text := str(chart.get("title", "Ritmo")).to_upper()
 	for child in stage.get_children():
 		if child is Label and child.text == title_text: child.visible = false
-	var plate := rect(Vector2(20, 4), Vector2(440, 34), Color("0b1f36"))
+	var plate := rect(Vector2(20, 8), Vector2(440, 42), Color("0b1f36"))
 	plate.name = "Scoreboard"
-	scoreboard = label("", 20, 4, 440, 34, 24, Color.WHITE)
+	scoreboard = label("", 20, 8, 440, 42, 24, Color.WHITE)
 	scoreboard.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	scoreboard.name = "Score"
 	outline(scoreboard, 6)
@@ -364,9 +364,9 @@ func build() -> void:
 	stage.add_child(strip)
 	# the duel caption under the bar becomes the live action line
 	action_tag = duel_caption
-	action_tag.position = Vector2(12, 208)
-	action_tag.size = Vector2(W - 24, 26)
-	action_tag.add_theme_font_size_override("font_size", 15)
+	action_tag.position = Vector2(150, 268)
+	action_tag.size = Vector2(420, 56)
+	action_tag.add_theme_font_size_override("font_size", 16)
 	outline(action_tag, 5)
 	ball = Control.new()
 	ball.size = Vector2(28, 28)
@@ -380,14 +380,6 @@ func build() -> void:
 	outline(big, 16)
 	big.modulate.a = 0.0
 	refresh_hud(t - latency)
-
-# The middle of the scoreboard shows the result; the minute goes under it.
-func refresh_board() -> void:
-	super()
-	if not is_instance_valid(minute_label): return
-	var now := t - latency
-	minute_label.text = ("%d–%d" % [pen_score[0], pen_score[1]]) if penalties else ("%d–%d" % [goals[0], goals[1]])
-	if is_instance_valid(phase_label): phase_label.text = "RIGORI" if penalties else "%d'" % minute(maxf(now, 0.0))
 
 func refresh_hud(now: float) -> void:
 	if not is_instance_valid(scoreboard): return
@@ -421,7 +413,7 @@ func paint_strip() -> void:
 		var a: Dictionary = actions[i]
 		var left: float = x0 + w * clampf(a.start / total, 0.0, 1.0)
 		var right: float = x0 + w * clampf(a.end / total, 0.0, 1.0)
-		var r := Rect2(left + 1.0, 236.0, maxf(2.0, right - left - 2.0), 8.0)
+		var r := Rect2(left + 1.0, 128.0, maxf(2.0, right - left - 2.0), 8.0)
 		var c: Color = GOLD if a.counter else (CYAN if a.role == "attack" else RED)
 		match a.result:
 			"goal": c = GOLD
@@ -432,7 +424,7 @@ func paint_strip() -> void:
 		strip.draw_rect(r, c)
 		if i == action_index and not penalties: strip.draw_rect(r.grow(2.0), Color.WHITE, false, 2.0)
 	var head := x0 + w * clampf(now / total, 0.0, 1.0)
-	strip.draw_line(Vector2(head, 232), Vector2(head, 248), Color.WHITE, 2.0)
+	strip.draw_line(Vector2(head, 124), Vector2(head, 140), Color.WHITE, 2.0)
 
 func paint_ball() -> void:
 	var c := Vector2(14, 14)
