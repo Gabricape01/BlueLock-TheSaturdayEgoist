@@ -1,5 +1,5 @@
 {
-	"note": "Rhythm match (experimental): each entry plays a rhythm chart as a match. Only in the Minigiochi menu, not in the story. Planned for the matches of chapters 02, 05, 06 and 07. pressing/comeback/scroll: see story/minigames/rhythm_match.gd. One tempo per song: second_half is no longer used.",
+	"note": "Rhythm match (experimental): each entry plays a rhythm chart as a match. Only in the Minigiochi menu, not in the story. Planned for the matches of chapters 02, 05, 06 and 07. pressing/comeback/scroll: see story/minigames/rhythm_match.gd. One tempo per song: second_half is no longer used. Each match has its own arrangement (music), different from the story track of its chapter.",
 	"matches": [
 		{
 			"id": "match_ch02",
@@ -8,7 +8,8 @@
 			"away": "Bachira",
 			"intro": "Il terzo uomo arriva a tempo. Buona per imparare la regola del gol.",
 			"pressing": true,
-			"comeback": true
+			"comeback": true,
+			"music": "res://story/minigames/music/match_ch02.ogg"
 		},
 		{
 			"id": "match_ch05",
@@ -17,21 +18,24 @@
 			"away": "Isagi",
 			"intro": "Note lunghe, tiri caricati e colonne coperte. Le difese sono lunghe.",
 			"pressing": true,
-			"comeback": true
+			"comeback": true,
+			"music": "res://story/minigames/music/match_ch05.ogg"
 		},
 		{
 			"id": "match_ch06",
 			"chart": "ch06_kaiser",
 			"title": "Cap. 06 · Contro Kaiser",
 			"away": "Kaiser",
-			"intro": "Kaiser ruba la combo: ogni errore pesa doppio."
+			"intro": "Kaiser ruba la combo: ogni errore pesa doppio.",
+			"music": "res://story/minigames/music/match_ch06.ogg"
 		},
 		{
 			"id": "match_ch07",
 			"chart": "ch07_settimo",
 			"title": "Cap. 07 · La finale",
 			"away": "Rin",
-			"intro": "Tutte le meccaniche insieme. Il finale chiede il 78%."
+			"intro": "Tutte le meccaniche insieme. Il finale chiede il 78%.",
+			"music": "res://story/minigames/music/match_ch07.ogg"
 		}
 	]
 }

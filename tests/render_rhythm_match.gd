@@ -62,6 +62,7 @@ func run():
 func quiet(m):
 	m.set_process(false)
 	m.use_audio = false
+	m.preview_left = 0.0
 	if m.player != null: m.player.stop()
 	return m
 

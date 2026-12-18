@@ -78,13 +78,13 @@ func run() -> void:
 	root.add_child(pz)
 	pz.toggle_pause()
 	var goals: String = pz.pause_panel.get_node("Objectives").text
-	check(goals.contains("★★★") and goals.contains("92%") and goals.contains("Zero errori") and goals.contains("servono ★★"), "pause lists the star goals")
+	check(goals.contains("★★★") and goals.contains("%d%%" % roundi(float(pz.star_thresholds()[2]) * 100.0)) and goals.contains("Zero errori") and goals.contains("servono ★★"), "pause lists the star goals")
 	pz.queue_free()
-	# Story tracks are portrait, three columns, one BPM.
+	# Story tracks are portrait, four columns, one BPM.
 	for ch in [0, 1, 3, 5, 7]:
 		a.state.ch = ch
 		var td: Dictionary = a.minigame_data("rhythm", a.story_track())
-		check(int(td.get("columns", 0)) == 3 and not td.has("tempo"), "chapter %d track: three columns, one tempo" % ch)
+		check(int(td.get("columns", 0)) == 4 and not td.has("tempo"), "chapter %d track: four columns, one tempo" % ch)
 	# Ego abilities: XP unlocks, slots, equip from the briefing.
 	a.state.ch = 2
 	a.state.stage = "brief"

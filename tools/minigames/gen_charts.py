@@ -1,30 +1,32 @@
 #!/usr/bin/env python3
-"""Generates the three-column rhythm charts in story/minigames/charts/ and their
+"""Generates the FOUR-column rhythm charts in story/minigames/charts/ and their
 original backing tracks in story/minigames/music/ (deterministic).
-The rhythm game is played in portrait with three columns: L (SX), C (CENTRO),
-R (DX). Each chart is a list of phases; every phase introduces one mechanic and
-the scroll gets a little quicker phase after phase. ONE BPM PER SONG: no tempo
-changes. Notes are in beats; the game converts to seconds.
-Note fields: b, side (L/C/R), type, len (beats, long notes), min (lowest level
-that plays the note: 0 Facile, 1 Normale, 2 Egoist, 3 World Class), late
-(covered column: the note appears late), chain (id: all notes of the chain
-must be hit), jump + from (the note starts in column "from" and moves to its
-side at the wall). Types: tap, hold (keep pressed), slide (long note that
-crosses into the next column "to" at beat b + shift), charge (charged shot:
-hold, release exactly at b + len), double (two columns together), shot (final
-double), foul (do not touch). Phase fields: b, name, intro, scroll. Chart
-"boss": beat ranges; "challenge": the third-star condition.
-Difficulty: Facile plays only the notes on the beat, Normale adds the
-half beats, Egoist and World Class add extra notes in a free column.
+Piano Tiles style, portrait: four columns 0..3 (left to right), each a whole
+quarter of the screen. Difficulty comes from the LENGTH OF THE SERIES, not from
+speed or new mechanics: a series is a run of notes with no rest longer than one
+beat; one mistake inside a series costs the whole series (the hits already made
+in it are cancelled). Series grow chapter after chapter towards chapter 07
+(Rin), which is the reference and keeps its V9.9.9 rhythm (converted from
+three to four columns, see legacy3.py).
+Note fields: b (beat), side (0..3), type, len (beats), min (lowest level that
+plays the note: 0 Facile, 1 Normale, 2 Egoist, 3 World Class), late (covered
+column), jump + from, series (id), to/shift (slide). Types: tap, hold, slide,
+charge (only in the two outer columns 0 and 3), double (any two columns), shot
+(final double), foul (do not touch). "stars_lv": star thresholds per level,
+calibrated with a simulated player (see calibrate()).
 Run: python3 tools/minigames/gen_charts.py [--no-music] [id ...]"""
 import json, os, random, sys
 sys.path.insert(0, os.path.dirname(__file__))
+import legacy3
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 OUT = os.path.join(ROOT, "story", "minigames", "charts")
 MUSIC = os.path.join(ROOT, "story", "minigames", "music")
 GAP = 4  # silent beats at the start of each phase, for the banner
-COLS = "LCR"
+COLS = 4
+OUTER = (0, 3)
+REST = 1.5  # minimum rest (beats) between two series
+SERIES_GAP = 1.01  # a pause longer than this starts a new series
 
 def n(b, side, kind="tap", length=None, low=0):
     d = {"b": round(b, 3), "side": side, "type": kind}
@@ -32,235 +34,158 @@ def n(b, side, kind="tap", length=None, low=0):
     if low: d["min"] = low
     return d
 
-def near(s):
-    """Columns next to s."""
-    return {"L": ["C"], "C": ["L", "R"], "R": ["C"]}[s]
+def off_beat(b):
+    return abs(b - round(b)) > 0.01
 
-def others(s): return [c for c in COLS if c != s]
+# ---------- contours over four columns ----------
+def next_side(rng, mode, prev, k, avoid):
+    free = [c for c in range(COLS) if c not in avoid]
+    if not free: free = list(range(COLS))
+    if mode == "walk":  # 0 1 2 3 2 1 ...
+        seq = [0, 1, 2, 3, 2, 1]
+        want = seq[k % 6]
+    elif mode == "trill":  # two columns back and forth
+        want = prev ^ 1 if prev is not None else rng.randrange(COLS)
+    elif mode == "zig":  # outer, inner, outer, inner
+        want = rng.choice((0, 3) if k % 2 == 0 else (1, 2))
+    elif mode == "step":
+        want = max(0, min(3, (prev if prev is not None else 1) + rng.choice((-1, 1))))
+    elif mode == "stair":  # 0 1 2 3 3 2 1 0
+        seq = [0, 1, 2, 3, 3, 2, 1, 0]
+        want = seq[k % 8]
+    else:
+        want = rng.choice([c for c in range(COLS) if c != prev] or [0])
+    if want in avoid or (want == prev and mode not in ("stair",)):
+        options = [c for c in free if c != prev] or free
+        want = min(options, key=lambda c: abs(c - want) + rng.random() * 0.5)
+    return want
 
-def off_beat(b, s=0.0):
-    return abs((b - s) - round(b - s)) > 0.01
-
-def mark_low(x, s=0.0):
-    """Facile keeps only the notes on the beat."""
-    if x["type"] == "tap" and "chain" not in x and off_beat(x["b"], s) and not x.get("min"):
-        x["min"] = 1
-    return x
-
-# ---------- rhythm cells over two beats ----------
-CELLS = {
- "q": [0, 1], "h": [0], "e": [0, 0.5, 1, 1.5], "push": [0, 1, 1.5], "pick": [0.5, 1, 1.5],
- "dot": [0, 1.5], "off": [0.5, 1.5], "snap": [0, 0.5], "late": [1, 1.5], "rest": [],
-}
-
-def contour_sides(rng, mode, count, start):
-    side, out, run = start, [], 0
-    walk = ["L", "C", "R", "C"]
-    k = walk.index(side) if side in walk else 0
-    for j in range(count):
-        if mode == "walk":
-            k = (k + 1) % 4; side = walk[k]
-        elif mode == "zig":
-            side = "R" if side == "L" else "L" if side == "R" else rng.choice("LR")
-            if rng.random() < 0.25: side = "C"
-        elif mode == "step":
-            side = rng.choice(near(side))
-        elif mode == "jack":
-            run += 1
-            if run >= 2: side = rng.choice(others(side)); run = 0
-        else:
-            side = rng.choice(others(side))
-        out.append(side)
-    return out
-
-def p_groove(vocab, foul=0.0, jump=0.0, hold=0.0, double=0.0, chain=0.0, contour="mix"):
-    """8-beat phrases: motif A, answer B, A again, cadence C."""
-    cells, weights = zip(*vocab)
+def p_series(lens, halves=1, mech=None, rest=REST, contours=("walk", "trill", "zig", "step", "stair", "free")):
+    """Series of N notes (N from lens), steps of 1 beat or half a beat (at most
+    `halves` half steps in a row), then a rest. mech: probabilities of
+    double, hold, charge, jump, foul, slide for each note of the series."""
+    mech = mech or {}
     def make(rng, s, beats, out):
-        b = s
-        side = rng.choice(COLS)
-        while b < s + beats - 3.9:
-            A, B, C = (rng.choices(cells, weights)[0] for _ in range(3))
-            plan = [A, B, A, C] if b < s + beats - 7.9 else [A, C]
-            mode = contour if contour != "mix" else rng.choice(["walk", "zig", "step", "jack", "free"])
-            times = [b + 2 * k + o for k, cell in enumerate(plan) for o in CELLS[cell]]
-            sides = contour_sides(rng, mode, len(times), side)
-            if sides: side = sides[-1]
-            chain_span = set()
-            chain_id = None
-            if chain and rng.random() < chain and len(times) >= 4:
-                chain_id = _chain_ids[0]; _chain_ids[0] += 1
-                k0 = rng.randrange(0, max(1, len(times) - 3))
-                chain_span = set(range(k0, k0 + rng.choice([3, 4])))
-            special = False
+        b = float(s)
+        end = s + beats
+        while True:
+            count = rng.randint(*lens)
+            mode = rng.choice(contours)
+            times, t, run = [], b, 0
+            for k in range(count):
+                times.append(t)
+                half = halves > 0 and run < halves and rng.random() < 0.45
+                run = run + 1 if half else 0
+                t += 0.5 if half else 1.0
+            if times[-1] > end - rest - 0.01: break  # the rest stays inside the block
+            busy = {}  # column -> beat until which a long note holds it
+            prev = None
+            last_end = times[-1]
+            k = 0
             for j, t in enumerate(times):
-                sd = sides[j]
-                nxt = times[j + 1] if j + 1 < len(times) else b + 2 * len(plan)
-                x = n(t, sd)
-                if j in chain_span:
-                    x["chain"] = chain_id
-                elif double and not off_beat(t) and rng.random() < double:
-                    a, c = rng.choice([("L", "C"), ("C", "R"), ("L", "R")])
-                    out.append(n(t, a, "double")); out.append(n(t, c, "double")); continue
-                elif not special and j > 0 and rng.random() < foul:
-                    x["type"] = "foul"; special = True
-                elif hold and nxt - t >= 1.0 and rng.random() < hold:
-                    x["type"] = "hold"; x["len"] = min(2.0, nxt - t - 0.5)
-                elif jump and rng.random() < jump:
-                    x["jump"] = True; x["from"] = rng.choice(near(sd))
-                else: special = False
-                out.append(mark_low(x, 0.0))
-            b += 2 * len(plan)
+                avoid = {c for c, u in busy.items() if u > t - 0.01}
+                side = next_side(rng, mode, prev, k, avoid)
+                k += 1
+                nxt = times[j + 1] if j + 1 < len(times) else t + rest
+                x = n(t, side)
+                r = rng.random()
+                acc = 0.0
+                kind = "tap"
+                for name in ("double", "hold", "charge", "jump", "slide"):
+                    acc += mech.get(name, 0.0)
+                    if r < acc:
+                        kind = name
+                        break
+                if kind == "double" and not off_beat(t):
+                    mate = rng.choice([c for c in range(COLS) if c != side and c not in avoid] or [c for c in range(COLS) if c != side])
+                    out.append(n(t, side, "double")); out.append(n(t, mate, "double"))
+                    prev = side
+                    continue
+                if kind == "charge" and j + 1 < len(times):
+                    length = rng.choice((2.0, 3.0))
+                    lane = rng.choice([c for c in OUTER if c not in avoid] or [OUTER[0]])
+                    if lane in avoid: kind = "tap"
+                    else:
+                        x = n(t, lane, "charge", length)
+                        busy[lane] = t + length
+                        last_end = max(last_end, t + length)
+                        out.append(x)
+                        prev = lane
+                        continue
+                if kind == "hold" and nxt - t >= 1.0:
+                    length = min(2.0, max(1.0, nxt - t + 1.0))
+                    x["type"] = "hold"; x["len"] = length
+                    busy[side] = t + length
+                    last_end = max(last_end, t + length)
+                elif kind == "slide" and nxt - t >= 1.0:
+                    to = side + (1 if side < 3 else -1) if side in (0, 3) else side + rng.choice((-1, 1))
+                    if to not in avoid:
+                        x["type"] = "slide"; x["len"] = 2.0; x["to"] = to; x["shift"] = 1.0
+                        busy[side] = t + 1.25; busy[to] = t + 2.0
+                        last_end = max(last_end, t + 2.0)
+                elif kind == "jump":
+                    x["jump"] = True
+                    x["from"] = side + (1 if side < 3 else -1) if side in (0, 3) else side + rng.choice((-1, 1))
+                if off_beat(t) and x["type"] == "tap" and not x.get("jump"): x["min"] = 1
+                out.append(x)
+                prev = side
+            # a foul (do not touch) sits in the rest after the series
+            if mech.get("foul", 0.0) and rng.random() < mech["foul"]:
+                fb = last_end + 0.5
+                if fb < end - 0.5: out.append(n(fb, rng.choice([c for c in range(COLS) if c != prev]), "foul"))
+            b = float(int(last_end + rest + 0.999))
+            if b >= end - 0.99: break
     return make
 
-G = p_groove
-V_BASIC = [("q", 4), ("h", 2), ("push", 2), ("dot", 1)]
-V_DRIVE = [("q", 3), ("push", 3), ("e", 1), ("dot", 2), ("rest", 1)]
-V_SYNC = [("dot", 3), ("off", 2), ("late", 2), ("pick", 1), ("q", 2), ("rest", 1)]
-V_FAST = [("e", 2), ("push", 3), ("q", 2), ("snap", 1)]
-V_WALK = [("q", 4), ("push", 2), ("h", 1)]
-
-_chain_ids = [0]
-
-def p_tutorial(rng, s, beats, out):
-    b, k = s, 0
-    walk = ["L", "C", "R", "C"]
-    while b < s + beats - 0.01:
-        out.append(n(b, walk[k % 4])); k += 1
-        b += 2
-
-def p_heart(rng, s, beats, out):
-    b = s
-    while b < s + beats - 0.01:
-        out.append(n(b, "C")); out.append(n(b + 1, rng.choice("LR")))
-        b += 2
-
-def p_breath(rng, s, beats, out):
-    b = s
-    while b < s + beats - 3.9:
-        side = rng.choice(COLS)
-        out.append(n(b, side, "hold", 2.0))
-        o = [c for c in COLS if c != side]
-        out.append(n(b + 1, rng.choice(o), low=1))
-        out.append(n(b + 3, rng.choice(o)))
-        b += 4
-
-def p_holds(rng, s, beats, out):
-    """Hold in one column while the other two keep the beat."""
-    b = s
-    while b < s + beats - 3.9:
-        side = rng.choice(COLS)
-        o = others(side)
-        out.append(n(b, side, "hold", rng.choice([2.0, 3.0])))
-        out.append(n(b + 1, o[0])); out.append(n(b + 2, o[1]))
-        out.append(n(b + 2.5, o[0], low=1))
-        b += 4
-
-def p_slides(length=2.0, busy=1):
-    """Slide: a long note that crosses into the next column halfway."""
+def p_finale(makers, block=12):
+    """Phase made of blocks taken in turn from makers, then the final double shot."""
     def make(rng, s, beats, out):
         b = s
-        while b < s + beats - 3.9:
-            side = rng.choice(COLS)
-            to = rng.choice(near(side))
-            x = n(b, side, "slide", length); x["to"] = to; x["shift"] = length / 2
-            out.append(x)
-            free = [c for c in COLS if c not in (side, to)][0]
-            out.append(n(b + 1, free, low=0 if busy >= 1 else 1))
-            if busy >= 2: out.append(n(b + 1.5, free, low=1))
-            out.append(n(b + 3, rng.choice(COLS)))
-            b += 4
+        i = 0
+        while b + block <= s + beats - 3:
+            makers[i % len(makers)](rng, b, block, out)
+            b += block; i += 1
+        out.append(n(s + beats - 2, 0, "shot")); out.append(n(s + beats - 2, 3, "shot"))
     return make
 
-def p_doubles(rng, s, beats, out):
-    b = s
-    while b < s + beats - 0.01:
-        if int(b - s) % 2 == 0:
-            a, c = rng.choice([("L", "C"), ("C", "R"), ("L", "R")])
-            out.append(n(b, a, "double")); out.append(n(b, c, "double"))
-        else:
-            out.append(n(b, rng.choice(COLS)))
-            out.append(n(b + 0.5, rng.choice(COLS), low=1))
-        b += 1
-
-def p_charge(lens=(2.0, 3.0), offbeat=False, busy=1):
-    """Charged shot: hold, let go on the marked beat. Another column keeps the beat."""
+def p_left_finish(lens):
+    """Chapter 00: short series, then the left-foot shot as the very last note."""
+    inner = p_series(lens, halves=0, contours=("walk", "step"))
     def make(rng, s, beats, out):
-        b = s
-        while b < s + beats - 3.9:
-            side = rng.choice(COLS)
-            length = rng.choice(lens)
-            if offbeat and rng.random() < 0.5: length -= 0.5
-            out.append(n(b, side, "charge", length))
-            o = others(side)
-            k = 1.0
-            while k < length + 0.01:
-                out.append(n(b + k, o[int(k) % 2], low=0 if busy >= 1 or k == 1 else 1))
-                if busy >= 2 and k + 0.5 < length: out.append(n(b + k + 0.5, o[(int(k) + 1) % 2], low=1))
-                k += 1.0
-            b += 4
-    return make
-
-def p_chain(rng, s, beats, out):
-    b = s
-    while b < s + beats - 3.9:
-        cid = _chain_ids[0]; _chain_ids[0] += 1
-        sides = contour_sides(rng, "walk", 4, rng.choice(COLS))
-        for k, sd in enumerate(sides):
-            x = n(b + k * 0.5, sd); x["chain"] = cid; out.append(x)
-        out.append(n(b + 3, rng.choice(COLS)))
-        b += 4
-
-def p_left_finish(rng, s, beats, out):
-    """Chapter 00: build-up and the left-foot shot as the very last note."""
-    b = s
-    while b < s + beats - 4.01:
-        out.append(n(b, "C")); out.append(n(b + 1, "R")); out.append(n(b + 2, "C")); out.append(n(b + 3, "L", low=1))
-        b += 4
-    out.append(n(s + beats - 4, "L", "charge", 2.0))
-
-def p_finale(makers):
-    """One 4-beat block per maker, then the final double shot."""
-    def make(rng, s, beats, out):
-        b = s
-        for i in range(int((beats - 4) // 4)):
-            makers[i % len(makers)](rng, b, 4, out)
-            b += 4
-        out.append(n(s + beats - 2, "L", "shot")); out.append(n(s + beats - 2, "R", "shot"))
-    return make
-
-def p_mix(makers):
-    def make(rng, s, beats, out):
-        b = s
-        for i in range(int(beats // 4)):
-            makers[i % len(makers)](rng, b, 4, out)
-            b += 4
+        inner(rng, s, beats - 6, out)
+        out.append(n(s + beats - 4, 0, "charge", 2.0))
     return make
 
 # ---------- post passes ----------
 LONGS = ("hold", "slide", "charge")
 
 def extras(rng, notes, phases, low, prob):
-    """Extra notes (Egoist, then World Class) in a free column, half a beat after a tap."""
+    """Extra notes (Egoist, then World Class) half a beat after an on-beat tap,
+    in another column: they lengthen the series instead of filling the rests."""
     if len(phases) < 2: return notes
     extra = []
+    times = sorted({round(x["b"], 3) for x in notes})
     for x in notes:
         if x["type"] != "tap" or off_beat(x["b"]) or x["b"] < phases[1]["b"]: continue
         if rng.random() > prob: continue
         b = x["b"] + 0.5
-        side = rng.choice(others(x["side"]))
+        if any(abs(t - b) < 0.3 for t in times): continue
+        nxt = [t for t in times if t > x["b"] + 0.01]
+        if not nxt or nxt[0] - x["b"] > 1.01: continue  # never extend a series into its rest
+        side = rng.choice([c for c in range(COLS) if c != x["side"]])
         extra.append(n(b, side, low=low))
     return notes + extra
 
 def clean(notes):
     """At most two notes at once, a free gap in each column, nothing inside a
-    long note's column (or a slide's target column after the turn)."""
-    notes = sorted(notes, key=lambda x: (x["b"], COLS.index(x["side"])))
-    out, busy = [], {c: -1.0 for c in COLS}
+    long note's column; charges only in the outer columns."""
+    notes = sorted(notes, key=lambda x: (x["b"], x["side"]))
+    out, busy = [], {c: -1.0 for c in range(COLS)}
     count = {}
     for x in notes:
+        if x["type"] == "charge" and x["side"] not in OUTER: x = dict(x, type="tap"); x.pop("len", None)
         if x["b"] < busy[x["side"]] + 0.45: continue
-        if x.get("jump") and x["b"] < busy.get(x.get("from", "C"), -1) + 0.45: continue
+        if x.get("jump") and x["b"] < busy.get(x.get("from", 0), -1) + 0.45: continue
         k = round(x["b"], 3)
         if count.get(k, 0) >= 2: continue
         if x["type"] == "slide" and x["b"] < busy[x["to"]] + 0.45: continue
@@ -270,13 +195,30 @@ def clean(notes):
         if x["type"] == "slide":
             busy[x["to"]] = x["b"] + x["len"]
             busy[x["side"]] = x["b"] + x["shift"] + 0.25
-    # doubles and shots need their partner
     times = {}
     for x in out:
         if x["type"] in ("double", "shot"): times.setdefault((x["b"], x["type"]), []).append(x)
     for group in times.values():
         if len(group) == 1: group[0]["type"] = "tap"
     return out
+
+def mark_series(notes, cap=99):
+    """Series = notes with no pause longer than SERIES_GAP beats (long notes keep
+    the series open until they end). Fouls are never part of a series. A run
+    longer than `cap` distinct beats is cut into series of at most `cap`."""
+    sid, active, beats_in = -1, -99.0, 0
+    last_t = None
+    for x in sorted(notes, key=lambda x: x["b"]):
+        x.pop("series", None)
+        if x["type"] == "foul": continue
+        new_beat = last_t is None or abs(x["b"] - last_t) > 0.01
+        if x["b"] - active > SERIES_GAP or (new_beat and beats_in >= cap):
+            sid += 1; beats_in = 0
+        if new_beat: beats_in += 1
+        last_t = x["b"]
+        x["series"] = sid
+        active = max(active, x["b"], x["b"] + x.get("len", 0.0) if x["type"] in LONGS else x["b"])
+    return notes
 
 def build(spec):
     rng = random.Random(spec["seed"])
@@ -289,178 +231,249 @@ def build(spec):
         chunk = []
         ph["make"](rng, start, ph["beats"], chunk)
         if ph.get("mark"):
-            # the rival covers columns, moving every 8 beats; every note there is late
             lanes = int(ph["mark"]) if not isinstance(ph["mark"], bool) else 1
             for x in chunk:
                 k = int((x["b"] - start) // 8)
-                covered = [COLS[(k + j) % 3] for j in range(lanes)]
+                covered = [(k + j) % COLS for j in range(lanes)]
                 if x["side"] in covered and x["type"] != "shot": x["late"] = True
         notes += chunk
         b = start + ph["beats"]
     notes = clean(notes)
-    notes = clean(extras(rng, notes, phases, low=2, prob=0.35))
-    notes = clean(extras(rng, notes, phases, low=3, prob=0.6))
+    notes = clean(extras(rng, notes, phases, low=2, prob=0.3))
+    notes = clean(extras(rng, notes, phases, low=3, prob=0.5))
     merged = []
     for r in bosses:
         if merged and abs(merged[-1][1] - r[0]) <= GAP: merged[-1][1] = r[1]
         else: merged.append(r)
-    return notes, phases, b, merged
+    return mark_series(notes), phases, b, merged
 
-def orch(danger, root, prog):
-    return {"style": "orchestral", "danger": danger, "root": root, "prog": prog}
+# ---------- chapter 07: the V9.9.9 chart, converted to four columns ----------
+def to_four(notes):
+    """L -> 0, R -> 3, C -> the inner column that keeps the hand moving.
+    Charged shots in the middle move to a free outer column."""
+    out = []
+    prev = 1
+    for x in sorted(notes, key=lambda x: (x["b"], "LCR".index(x["side"]))):
+        y = dict(x)
+        y.pop("chain", None)
+        s = x["side"]
+        if s == "L": side = 0
+        elif s == "R": side = 3
+        elif x["type"] == "slide": side = 1 if x["to"] == "L" else 2
+        else: side = 2 if prev <= 1 else 1
+        y["side"] = side
+        if x["type"] == "slide":
+            y["to"] = {"L": 0, "R": 3}.get(x["to"], 1 if side == 0 else 2)
+        if x.get("jump"):
+            f = x["from"]
+            y["from"] = {"L": 0, "R": 3}.get(f, 1 if side <= 1 else 2)
+            if y["from"] == side: y["from"] = side + (1 if side < 3 else -1)
+        out.append(y)
+        prev = side
+    # doubles: the two halves must stay in two different columns
+    by_t = {}
+    for y in out:
+        if y["type"] in ("double", "shot"): by_t.setdefault((y["b"], y["type"]), []).append(y)
+    for group in by_t.values():
+        if len(group) == 2 and group[0]["side"] == group[1]["side"]:
+            group[1]["side"] = 3 - group[0]["side"] if group[0]["side"] in (1, 2) else (1 if group[0]["side"] == 0 else 2)
+    # charges: outer column, the notes that were there move inwards
+    for c in [y for y in out if y["type"] == "charge" and y["side"] not in OUTER]:
+        span = (c["b"] - 0.01, c["b"] + c["len"] + 0.45)
+        load = {o: sum(1 for y in out if y is not c and y["side"] == o and span[0] <= y["b"] <= span[1]) for o in OUTER}
+        lane = min(OUTER, key=lambda o: load[o])
+        c["side"] = lane
+        inner = 1 if lane == 0 else 2
+        for y in out:
+            if y is not c and y["side"] == lane and span[0] <= y["b"] <= span[1]:
+                y["side"] = inner
+    return out
+
+def build_legacy(spec):
+    legacy3._chain_ids[0] = 0
+    notes, phases, end, bosses = legacy3.build(spec)
+    notes = clean(to_four(notes))
+    return mark_series(notes, cap=10), phases, end, bosses
+
+# ---------- stars: a simulated player per level ----------
+PLAYERS = [(0.07, 0.5), (0.035, 0.65), (0.012, 0.8)]  # (miss rate, share of PERFETTO) for 1, 2, 3 stars
+
+def simulate(notes, miss, perfect, rng):
+    by_series = {}
+    total = 0.0
+    for x in sorted(notes, key=lambda x: x["b"]):
+        if x["type"] == "foul":
+            total += 1.0
+            continue
+        sid = x.get("series", -1)
+        if rng.random() < miss:
+            # a miss cancels the hits already made in the series
+            if by_series.get(sid, 0.0) > 0: total -= by_series[sid]
+            by_series[sid] = -1.0  # the rest of the series counts on its own
+            continue
+        v = 1.0 if rng.random() < perfect else 0.65
+        total += v
+        if by_series.get(sid, 0.0) >= 0: by_series[sid] = by_series.get(sid, 0.0) + v
+    return total / max(1, len(notes))
+
+def calibrate(notes, spec):
+    rng = random.Random(spec["seed"] * 7 + 1)
+    table = []
+    for lv in range(4):
+        sub = [x for x in notes if x.get("min", 0) <= lv]
+        row = []
+        for miss, perfect in PLAYERS:
+            runs = sorted(simulate(sub, miss, perfect, rng) for _ in range(300))
+            row.append(int(runs[len(runs) // 4] * 100) / 100.0)  # 75% of such runs make it
+        row = [max(0.35, row[0]), max(row[0] + 0.05, row[1]), max(row[1] + 0.04, row[2])]
+        table.append([round(min(v, 0.97), 2) for v in row])
+    return table
+
+# ---------- tracks ----------
+S = p_series
+
+def M(**kw): return kw
 
 CHARTS = [
- {"id": "ch01_varchi", "seed": 101, "chapter": 1, "title": "Cap. 01 · Tre varchi", "place": "gabbia",
+ {"id": "ch01_varchi", "seed": 101, "chapter": 1, "title": "Cap. 01 · Tre varchi", "place": "gabbia", "tint": "2f7bff",
   "rival": "rin", "rival_pose": "cold", "bpm": 104, "duel_label": "Varco superato",
   "subtitle": "Rin legge le tue abitudini. Supera i varchi a tempo.",
   "win_text": "Tre varchi superati", "lose_text": "Rin ti ha letto. Riprova",
   "challenge": {"type": "no_miss"},
-  "music": orch(0.6, 45, [[0, "m"], [8, "M"], [3, "M"], [10, "M"]]),
   "phases": [
-   {"name": "Gabbia", "intro": "Tre colonne: SX, CENTRO, DX. Tocca la colonna quando la nota arriva nel cerchio.", "scroll": 1.75, "beats": 24, "make": G(V_WALK, contour="walk")},
-   {"name": "Scatto", "intro": "Nota lunga che gira: tieni premuto e fai scivolare il pollice nella colonna accanto.", "scroll": 1.7, "beats": 24, "make": p_slides(busy=0)},
-   {"name": "Marcatura", "intro": "Rin copre una colonna: le note lì compaiono all'ultimo.", "scroll": 1.65, "beats": 24, "make": G(V_BASIC), "mark": True},
-   {"name": "Catene", "intro": "Note legate in oro: prendile tutte. Rin ti ruba la combo a ogni errore.", "scroll": 1.6, "beats": 24, "make": G(V_DRIVE, chain=0.8), "boss": True},
-   {"name": "Doppio", "intro": "Due note unite da una barra: tocca le due colonne insieme.", "scroll": 1.55, "beats": 24, "make": G(V_BASIC, double=0.3), "boss": True},
-   {"name": "Tiro", "intro": "Tutto insieme. Chiudi con il tiro: SX e DX insieme.", "scroll": 1.5, "beats": 40, "make": p_finale([p_slides(), G(V_DRIVE, chain=1.0), G(V_BASIC, double=0.4), p_chain]), "mark": True}]},
- {"id": "ch03_cambi", "seed": 303, "chapter": 3, "title": "Cap. 03 · Quattro cambi di lato", "place": "campo",
+   {"name": "Gabbia", "intro": "Quattro colonne. Tocca la tessera quando arriva sulla linea. Le serie sono da 4.", "scroll": 1.75, "beats": 24, "make": S((4, 4), halves=0)},
+   {"name": "Scatto", "intro": "Nota lunga che gira: tieni premuto e scivola nella colonna accanto.", "scroll": 1.7, "beats": 24, "make": S((4, 5), halves=1, mech=M(slide=0.15))},
+   {"name": "Marcatura", "intro": "Rin copre una colonna: le tessere lì compaiono all'ultimo.", "scroll": 1.65, "beats": 24, "make": S((4, 5), halves=1), "mark": True},
+   {"name": "Serie", "intro": "Serie da 5: un errore e la serie è persa. Rin ti ruba la combo.", "scroll": 1.6, "beats": 24, "make": S((5, 5), halves=1), "boss": True},
+   {"name": "Doppio", "intro": "Due tessere insieme: tocca le due colonne.", "scroll": 1.55, "beats": 24, "make": S((4, 5), halves=1, mech=M(double=0.2)), "boss": True},
+   {"name": "Tiro", "intro": "Tutto insieme. Chiudi con il tiro: colonne esterne insieme.", "scroll": 1.5, "beats": 40, "make": p_finale([S((5, 5), 1, M(slide=0.15)), S((5, 5), 1, M(double=0.3)), S((5, 5), 1, M(double=0.2))]), "mark": True}]},
+ {"id": "ch03_cambi", "seed": 303, "chapter": 3, "title": "Cap. 03 · Quattro cambi di lato", "place": "campo", "tint": "ff8a2f",
   "rival": "barou", "rival_pose": "arrogant", "bpm": 112, "duel_label": "Difensore saltato",
-  "subtitle": "Spingi indietro il difensore e cambia lato. Ogni fase aggiunge una mossa.",
+  "subtitle": "Spingi indietro il difensore e cambia lato. Le serie si allungano.",
   "win_text": "Difensore superato", "lose_text": "Il difensore ha recuperato",
-  "challenge": {"type": "combo", "value": 80},
-  "music": orch(0.9, 40, [[0, "m"], [8, "M"], [3, "M"], [10, "M"]]),
+  "challenge": {"type": "combo", "value": 60},
   "phases": [
-   {"name": "Conduzione", "intro": "Porti palla: note lunghe = tieni premuto fino alla fine.", "scroll": 1.75, "beats": 24, "make": G(V_BASIC, hold=0.4, contour="step")},
-   {"name": "Cambio di lato", "intro": "La nota lunga gira: scivola col pollice nella colonna accanto.", "scroll": 1.7, "beats": 28, "make": p_slides()},
-   {"name": "Falli", "intro": "Barou entra duro: non toccare i FALLI rossi (+2 Pressione).", "scroll": 1.65, "beats": 24, "make": G(V_DRIVE, foul=0.2)},
-   {"name": "Doppio", "intro": "Due colonne insieme: tocca le note unite dalla barra.", "scroll": 1.6, "beats": 24, "make": p_doubles},
-   {"name": "Muro", "intro": "Il difensore chiude una colonna: la nota salta nella colonna giusta all'ultimo.", "scroll": 1.55, "beats": 24, "make": G(V_BASIC, jump=0.4)},
-   {"name": "Tiro", "intro": "Tutto insieme. Chiudi con il tiro.", "scroll": 1.5, "beats": 44, "make": p_finale([G(V_BASIC, hold=0.5), p_slides(busy=2), G(V_DRIVE, foul=0.25), p_doubles, G(V_BASIC, jump=0.5)])}]},
- {"id": "ch05_tunnel", "seed": 505, "chapter": 5, "title": "Cap. 05 · Il tunnel", "place": "tunnel",
+   {"name": "Conduzione", "intro": "Porti palla: tessere lunghe = tieni premuto fino alla fine.", "scroll": 1.75, "beats": 24, "make": S((5, 5), halves=1, mech=M(hold=0.15))},
+   {"name": "Cambio di lato", "intro": "La nota lunga gira: scivola col pollice nella colonna accanto.", "scroll": 1.7, "beats": 28, "make": S((5, 6), halves=1, mech=M(slide=0.15))},
+   {"name": "Falli", "intro": "Barou entra duro: non toccare i FALLI rossi.", "scroll": 1.65, "beats": 24, "make": S((5, 6), halves=1, mech=M(foul=0.6))},
+   {"name": "Doppio", "intro": "Due colonne insieme, anche lontane.", "scroll": 1.6, "beats": 24, "make": S((5, 6), halves=1, mech=M(double=0.25))},
+   {"name": "Muro", "intro": "Il difensore chiude: la tessera cambia colonna all'ultimo.", "scroll": 1.55, "beats": 24, "make": S((6, 6), halves=1, mech=M(jump=0.25))},
+   {"name": "Tiro", "intro": "Serie da 6, tutto insieme. Chiudi con il tiro.", "scroll": 1.5, "beats": 44, "make": p_finale([S((6, 6), 2, M(hold=0.15)), S((6, 6), 2, M(slide=0.1, foul=0.5)), S((6, 6), 2, M(double=0.2, jump=0.15)), S((6, 6), 2, M(jump=0.3))])}]},
+ {"id": "ch05_tunnel", "seed": 505, "chapter": 5, "title": "Cap. 05 · Il tunnel", "place": "tunnel", "tint": "c43bff",
   "rival": "isagi", "rival_pose": "focused", "bpm": 96, "duel_label": "Battito sotto controllo",
-  "subtitle": "Il pubblico rumoreggia. Segui il battito e respira.",
+  "subtitle": "Il pubblico rumoreggia. Segui il battito: serie da 7-8.",
   "win_text": "Il pubblico sparisce", "lose_text": "Il battito è ancora alto",
-  "challenge": {"type": "perfect", "value": 0.85},
-  "music": orch(1.3, 38, [[0, "m"], [10, "M"], [5, "m"], [7, "M"]]),
+  "challenge": {"type": "perfect", "value": 0.75},
   "phases": [
-   {"name": "Battito", "intro": "Segui il battito: CENTRO, poi un lato.", "scroll": 1.8, "beats": 24, "make": p_heart},
-   {"name": "Respiro", "intro": "Note lunghe: inspira tenendo premuto, lascia alla fine.", "scroll": 1.75, "beats": 24, "make": p_breath},
-   {"name": "Sangue freddo", "intro": "Tiro caricato: tieni premuto e lascia esattamente sul cerchio d'oro.", "scroll": 1.7, "beats": 24, "make": p_charge(busy=0)},
-   {"name": "Rumore", "intro": "Il pubblico copre una colonna: le note lì arrivano all'ultimo.", "scroll": 1.65, "beats": 24, "make": G(V_BASIC), "mark": True},
-   {"name": "Cuore a mille", "intro": "Doppie e note che girano: tieni il tempo.", "scroll": 1.6, "beats": 32, "make": p_mix([p_doubles, p_slides(), G(V_DRIVE, hold=0.2)])},
-   {"name": "In campo", "intro": "Tutto insieme: battito, respiro, tiro caricato.", "scroll": 1.55, "beats": 40, "make": p_finale([p_heart, p_breath, p_charge(), p_doubles, p_slides(), G(V_DRIVE)]), "mark": True}]},
+   {"name": "Battito", "intro": "Serie lunghe a passo regolare: conta e non fermarti.", "scroll": 1.8, "beats": 24, "make": S((7, 7), halves=0, contours=("walk", "stair", "trill"))},
+   {"name": "Respiro", "intro": "Tessere lunghe: tieni premuto e intanto tocca le altre.", "scroll": 1.75, "beats": 24, "make": S((7, 7), halves=1, mech=M(hold=0.2))},
+   {"name": "Sangue freddo", "intro": "Tiro caricato nelle colonne esterne: tieni premuto e lascia sul cerchio d'oro.", "scroll": 1.7, "beats": 24, "make": S((7, 8), halves=1, mech=M(charge=0.12))},
+   {"name": "Rumore", "intro": "Il pubblico copre una colonna: le tessere lì arrivano all'ultimo.", "scroll": 1.65, "beats": 24, "make": S((7, 8), halves=1), "mark": True},
+   {"name": "Cuore a mille", "intro": "Serie da 8 con doppie e scatti.", "scroll": 1.6, "beats": 32, "make": S((8, 8), halves=2, mech=M(double=0.15, slide=0.08))},
+   {"name": "In campo", "intro": "Tutto insieme: battito, respiro, tiro caricato.", "scroll": 1.55, "beats": 40, "make": p_finale([S((8, 8), 2, M(hold=0.25)), S((8, 8), 2, M(charge=0.15)), S((8, 8), 2, M(double=0.2))]), "mark": True}]},
 ]
 
 STORY = [
- {"id": "ch00_replay", "seed": 1, "chapter": 0, "title": "Cap. 00 · Il replay", "place": "campetto",
+ {"id": "ch00_replay", "seed": 1, "chapter": 0, "title": "Cap. 00 · Il replay", "place": "campetto", "tint": "33d17a",
   "rival": "isagi", "rival_pose": "focused", "bpm": 92, "duel_label": "Azione rivista",
   "subtitle": "Rivedi l'ultimo gol del sabato, a tempo.", "win_text": "Il gol è tuo", "lose_text": "Riguarda il replay",
-  "challenge": {"type": "combo", "value": 25},
-  "music": orch(0.0, 43, [[0, "m"], [8, "M"], [3, "M"], [10, "M"]]),
+  "challenge": {"type": "combo", "value": 20},
   "phases": [
-   {"name": "Tocco", "intro": "Tre colonne: SX, CENTRO, DX. Tocca la colonna quando la nota arriva nel cerchio.", "scroll": 2.0, "beats": 16, "make": p_tutorial},
-   {"name": "Ritmo", "intro": "Ora segui il ritmo della frase. Combo e Flow salgono se non sbagli.", "scroll": 1.9, "beats": 24, "make": G([("q", 3), ("h", 2)], contour="walk")},
-   {"name": "Sinistro", "intro": "Il gol del sabato: carica il sinistro tenendo premuto e lascia sul cerchio d'oro.", "scroll": 1.8, "beats": 24, "make": p_left_finish}]},
- {"id": "ch02_terzo_uomo", "seed": 202, "chapter": 2, "title": "Cap. 02 · Il terzo uomo", "place": "campo",
+   {"name": "Tocco", "intro": "Quattro colonne. Tocca la tessera quando arriva sulla linea. Non toccare a vuoto.", "scroll": 2.0, "beats": 16, "make": S((3, 3), halves=0, contours=("walk", "step"))},
+   {"name": "Ritmo", "intro": "Serie da 3-4 tessere. Combo e Flow salgono se non sbagli.", "scroll": 1.9, "beats": 24, "make": S((3, 4), halves=0, contours=("walk", "step", "trill"))},
+   {"name": "Sinistro", "intro": "Il gol del sabato: carica il sinistro tenendo premuto e lascia sul cerchio d'oro.", "scroll": 1.8, "beats": 24, "make": p_left_finish((3, 4))}]},
+ {"id": "ch02_terzo_uomo", "seed": 202, "chapter": 2, "title": "Cap. 02 · Il terzo uomo", "place": "campo", "tint": "ffd23f",
   "rival": "bachira", "rival_pose": "playful", "bpm": 108, "duel_label": "Uno-due riuscito",
   "subtitle": "Bachira dribbla, tu lo segui. Il terzo uomo arriva a tempo.", "win_text": "Il terzo uomo c'è", "lose_text": "Bachira ti aspetta ancora",
-  "challenge": {"type": "combo", "value": 50},
-  "music": orch(0.8, 42, [[0, "m"], [5, "m"], [8, "M"], [7, "M"]]),
+  "challenge": {"type": "combo", "value": 40},
   "phases": [
-   {"name": "Uno-due", "intro": "Passaggi corti con Bachira: le tre colonne una dopo l'altra.", "scroll": 1.75, "beats": 24, "make": G(V_WALK, contour="walk")},
-   {"name": "Scatto", "intro": "Il mostro di Bachira: tieni premuto e scivola nella colonna accanto quando la scia gira.", "scroll": 1.7, "beats": 28, "make": p_slides()},
-   {"name": "Tiro caricato", "intro": "Bachira ti serve: tieni premuto per caricare, lascia sul cerchio d'oro.", "scroll": 1.65, "beats": 24, "make": p_charge(lens=(2.0, 3.0))},
-   {"name": "Catene", "intro": "Passaggi di prima: prendi tutta la catena dorata.", "scroll": 1.6, "beats": 24, "make": G(V_DRIVE, chain=0.8)},
-   {"name": "Terzo uomo", "intro": "Tutto insieme. Chiudi con il tiro.", "scroll": 1.55, "beats": 40, "make": p_finale([p_slides(), G(V_DRIVE, chain=1.0), p_charge(), p_doubles])}]},
- {"id": "ch04_punto_cieco", "seed": 404, "chapter": 4, "title": "Cap. 04 · Punto cieco", "place": "campo",
+   {"name": "Uno-due", "intro": "Passaggi corti con Bachira: serie da 4.", "scroll": 1.75, "beats": 24, "make": S((4, 4), halves=1, contours=("trill", "walk"))},
+   {"name": "Scatto", "intro": "Il mostro di Bachira: tieni premuto e scivola nella colonna accanto.", "scroll": 1.7, "beats": 28, "make": S((4, 5), halves=1, mech=M(slide=0.15))},
+   {"name": "Tiro caricato", "intro": "Bachira ti serve: carica nelle colonne esterne e lascia sul cerchio d'oro.", "scroll": 1.65, "beats": 24, "make": S((5, 5), halves=1, mech=M(charge=0.12))},
+   {"name": "Serie", "intro": "Passaggi di prima: serie da 5-6, un errore e la serie è persa.", "scroll": 1.6, "beats": 24, "make": S((5, 6), halves=1)},
+   {"name": "Terzo uomo", "intro": "Tutto insieme. Chiudi con il tiro.", "scroll": 1.55, "beats": 40, "make": p_finale([S((6, 6), 1, M(slide=0.1)), S((6, 6), 1, M(charge=0.12)), S((6, 6), 1, M(double=0.2))])}]},
+ {"id": "ch04_punto_cieco", "seed": 404, "chapter": 4, "title": "Cap. 04 · Punto cieco", "place": "campo", "tint": "3fe0d0",
   "rival": "isagi", "rival_pose": "thinking", "bpm": 108, "duel_label": "Smarcato",
-  "subtitle": "Sparisci dal campo visivo del difensore. Le note compaiono quando si gira.", "win_text": "Sei nel punto cieco", "lose_text": "Ti hanno visto",
-  "challenge": {"type": "perfect", "value": 0.8},
-  "music": orch(1.1, 44, [[0, "m"], [3, "M"], [10, "M"], [8, "M"]]),
+  "subtitle": "Sparisci dal campo visivo del difensore. Serie da 6-7.", "win_text": "Sei nel punto cieco", "lose_text": "Ti hanno visto",
+  "challenge": {"type": "perfect", "value": 0.7},
   "phases": [
-   {"name": "Lettura", "intro": "Il difensore guarda la palla: tu muoviti in controtempo.", "scroll": 1.75, "beats": 24, "make": G(V_SYNC)},
-   {"name": "Punto cieco", "intro": "Due colonne coperte: le note lì compaiono all'ultimo.", "scroll": 1.7, "beats": 24, "make": G(V_BASIC), "mark": 2},
-   {"name": "Tiro nascosto", "intro": "Carica il tiro: tieni premuto, lascia sul cerchio d'oro. Le altre note arrivano tardi.", "scroll": 1.65, "beats": 24, "make": p_charge(lens=(2.0, 3.0)), "mark": True},
-   {"name": "Muro", "intro": "Il difensore chiude: la nota cambia colonna all'ultimo.", "scroll": 1.6, "beats": 24, "make": G(V_BASIC, jump=0.4)},
-   {"name": "Smarcamento", "intro": "Tutto insieme: punto cieco, tiro caricato, muro. Chiudi con il tiro.", "scroll": 1.55, "beats": 40, "make": p_finale([G(V_SYNC), p_charge(), G(V_BASIC, jump=0.5), p_doubles]), "mark": True}]},
- {"id": "ch06_munchen", "seed": 611, "chapter": 6, "title": "Cap. 06 · Provino Bastard München", "place": "stadio",
+   {"name": "Lettura", "intro": "Il difensore guarda la palla: tu muoviti in controtempo.", "scroll": 1.75, "beats": 24, "make": S((6, 6), halves=2)},
+   {"name": "Punto cieco", "intro": "Due colonne coperte: le tessere lì compaiono all'ultimo.", "scroll": 1.7, "beats": 24, "make": S((6, 6), halves=1), "mark": 2},
+   {"name": "Tiro nascosto", "intro": "Carica il tiro nelle colonne esterne. Le altre tessere arrivano tardi.", "scroll": 1.65, "beats": 24, "make": S((6, 7), halves=1, mech=M(charge=0.12)), "mark": True},
+   {"name": "Muro", "intro": "Il difensore chiude: la tessera cambia colonna all'ultimo.", "scroll": 1.6, "beats": 24, "make": S((6, 7), halves=1, mech=M(jump=0.25))},
+   {"name": "Smarcamento", "intro": "Serie da 7, tutto insieme. Chiudi con il tiro.", "scroll": 1.55, "beats": 40, "make": p_finale([S((7, 7), 2), S((7, 7), 2, M(charge=0.12)), S((7, 7), 2, M(jump=0.2, double=0.15))]), "mark": True}]},
+ {"id": "ch06_munchen", "seed": 611, "chapter": 6, "title": "Cap. 06 · Provino Bastard München", "place": "stadio", "tint": "e8304a",
   "rival": "noa", "rival_pose": "neutral", "bpm": 116, "duel_label": "Finalizzazione razionale",
-  "subtitle": "Noa vuole precisione: controtempi e ogni colpo al momento giusto.", "win_text": "Provino superato", "lose_text": "Noa scuote la testa",
-  "challenge": {"type": "perfect", "value": 0.85},
-  "music": orch(1.4, 41, [[0, "m"], [8, "M"], [5, "m"], [7, "M"]]),
+  "subtitle": "Noa vuole precisione: serie da 8 e ogni colpo al momento giusto.", "win_text": "Provino superato", "lose_text": "Noa scuote la testa",
+  "challenge": {"type": "perfect", "value": 0.75},
   "phases": [
-   {"name": "Precisione", "intro": "Poche note, in controtempo: conta, non indovinare.", "scroll": 1.7, "beats": 24, "make": G(V_SYNC)},
-   {"name": "Tiro caricato", "intro": "Noa vuole il colpo perfetto: carica e lascia sul cerchio d'oro.", "scroll": 1.65, "beats": 24, "make": p_charge(lens=(2.0, 3.0), offbeat=True)},
-   {"name": "Catene", "intro": "Combinazioni razionali: prendi tutta la catena.", "scroll": 1.6, "beats": 24, "make": G(V_DRIVE, chain=0.8)},
-   {"name": "Finalizzazione", "intro": "Tutto insieme. Chiudi con il tiro.", "scroll": 1.55, "beats": 40, "make": p_finale([p_charge(busy=2), G(V_DRIVE, chain=1.0), p_doubles, G(V_SYNC)])}]},
- {"id": "ch06_manshine", "seed": 612, "chapter": 6, "title": "Cap. 06 · Provino Manshine City", "place": "palestra",
+   {"name": "Precisione", "intro": "Serie da 8 in controtempo: conta, non indovinare.", "scroll": 1.7, "beats": 24, "make": S((8, 8), halves=2)},
+   {"name": "Tiro caricato", "intro": "Noa vuole il colpo perfetto: carica e lascia sul cerchio d'oro.", "scroll": 1.65, "beats": 24, "make": S((8, 8), halves=2, mech=M(charge=0.1))},
+   {"name": "Serie", "intro": "Combinazioni razionali: serie da 8-9.", "scroll": 1.6, "beats": 24, "make": S((8, 9), halves=2, mech=M(double=0.12))},
+   {"name": "Finalizzazione", "intro": "Tutto insieme. Chiudi con il tiro.", "scroll": 1.55, "beats": 40, "make": p_finale([S((9, 9), 2, M(charge=0.1)), S((9, 9), 2, M(double=0.15)), S((9, 9), 3)])}]},
+ {"id": "ch06_manshine", "seed": 612, "chapter": 6, "title": "Cap. 06 · Provino Manshine City", "place": "palestra", "tint": "5fd0ff",
   "rival": "prince", "rival_pose": "neutral", "bpm": 120, "duel_label": "Resistenza",
-  "subtitle": "Chris Prince misura il fiato: raffiche, note lunghe e uno sprint finale.", "win_text": "Provino superato", "lose_text": "Ti manca il fiato",
-  "challenge": {"type": "combo", "value": 90},
-  "music": orch(1.4, 45, [[0, "m"], [10, "M"], [8, "M"], [7, "M"]]),
+  "subtitle": "Chris Prince misura il fiato: serie lunghe e uno sprint finale.", "win_text": "Provino superato", "lose_text": "Ti manca il fiato",
+  "challenge": {"type": "combo", "value": 70},
   "phases": [
-   {"name": "Raffiche", "intro": "Le tre colonne in fila: SX CENTRO DX CENTRO.", "scroll": 1.7, "beats": 24, "make": G(V_FAST, contour="walk")},
-   {"name": "Lunghe", "intro": "Tieni premuto e intanto colpisci con l'altro pollice.", "scroll": 1.65, "beats": 24, "make": p_holds},
-   {"name": "Sprint", "intro": "Doppie e scatti: non mollare.", "scroll": 1.6, "beats": 28, "make": p_mix([p_doubles, p_slides()])},
-   {"name": "Ultimo respiro", "intro": "Tutto insieme. Chiudi con il tiro.", "scroll": 1.55, "beats": 36, "make": p_finale([G(V_FAST, contour="walk"), p_holds, p_doubles, p_slides(busy=2)])}]},
- {"id": "ch06_barcha", "seed": 613, "chapter": 6, "title": "Cap. 06 · Provino FC Barcha", "place": "campo",
+   {"name": "Raffiche", "intro": "Le quattro colonne in fila: serie da 8.", "scroll": 1.7, "beats": 24, "make": S((8, 8), halves=2, contours=("walk", "stair"))},
+   {"name": "Lunghe", "intro": "Tieni premuto e intanto colpisci con l'altro pollice.", "scroll": 1.65, "beats": 24, "make": S((8, 8), halves=1, mech=M(hold=0.2))},
+   {"name": "Sprint", "intro": "Doppie e scatti: non mollare.", "scroll": 1.6, "beats": 28, "make": S((8, 9), halves=2, mech=M(double=0.15, slide=0.08))},
+   {"name": "Ultimo respiro", "intro": "Tutto insieme. Chiudi con il tiro.", "scroll": 1.55, "beats": 36, "make": p_finale([S((9, 9), 2, M(hold=0.15)), S((9, 9), 2, M(double=0.15)), S((9, 9), 3, contours=("walk", "stair"))])}]},
+ {"id": "ch06_barcha", "seed": 613, "chapter": 6, "title": "Cap. 06 · Provino FC Barcha", "place": "campo", "tint": "b23bff",
   "rival": "lavinho", "rival_pose": "neutral", "bpm": 112, "duel_label": "Creatività",
   "subtitle": "Lavinho vuole fantasia: doppie, scatti e muri.", "win_text": "Provino superato", "lose_text": "Lavinho si annoia",
-  "challenge": {"type": "no_miss"},
-  "music": orch(1.4, 40, [[0, "m"], [5, "m"], [10, "M"], [3, "M"]]),
+  "challenge": {"type": "combo", "value": 60},
   "phases": [
-   {"name": "Doppio", "intro": "Due colonne insieme: tocca le note unite dalla barra.", "scroll": 1.7, "beats": 24, "make": p_doubles},
-   {"name": "Scatto", "intro": "La nota lunga gira: scivola nella colonna accanto.", "scroll": 1.65, "beats": 24, "make": p_slides()},
-   {"name": "Muro", "intro": "La nota cambia colonna all'ultimo.", "scroll": 1.6, "beats": 24, "make": G(V_BASIC, jump=0.4)},
-   {"name": "Fantasia", "intro": "Tutto insieme, a fantasia. Chiudi con il tiro.", "scroll": 1.55, "beats": 40, "make": p_finale([p_doubles, p_slides(), G(V_BASIC, jump=0.5), G(V_DRIVE, double=0.3)])}]},
- {"id": "ch06_ubers", "seed": 614, "chapter": 6, "title": "Cap. 06 · Provino Ubers", "place": "sala_video",
+   {"name": "Doppio", "intro": "Due colonne insieme, in qualsiasi coppia.", "scroll": 1.7, "beats": 24, "make": S((8, 8), halves=1, mech=M(double=0.25))},
+   {"name": "Scatto", "intro": "La nota lunga gira: scivola nella colonna accanto.", "scroll": 1.65, "beats": 24, "make": S((8, 8), halves=1, mech=M(slide=0.12))},
+   {"name": "Muro", "intro": "La tessera cambia colonna all'ultimo.", "scroll": 1.6, "beats": 24, "make": S((8, 9), halves=2, mech=M(jump=0.25))},
+   {"name": "Fantasia", "intro": "Tutto insieme, a fantasia. Chiudi con il tiro.", "scroll": 1.55, "beats": 40, "make": p_finale([S((9, 9), 2, M(double=0.2)), S((9, 9), 2, M(slide=0.1)), S((9, 9), 2, M(jump=0.2))])}]},
+ {"id": "ch06_ubers", "seed": 614, "chapter": 6, "title": "Cap. 06 · Provino Ubers", "place": "sala_video", "tint": "9aa7b8",
   "rival": "snuffy", "rival_pose": "neutral", "bpm": 104, "duel_label": "Tattica",
   "subtitle": "Snuffy cambia il sistema: colonne coperte e falli tattici.", "win_text": "Provino superato", "lose_text": "Il sistema ti ha chiuso",
-  "challenge": {"type": "perfect", "value": 0.8},
-  "music": orch(1.4, 38, [[0, "m"], [3, "M"], [8, "M"], [10, "M"]]),
+  "challenge": {"type": "perfect", "value": 0.7},
   "phases": [
-   {"name": "Sistema", "intro": "Una colonna è coperta: le note lì compaiono tardi.", "scroll": 1.7, "beats": 24, "make": G(V_BASIC), "mark": True},
-   {"name": "Pressing", "intro": "Due colonne coperte e qualche fallo: non toccare i rossi.", "scroll": 1.65, "beats": 24, "make": G(V_BASIC, foul=0.15), "mark": 2},
-   {"name": "Organizzazione", "intro": "Tutto insieme. Chiudi con il tiro.", "scroll": 1.6, "beats": 40, "make": p_finale([p_charge(), G(V_BASIC, foul=0.2), p_doubles, G(V_SYNC)]), "mark": True}]},
- {"id": "ch06_paris", "seed": 615, "chapter": 6, "title": "Cap. 06 · Provino Paris X Gen", "place": "arena",
+   {"name": "Sistema", "intro": "Una colonna è coperta: le tessere lì compaiono tardi.", "scroll": 1.7, "beats": 24, "make": S((8, 8), halves=1), "mark": True},
+   {"name": "Pressing", "intro": "Due colonne coperte e qualche fallo: non toccare i rossi.", "scroll": 1.65, "beats": 24, "make": S((8, 8), halves=1, mech=M(foul=0.6)), "mark": 2},
+   {"name": "Organizzazione", "intro": "Serie da 9, tutto insieme. Chiudi con il tiro.", "scroll": 1.6, "beats": 40, "make": p_finale([S((9, 9), 2, M(charge=0.1)), S((9, 9), 2, M(foul=0.5)), S((9, 9), 2, M(double=0.15))]), "mark": True}]},
+ {"id": "ch06_paris", "seed": 615, "chapter": 6, "title": "Cap. 06 · Provino Paris X Gen", "place": "arena", "tint": "ff4fa0",
   "rival": "loki", "rival_pose": "neutral", "bpm": 118, "duel_label": "Talento",
-  "subtitle": "Loki è il più veloce: falli, catene e la sua sfida.", "win_text": "Provino superato", "lose_text": "Loki è già lontano",
-  "challenge": {"type": "combo", "value": 80},
-  "music": orch(1.5, 43, [[0, "m"], [8, "M"], [3, "M"], [10, "M"]]),
+  "subtitle": "Loki è il più veloce: falli e serie lunghe.", "win_text": "Provino superato", "lose_text": "Loki è già lontano",
+  "challenge": {"type": "combo", "value": 60},
   "phases": [
-   {"name": "Falli", "intro": "Non toccare i FALLI rossi.", "scroll": 1.7, "beats": 24, "make": G(V_DRIVE, foul=0.22)},
-   {"name": "Catene", "intro": "Loki ti sfida: se sbagli ti ruba la combo.", "scroll": 1.65, "beats": 24, "make": G(V_DRIVE, chain=0.8), "boss": True},
-   {"name": "Competizione", "intro": "Tutto insieme. Chiudi con il tiro.", "scroll": 1.6, "beats": 40, "make": p_finale([G(V_DRIVE, foul=0.25), G(V_FAST, chain=1.0), p_doubles, p_slides()]), "boss": True}]},
- {"id": "ch06_kaiser", "seed": 616, "chapter": 6, "title": "Cap. 06 · Kaiser", "place": "stadio",
+   {"name": "Falli", "intro": "Non toccare i FALLI rossi.", "scroll": 1.7, "beats": 24, "make": S((8, 8), halves=2, mech=M(foul=0.6))},
+   {"name": "Serie", "intro": "Loki ti sfida: se sbagli ti ruba la combo.", "scroll": 1.65, "beats": 24, "make": S((8, 9), halves=2), "boss": True},
+   {"name": "Competizione", "intro": "Tutto insieme. Chiudi con il tiro.", "scroll": 1.6, "beats": 40, "make": p_finale([S((9, 9), 2, M(foul=0.5)), S((9, 9), 3), S((9, 9), 2, M(double=0.15, slide=0.08))]), "boss": True}]},
+ {"id": "ch06_kaiser", "seed": 616, "chapter": 6, "title": "Cap. 06 · Kaiser", "place": "stadio", "tint": "4a6bff",
   "rival": "kaiser", "rival_pose": "neutral", "bpm": 124, "duel_label": "Kaiser Impact",
-  "subtitle": "Kaiser ti ruba la combo a ogni errore.", "win_text": "Hai retto il Kaiser Impact", "lose_text": "Kaiser ride",
+  "subtitle": "Kaiser ti ruba la combo a ogni errore. Serie da 9-10.", "win_text": "Hai retto il Kaiser Impact", "lose_text": "Kaiser ride",
   "challenge": {"type": "no_miss"},
-  "music": orch(1.8, 40, [[0, "m"], [1, "M"], [0, "m"], [8, "M"]]),
   "phases": [
-   {"name": "Impatto", "intro": "Kaiser carica il tiro: anche tu. Lascia sul cerchio d'oro. A ogni errore ti ruba la combo.", "scroll": 1.65, "beats": 24, "make": p_charge(lens=(2.0, 3.0), offbeat=True), "boss": True},
-   {"name": "Pressione", "intro": "Catene e falli.", "scroll": 1.6, "beats": 24, "make": G(V_DRIVE, chain=0.6, foul=0.15), "boss": True},
-   {"name": "Metamorfosi", "intro": "Muro, doppie e scatti.", "scroll": 1.55, "beats": 28, "make": p_mix([G(V_BASIC, jump=0.4), p_doubles, p_slides()]), "boss": True},
-   {"name": "Kaiser Impact", "intro": "Tutto insieme. Chiudi con il tiro.", "scroll": 1.5, "beats": 40, "make": p_finale([p_charge(busy=2), G(V_FAST, chain=1.0), G(V_DRIVE, foul=0.25), G(V_SYNC, jump=0.5), p_slides(busy=2), p_doubles]), "boss": True}]},
- {"id": "ch07_settimo", "seed": 707, "chapter": 7, "title": "Cap. 07 · Il settimo", "place": "stadio",
-  "rival": "rin", "rival_pose": "cold", "bpm": 124, "duel_label": "Ego",
-  "subtitle": "Il finale. Solo World Class: ogni capitolo torna, tutto insieme.", "win_text": "Sei l'egoista numero 7", "lose_text": "Non ancora",
-  "challenge": {"type": "no_miss"},
-  "music": orch(2.0, 45, [[0, "m"], [1, "M"], [6, "d"], [0, "m"], [8, "M"], [1, "M"]]),
-  "phases": [
-   {"name": "Il campo", "intro": "Il campo è tuo. Ogni frase è diversa.", "scroll": 1.65, "beats": 20, "make": G(V_DRIVE)},
-   {"name": "Tiri e falli", "intro": "Tiri caricati tra i falli rossi.", "scroll": 1.6, "beats": 24, "make": p_mix([p_charge(offbeat=True, busy=2), G(V_DRIVE, foul=0.25)])},
-   {"name": "Bachira", "intro": "Bachira torna: scatti da una colonna all'altra.", "scroll": 1.58, "beats": 24, "make": p_slides(busy=2)},
-   {"name": "Catene", "intro": "Rin ti ruba la combo se sbagli.", "scroll": 1.55, "beats": 24, "make": G(V_FAST, chain=0.8), "boss": True},
-   {"name": "Punto cieco", "intro": "Le note compaiono tardi e cambiano colonna.", "scroll": 1.52, "beats": 28, "make": G(V_SYNC, jump=0.4), "mark": True},
-   {"name": "Il settimo", "intro": "Tutto insieme. Chiudi con il sinistro.", "scroll": 1.5, "beats": 48, "make": p_finale([p_slides(busy=2), G(V_FAST, chain=1.0), G(V_DRIVE, foul=0.25), p_charge(offbeat=True, busy=2), G(V_SYNC, jump=0.5), p_doubles]), "mark": True}]},
+   {"name": "Impatto", "intro": "Kaiser carica il tiro: anche tu, nelle colonne esterne. A ogni errore ti ruba la combo.", "scroll": 1.65, "beats": 24, "make": S((9, 9), halves=2, mech=M(charge=0.12)), "boss": True},
+   {"name": "Pressione", "intro": "Serie da 9 e falli.", "scroll": 1.6, "beats": 24, "make": S((9, 9), halves=2, mech=M(foul=0.6)), "boss": True},
+   {"name": "Metamorfosi", "intro": "Muro, doppie e scatti.", "scroll": 1.55, "beats": 28, "make": S((9, 10), halves=2, mech=M(jump=0.15, double=0.12, slide=0.06)), "boss": True},
+   {"name": "Kaiser Impact", "intro": "Serie da 10. Chiudi con il tiro.", "scroll": 1.5, "beats": 40, "make": p_finale([S((10, 10), 3, M(charge=0.1)), S((10, 10), 3, M(double=0.15, foul=0.5)), S((10, 10), 3, M(jump=0.15))]), "boss": True}]},
 ]
 
+# Chapter 07 keeps the V9.9.9 chart (legacy3), converted to four columns.
+CH07 = dict(next(s for s in legacy3.STORY if s["id"] == "ch07_settimo"), tint="ffffff", legacy=True)
+CH07["subtitle"] = "Il finale. Solo World Class: ogni capitolo torna, tutto insieme."
+STORY.append(CH07)
+
+def series_stats(notes, lv):
+    sub = [x for x in notes if x.get("min", 0) <= lv and "series" in x]
+    sizes = {}
+    for x in sub: sizes[x["series"]] = sizes.get(x["series"], 0) + 1
+    v = sorted(sizes.values())
+    return (round(sum(v) / max(1, len(v)), 1), v[len(v) // 2] if v else 0, v[-1] if v else 0)
+
 def write_chart(spec, music):
-    _chain_ids[0] = 0
-    notes, phases, end, bosses = build(spec)
-    data = {k: v for k, v in spec.items() if k not in ("phases", "seed")}
+    notes, phases, end, bosses = (build_legacy if spec.get("legacy") else build)(spec)
+    data = {k: v for k, v in spec.items() if k not in ("phases", "seed", "legacy", "music")}
     data["music"] = "res://story/minigames/music/%s.ogg" % spec["id"]
-    data.update({"lead_in": 2.0, "offset": 0.0, "stars": [0.6, 0.8, 0.92], "columns": 3, "phases": phases, "boss": bosses, "notes": notes})
+    stars_lv = calibrate(notes, spec)
+    data.update({"lead_in": 2.0, "offset": 0.0, "stars": stars_lv[1], "stars_lv": stars_lv, "columns": COLS, "phases": phases, "boss": bosses, "notes": notes})
     with open(os.path.join(OUT, spec["id"] + ".json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
     secs = (end + 2) * 60.0 / spec["bpm"]
@@ -468,12 +481,15 @@ def write_chart(spec, music):
     kinds = {}
     for x in notes: kinds[x["type"]] = kinds.get(x["type"], 0) + 1
     print(spec["id"], "notes F/N/E/W", per, "per s", [round(c / secs, 2) for c in per], round(secs), "s", kinds,
-          "late", sum(1 for x in notes if x.get("late")), "chains", len({x["chain"] for x in notes if "chain" in x}),
-          "jumps", sum(1 for x in notes if x.get("jump")), "boss", bosses)
+          "series N (mean, median, max)", series_stats(notes, 1), "WC", series_stats(notes, 3), "stars", stars_lv)
     if music:
         import gen_music
-        length = gen_music.render(os.path.join(MUSIC, spec["id"] + ".ogg"), spec, phases, end)
-        print("  music", round(length, 1), "s")
+        gen_music.render_track(spec["id"], spec["bpm"], phases, end)
+        for match, chart_id in MATCH_MUSIC.items():
+            if chart_id == spec["id"]: gen_music.render_track(match, spec["bpm"], phases, end)
+
+# Rhythm matches (matches.json) play the chart of their chapter with their own arrangement.
+MATCH_MUSIC = {"match_ch02": "ch02_terzo_uomo", "match_ch05": "ch05_tunnel", "match_ch06": "ch06_kaiser", "match_ch07": "ch07_settimo"}
 
 if __name__ == "__main__":
     only = [a for a in sys.argv[1:] if not a.startswith("--")]
