@@ -22,7 +22,7 @@ var menu_left:Control
 var menu_right:Control
 const MARKET_STEPS = ["scout","auction","offers","sign","duel"]
 const DUEL_SCENARIO = 9
-const VERSION = "V9.10.0"
+const VERSION = "V9.10.1"
 # Story wiring of the minigames: a Rhythm warm-up, then an Ego Striker
 # finisher (level index in gameplay/hero_levels.json) or the chapter's match.
 # Every story trial is a Rhythm track. Chapter 06 picks the track of the
@@ -869,8 +869,9 @@ func show_vignette(texture:Texture2D):
 	var full:=Art.art(overlay,texture,16,12,1248,624)
 	full.name="PanelArt"
 	full.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	if state.get("ch")==6:
+	if int(state.get("ch",0))>=6:
 		ink(full)
+	if state.get("ch")==6:
 		if texture.resource_path.ends_with("01_cinque_schermi.webp"): screen_crests(full)
 		if texture.resource_path.ends_with("04_noa.webp"): noa_crest(full)
 		if page=="master":
@@ -909,9 +910,17 @@ func chapter5_texture(path:String,fallback:String)->Texture2D:
 	if ResourceLoader.exists(path,"Texture2D"): return load(path)
 	return Art.place(fallback)
 
+# A beat may name a fallback: another local file or a place tile, used until
+# the dedicated background exists.
 func vn_background(beat_data:Dictionary)->Texture2D:
 	if state.ch==5: return chapter5_texture(beat_data.background,beat_data.get("fallback","stadio"))
+	if beat_data.has("fallback"): return staged_texture(beat_data.background,beat_data.fallback)
 	return load(beat_data.background)
+
+func staged_texture(path:String,fallback:String)->Texture2D:
+	if ResourceLoader.exists(path,"Texture2D"): return load(path)
+	if fallback.begins_with("res://") and ResourceLoader.exists(fallback,"Texture2D"): return load(fallback)
+	return Art.place(fallback.get_file().get_basename())
 
 func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 	var index:=int(c.shots[mini(state.line,c.shots.size()-1)]) if state.ch==6 else chapter0_panel(c,deciding,answer)
@@ -921,6 +930,8 @@ func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 	elif state.ch==5:
 		var files:Array=["01_tunnel.webp","02_controllo.webp","03_stadio.webp"]
 		primary=chapter5_texture("res://art/ch05/"+files[index-1],c.bg)
+	elif state.ch==7:
+		primary=chapter7_panel(index)
 	else:
 		primary=load(hybrid_panel_paths()[index-1])
 	var beat_data=nel_beat(c,deciding,answer) if state.ch==6 else chapter0_vn(c,deciding,answer)
@@ -930,13 +941,13 @@ func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 	if spoken:
 		var background:Texture2D=vn_background(beat_data)
 		var stage:=Sprites.compose(layer,background,area,beat_data.actors)
-		if state.ch==6: monochrome_stage(stage)
+		if state.ch>=6: monochrome_stage(stage)
 	else:
 		var picture:=Art.art(layer,primary,36,94,1208,612)
 		picture.name="DialoguePicture"
 		picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		if state.ch>=6: ink(picture)
 		if state.ch==6:
-			ink(picture)
 			if index==1: screen_crests(picture)
 			if index==4: noa_crest(picture)
 	if not spoken or state.ch==6:
@@ -981,7 +992,20 @@ func chapter0_dialogue(c:Dictionary,deciding:bool,answer:bool):
 	btn("Alla scelta" if not c.choices.is_empty() else "Alla fine",930,641,144,skip_lines).disabled=answer or (c.choices.is_empty() and state.line>=c.lines.size()-1)
 	btn("Avanti   →",1083,641,149,next_line,true)
 
-const NEL_SHOTS=["01_cinque_schermi","02_kaiser","03_kaiser_impact","04_noa","05_confronto","06_provino"]
+const NEL_SHOTS=["01_cinque_schermi","02_kaiser","03_kaiser_impact","04_noa","05_confronto","06_provino","07_anri_club","08_fermo_immagine","09_ego_scelta","10_noa_grise"]
+# Planned chapter 06 panels shown in place of the missing file until it exists.
+const NEL_SHOT_FALLBACK={7:1,8:3,9:1,10:4}
+# Chapter 07 panels, by narrative beat, with an existing panel as a placeholder.
+const CH07_PANELS=["01_ufficio","02_video_sette","03_armadietto","04_ci_sono","05_sette_matita","06_firma"]
+const CH07_FALLBACK=["res://art/ch00/10_ego_monitor.webp","res://art/ch00/02_sette_gol.webp","res://art/ch00/04_notifica.webp","res://art/ch07/03_armadietto.webp","res://art/ch00/07_decisione.webp","res://art/ch00/07_decisione.webp"]
+# Dedicated NEL backgrounds, with the chapter 02 rooms as placeholders.
+const NEL_ROOMS={"sala":["res://art/backgrounds/ch06/sala_nel.webp","res://art/backgrounds/ch02/sala_video.webp"],"campo":["res://art/backgrounds/ch06/campo_nel.webp","res://art/backgrounds/ch02/campo.webp"]}
+const NEL_INTERVIEW_ROOM="res://art/backgrounds/ch06/colloquio.webp"
+
+func chapter7_panel(number:int)->Texture2D:
+	var path:String="res://art/ch07/"+CH07_PANELS[number-1]+".webp"
+	if ResourceLoader.exists(path,"Texture2D"): return load(path)
+	return load(CH07_FALLBACK[number-1])
 
 func ink(item:CanvasItem):
 	var mat:=ShaderMaterial.new()
@@ -989,7 +1013,9 @@ func ink(item:CanvasItem):
 	item.material=mat
 
 func shot_texture(number:int)->Texture2D:
-	return load("res://art/ch06/"+NEL_SHOTS[number-1]+".webp")
+	var path:String="res://art/ch06/"+NEL_SHOTS[number-1]+".webp"
+	if not ResourceLoader.exists(path,"Texture2D") and NEL_SHOT_FALLBACK.has(number): return shot_texture(NEL_SHOT_FALLBACK[number])
+	return load(path)
 
 func crest(club:Dictionary,x:int,y:int,parent:Control=layer,factor:float=1.0):
 	var badge:=Control.new()
@@ -1043,15 +1069,29 @@ func nel_beat(c:Dictionary,deciding:bool,answer:bool):
 	var n:int=mini(state.line,c.lines.size()-1)
 	var speaker:String="GRISE" if deciding or answer else c.lines[n][0]
 	if speaker=="FUORI CAMPO": return null
+	if not deciding and not answer and nel_panel_line(c,n): return null
 	var player:=speaker.begins_with("GRISE")
 	var pose:String="thinking" if deciding or speaker.ends_with("PENSIERO") else "determined" if answer else NEL_GRISE_POSES[n%NEL_GRISE_POSES.size()]
 	var partner:String=nel_partner(c,n)
-	var room:String="ch02/sala_video" if state.part==0 or partner in ["ego","anri"] else "ch02/campo"
-	var expression:String="neutral" if player or partner in ["kaiser","noa"] else "speaking"
+	var room:Array=NEL_ROOMS.sala if state.part==0 or partner in ["ego","anri"] else NEL_ROOMS.campo
+	var expression:String="neutral" if player else nel_expression(partner,n)
 	var actors:Array=[]
 	actors.append(nel_actor(partner,expression,0.73,not player))
 	actors.append(nel_actor("grise",pose,0.5 if partner=="" else 0.2 if partner=="ego" else 0.27,player))
-	return {"background":"res://art/backgrounds/"+room+".webp","actors":actors}
+	return {"background":room[0],"fallback":room[1],"actors":actors}
+
+# A line opens on its panel when the illustrated shot changes, as the earlier
+# chapters do; the following lines return to the sprites.
+static func nel_panel_line(c:Dictionary,n:int)->bool:
+	if not c.has("shots") or n>=c.lines.size(): return false
+	if c.lines[n][0]=="FUORI CAMPO": return true
+	return n==0 or int(c.shots[n])!=int(c.shots[n-1])
+
+const NEL_MOODS={"kaiser":["smirk","smile","serious","smirk","determined"],"noa":["serious","neutral","determined","serious"]}
+
+func nel_expression(partner:String,n:int)->String:
+	if NEL_MOODS.has(partner): return NEL_MOODS[partner][n%NEL_MOODS[partner].size()]
+	return "speaking"
 
 const NEL_PARTNERS={"EGO":"ego","ANRI":"anri","KAISER":"kaiser","NOEL NOA":"noa","ISAGI":"isagi"}
 const NEL_GRISE_POSES=["focused","confident","determined","thinking","speaking","focused","neutral"]
@@ -1079,7 +1119,7 @@ func dialogue():
 		chapter0_dialogue(c,deciding,answer)
 		return
 	var speaker:String=c.lines[state.line][0] if not deciding and not answer else ""
-	if state.ch<=5 and c.has("panels"):
+	if (state.ch<=5 or state.ch==7) and c.has("panels"):
 		chapter0_dialogue(c,deciding,answer)
 		return
 	var photo:Texture2D=Art.place(c.bg)
@@ -1265,8 +1305,9 @@ func master_dialogue():
 	screen("master","06   /   COLLOQUIO  •  "+club.name.to_upper())
 	var panel:Texture2D=load("res://art/ch06/interviews/"+club.id+".png")
 	var master:String={"munchen":"noa","manshine":"prince","barcha":"lavinho","ubers":"snuffy","paris":"loki"}[club.id]
-	var actors:=[nel_actor("grise","determined" if answered else "thinking",0.26,false),nel_actor(master,"neutral",0.74,true)]
-	var stage:=Sprites.compose(layer,Art.place(club.background),Rect2(36,94,1208,612),actors)
+	var actors:=[nel_actor("grise","determined" if answered else "thinking",0.26,false),nel_actor(master,"smile" if answered else "neutral",0.74,true)]
+	var room:Texture2D=load(NEL_INTERVIEW_ROOM) if ResourceLoader.exists(NEL_INTERVIEW_ROOM,"Texture2D") else Art.place(club.background)
+	var stage:=Sprites.compose(layer,room,Rect2(36,94,1208,612),actors)
 	monochrome_stage(stage)
 	btn("VIGNETTA  +",908,17,180,show_vignette.bind(panel)).name="MasterZoom"
 	box(48,475,1184,221,Color(0.025,0.055,0.10,0.93)).name="DialogueOverlay"

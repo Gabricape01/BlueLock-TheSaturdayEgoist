@@ -37,12 +37,13 @@ func run():
 		var portrait:=Sprites.texture(id,"neutral")
 		check(portrait!=null,"missing "+id)
 		if portrait==null: continue
-		check(not regions.has(portrait.region),"unique portrait "+id)
-		regions[portrait.region]=true
+		var key:String=portrait.atlas.resource_path+str(portrait.region)
+		check(not regions.has(key),"unique portrait "+id)
+		regions[key]=true
 		var pixels:=portrait.atlas.get_image()
 		if pixels.is_compressed(): pixels.decompress()
 		var crop:=pixels.get_region(Rect2i(portrait.region))
-		check(crop.get_pixel(0,0).a<0.1 and crop.get_pixel(256,210).a>0.9,"cutout "+id)
+		check(crop.get_pixel(0,0).a<0.1 and crop.get_pixel(200,330).a>0.9,"cutout "+id)
 	check(Sprites.texture("unknown","neutral")==null,"no substitutes")
 	root.size=Vector2i(1280,720)
 	var a=load("res://story/Adventure.tscn").instantiate()

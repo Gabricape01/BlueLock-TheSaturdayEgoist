@@ -152,15 +152,20 @@ func run():
 				a.dialogue()
 				check(a.line_label.get_minimum_size().y<=186,c.lines[n][1])
 				var picture:TextureRect=a.layer.get_node_or_null("DialoguePicture")
-				if i==6 and c.lines[n][0]!="FUORI CAMPO":
+				if i==6 and not a.nel_panel_line(c,n):
 					check(a.layer.has_node("SpriteStage/StageBackground"),"NEL background")
 					check(a.layer.has_node("SpriteStage/Sprite_grise"),"NEL independent Grise")
 					check(a.layer.get_node("DialogueOverlay").color.a<1.0,"NEL caption")
-				elif i<=5 and c.vn[n]!=null:
+				elif i!=6 and c.vn[n]!=null:
 					var stage:Control=a.layer.get_node("SpriteStage")
 					var background:Texture2D=stage.get_node("StageBackground").texture
 					if i==5 and not ResourceLoader.exists(c.vn[n].background,"Texture2D"):
 						check(background is AtlasTexture and background.atlas==a.Art.BLOCK,"U-20 local background fallback")
+					elif i==7:
+						var expected:Texture2D=a.staged_texture(c.vn[n].background,c.vn[n].fallback)
+						check(background.resource_path==expected.resource_path if expected.resource_path!="" else (background is AtlasTexture and background.atlas==a.Art.BLOCK),"chapter 07 background or placeholder")
+						check(stage.find_child("Sprite_grise",true,false)!=null,"chapter 07 independent Grise")
+						check(stage.get_node("StageBackground").material!=null,"chapter 07 black and white")
 					else:
 						check(background.resource_path==c.vn[n].background,"fixed VN background")
 					if i==5:
@@ -169,12 +174,14 @@ func run():
 							check(sprite!=null and sprite.texture!=null,"U-20 independent sprite")
 					check(a.layer.get_node("DialogueOverlay").color.a<1.0,"transparent caption")
 				else:
-					check(picture!=null and picture.texture!=null and (picture.size.x>=1100 and picture.size.y>=430 if i<=5 else picture.size.y>=500),"large dialogue art")
+					check(picture!=null and picture.texture!=null and picture.size.x>=1100 and picture.size.y>=430,"large dialogue art")
 					if i<=4: check(picture.texture.resource_path==a.hybrid_panel_paths()[int(c.panels[n])-1],"prologue beat art")
 					if i==5:
 						var names:Array=["01_tunnel.webp","02_controllo.webp","03_stadio.webp"]
 						check(picture.texture.resource_path=="res://art/ch05/"+names[int(c.panels[n])-1],"U-20 dedicated narrative illustration")
-				if i<=5:
+					if i==7:
+						check(picture.texture==a.chapter7_panel(int(c.panels[n])) and picture.material!=null,"chapter 07 panel in black and white")
+				if i!=6:
 					check(a.line_label.get_minimum_size().y<=68,"prologue dialogue fits caption: "+str(a.line_label.get_minimum_size().y)+" "+c.lines[n][1])
 					inspect()
 				if i==0 and j==0 and n==0:

@@ -978,5 +978,584 @@
     }
   },
   "pending": [],
-  "nel_cast": ["kaiser", "noa", "prince", "lavinho", "snuffy", "loki"]
+  "nel_cast": [
+    "kaiser",
+    "noa",
+    "prince",
+    "lavinho",
+    "snuffy",
+    "loki"
+  ],
+  "nel_poses": {
+    "kaiser": {
+      "atlas": "res://art/sprites/atlases/kaiser.webp",
+      "poses": {
+        "neutral": {
+          "region": [
+            0,
+            0,
+            400,
+            480
+          ],
+          "label": "Neutro"
+        },
+        "smile": {
+          "region": [
+            400,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorriso"
+        },
+        "smirk": {
+          "region": [
+            800,
+            0,
+            400,
+            480
+          ],
+          "label": "Ghigno"
+        },
+        "angry": {
+          "region": [
+            1200,
+            0,
+            400,
+            480
+          ],
+          "label": "Arrabbiato"
+        },
+        "surprised": {
+          "region": [
+            1600,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorpreso"
+        },
+        "sad": {
+          "region": [
+            0,
+            480,
+            400,
+            480
+          ],
+          "label": "Triste"
+        },
+        "serious": {
+          "region": [
+            400,
+            480,
+            400,
+            480
+          ],
+          "label": "Serio"
+        },
+        "determined": {
+          "region": [
+            800,
+            480,
+            400,
+            480
+          ],
+          "label": "Determinato"
+        },
+        "embarrassed": {
+          "region": [
+            1200,
+            480,
+            400,
+            480
+          ],
+          "label": "Imbarazzato"
+        },
+        "shocked": {
+          "region": [
+            1600,
+            480,
+            400,
+            480
+          ],
+          "label": "Scioccato"
+        }
+      }
+    },
+    "noa": {
+      "atlas": "res://art/sprites/atlases/noa.webp",
+      "poses": {
+        "neutral": {
+          "region": [
+            0,
+            0,
+            400,
+            480
+          ],
+          "label": "Neutro"
+        },
+        "smile": {
+          "region": [
+            400,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorriso"
+        },
+        "smirk": {
+          "region": [
+            800,
+            0,
+            400,
+            480
+          ],
+          "label": "Ghigno"
+        },
+        "angry": {
+          "region": [
+            1200,
+            0,
+            400,
+            480
+          ],
+          "label": "Arrabbiato"
+        },
+        "surprised": {
+          "region": [
+            1600,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorpreso"
+        },
+        "sad": {
+          "region": [
+            0,
+            480,
+            400,
+            480
+          ],
+          "label": "Triste"
+        },
+        "serious": {
+          "region": [
+            400,
+            480,
+            400,
+            480
+          ],
+          "label": "Serio"
+        },
+        "determined": {
+          "region": [
+            800,
+            480,
+            400,
+            480
+          ],
+          "label": "Determinato"
+        },
+        "embarrassed": {
+          "region": [
+            1200,
+            480,
+            400,
+            480
+          ],
+          "label": "Imbarazzato"
+        },
+        "shocked": {
+          "region": [
+            1600,
+            480,
+            400,
+            480
+          ],
+          "label": "Scioccato"
+        }
+      }
+    },
+    "prince": {
+      "atlas": "res://art/sprites/atlases/prince.webp",
+      "poses": {
+        "neutral": {
+          "region": [
+            0,
+            0,
+            400,
+            480
+          ],
+          "label": "Neutro"
+        },
+        "smile": {
+          "region": [
+            400,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorriso"
+        },
+        "smirk": {
+          "region": [
+            800,
+            0,
+            400,
+            480
+          ],
+          "label": "Ghigno"
+        },
+        "angry": {
+          "region": [
+            1200,
+            0,
+            400,
+            480
+          ],
+          "label": "Arrabbiato"
+        },
+        "surprised": {
+          "region": [
+            1600,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorpreso"
+        },
+        "sad": {
+          "region": [
+            0,
+            480,
+            400,
+            480
+          ],
+          "label": "Triste"
+        },
+        "serious": {
+          "region": [
+            400,
+            480,
+            400,
+            480
+          ],
+          "label": "Serio"
+        },
+        "determined": {
+          "region": [
+            800,
+            480,
+            400,
+            480
+          ],
+          "label": "Determinato"
+        },
+        "embarrassed": {
+          "region": [
+            1200,
+            480,
+            400,
+            480
+          ],
+          "label": "Imbarazzato"
+        },
+        "shocked": {
+          "region": [
+            1600,
+            480,
+            400,
+            480
+          ],
+          "label": "Scioccato"
+        }
+      }
+    },
+    "lavinho": {
+      "atlas": "res://art/sprites/atlases/lavinho.webp",
+      "poses": {
+        "neutral": {
+          "region": [
+            0,
+            0,
+            400,
+            480
+          ],
+          "label": "Neutro"
+        },
+        "smile": {
+          "region": [
+            400,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorriso"
+        },
+        "smirk": {
+          "region": [
+            800,
+            0,
+            400,
+            480
+          ],
+          "label": "Ghigno"
+        },
+        "angry": {
+          "region": [
+            1200,
+            0,
+            400,
+            480
+          ],
+          "label": "Arrabbiato"
+        },
+        "surprised": {
+          "region": [
+            1600,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorpreso"
+        },
+        "sad": {
+          "region": [
+            0,
+            480,
+            400,
+            480
+          ],
+          "label": "Triste"
+        },
+        "serious": {
+          "region": [
+            400,
+            480,
+            400,
+            480
+          ],
+          "label": "Serio"
+        },
+        "determined": {
+          "region": [
+            800,
+            480,
+            400,
+            480
+          ],
+          "label": "Determinato"
+        },
+        "embarrassed": {
+          "region": [
+            1200,
+            480,
+            400,
+            480
+          ],
+          "label": "Imbarazzato"
+        },
+        "shocked": {
+          "region": [
+            1600,
+            480,
+            400,
+            480
+          ],
+          "label": "Scioccato"
+        }
+      }
+    },
+    "snuffy": {
+      "atlas": "res://art/sprites/atlases/snuffy.webp",
+      "poses": {
+        "neutral": {
+          "region": [
+            0,
+            0,
+            400,
+            480
+          ],
+          "label": "Neutro"
+        },
+        "smile": {
+          "region": [
+            400,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorriso"
+        },
+        "smirk": {
+          "region": [
+            800,
+            0,
+            400,
+            480
+          ],
+          "label": "Ghigno"
+        },
+        "angry": {
+          "region": [
+            1200,
+            0,
+            400,
+            480
+          ],
+          "label": "Arrabbiato"
+        },
+        "surprised": {
+          "region": [
+            1600,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorpreso"
+        },
+        "sad": {
+          "region": [
+            0,
+            480,
+            400,
+            480
+          ],
+          "label": "Triste"
+        },
+        "serious": {
+          "region": [
+            400,
+            480,
+            400,
+            480
+          ],
+          "label": "Serio"
+        },
+        "determined": {
+          "region": [
+            800,
+            480,
+            400,
+            480
+          ],
+          "label": "Determinato"
+        },
+        "embarrassed": {
+          "region": [
+            1200,
+            480,
+            400,
+            480
+          ],
+          "label": "Imbarazzato"
+        },
+        "shocked": {
+          "region": [
+            1600,
+            480,
+            400,
+            480
+          ],
+          "label": "Scioccato"
+        }
+      }
+    },
+    "loki": {
+      "atlas": "res://art/sprites/atlases/loki.webp",
+      "poses": {
+        "neutral": {
+          "region": [
+            0,
+            0,
+            400,
+            480
+          ],
+          "label": "Neutro"
+        },
+        "smile": {
+          "region": [
+            400,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorriso"
+        },
+        "smirk": {
+          "region": [
+            800,
+            0,
+            400,
+            480
+          ],
+          "label": "Ghigno"
+        },
+        "angry": {
+          "region": [
+            1200,
+            0,
+            400,
+            480
+          ],
+          "label": "Arrabbiato"
+        },
+        "surprised": {
+          "region": [
+            1600,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorpreso"
+        },
+        "sad": {
+          "region": [
+            0,
+            480,
+            400,
+            480
+          ],
+          "label": "Triste"
+        },
+        "serious": {
+          "region": [
+            400,
+            480,
+            400,
+            480
+          ],
+          "label": "Serio"
+        },
+        "determined": {
+          "region": [
+            800,
+            480,
+            400,
+            480
+          ],
+          "label": "Determinato"
+        },
+        "embarrassed": {
+          "region": [
+            1200,
+            480,
+            400,
+            480
+          ],
+          "label": "Imbarazzato"
+        },
+        "shocked": {
+          "region": [
+            1600,
+            480,
+            400,
+            480
+          ],
+          "label": "Scioccato"
+        }
+      }
+    }
+  }
 }

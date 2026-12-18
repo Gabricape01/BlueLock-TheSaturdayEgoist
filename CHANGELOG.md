@@ -1,5 +1,16 @@
 # Changelog
 
+## V9.10.1 · Capitoli 06-07: tavole, sprite NEL e sfondi
+
+Dal feedback di Gabri: a Kaiser mancavano le espressioni, il cap. 06 mostrava poche tavole e il cap. 07 usava ancora il vecchio impaginato. Decisione: 06 e 07 in bianco e nero. Il codice è pronto per l'arte nuova; finché un file manca resta un segnaposto. Elenco file e dimensioni in `docs/arte-cap06-07.md`.
+- **Cap. 07 sul sistema dei capitoli 00-05**: tavole a tutto schermo per le righe fuori campo, scena visual novel (sfondo + sprite separati di Grise, Ego, Isagi) per le battute, tavola per scelta e risposta. Tutto con filtro inchiostro. Le righe aggiunte per il club scelto seguono la stessa regia. Tolti i riferimenti a file mai esistiti (`art/portraits`, `art/cg`, `art/bg`).
+- **Tavole del cap. 06 nei dialoghi**: la tavola si apre quando cambia l'inquadratura, poi si torna agli sprite (prima solo sulle righe fuori campo). Tre tavole nuove previste (07-09), con segnaposto.
+- **Personaggi NEL con più pose**: tutti e sei i personaggi NEL con 10 espressioni (`nel_poses` in sprite_manifest.json). Kaiser e Noa alternano le pose quando parlano, i Master passano da "parla" a "sorriso" dopo la risposta. Senza atlas si ripiega sul busto unico di nel_cast.png.
+- **Sfondi dedicati previsti** per sala e campo NEL, stanza dei colloqui, ufficio e spogliatoi del 07, con gli sfondi attuali come segnaposto.
+- **Arte di Gabri aggiunta**: 6 atlas NEL con 10 espressioni (Kaiser, Noa, Prince, Lavinho, Snuffy, Loki), 4 tavole del 06 (tra cui la nuova 10_noa_grise), 5 tavole del 07, 4 sfondi (sala e campo NEL, stanza colloqui, ufficio). Pose del pacchetto: neutral, smile, smirk, angry, surprised, sad, serious, determined, embarrassed, shocked. Aggiunte anche la tavola 07 «Ci sono» e lo sfondo degli spogliatoi del 07: nessun segnaposto in uso.
+- Nuova cattura `tests/render_ch07.gd` (13 frame 06-07, artefatto CI).
+Test headless in locale (Godot 4.6): test_ch06 (con nuovi controlli su tavole nel flusso e pose NEL), test_visual, test_story_content, test_story_script, test_adventure 105, test_polish 34, test_immersion 60, test_ch06_market, test_ch05, test_sprite_library verdi; render_ch07 13 catture, render_ch06 17. Nessuna prova su dispositivo.
+
 ## V9.10.0 · Ritmo stile Piano Tiles a quattro colonne, serie e musica per capitolo
 
 Dal feedback di Gabri: difficoltà dalla lunghezza delle serie (non da velocità o nuove meccaniche), grafica tipo Piano Tiles a tema Blue Lock, musica che sembrava sempre uguale.

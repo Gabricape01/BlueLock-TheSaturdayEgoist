@@ -2,6 +2,9 @@
 **Versione in sviluppo: V9.9.3 — storia tutta a Ritmo; V9.9.0 — minigiochi nella storia; V9.7.4 — scouting, asta e sfida conclusiva del capitolo 06; base V9.7.3 — Capitolo 06 Neo Egoist League. Baseline verificata: V9.6.1 ([CI #258](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49755603077)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape (il Ritmo gira in verticale) e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
 
+## V9.10.1 · Capitoli 06-07
+Il cap. 07 usa tavole e scene con sprite come i capitoli precedenti, in bianco e nero come il 06. Nel 06 le tavole compaiono durante i dialoghi. Sprite NEL con 10 espressioni, tavole e sfondi nuovi; Elenco in `docs/arte-cap06-07.md`. Test capitoli → 06 mostra le tavole nel flusso; il 07 si vede proseguendo dal Capitolo completo del 06 o da Archivio (se sbloccato).
+
 ## V9.10.0 · Ritmo stile Piano Tiles
 Il Ritmo si gioca in verticale su **quattro colonne**: tocca la colonna quando la tessera (rettangolo) arriva nel rettangolo in basso. **Non toccare a vuoto**: un tocco in una colonna senza tessere è un errore. Le tessere (lunghe e strette, come in Piano Tiles) arrivano in **serie**: un errore dentro una serie annulla i colpi già fatti in quella serie; una serie completa dà un bonus. Prima del brano vedi la prima serie per 3 secondi; dopo la pausa si riparte con 3-2-1. Tiro caricato (tessera d'oro, solo colonne esterne): tieni premuto e lascia sul bersaglio d'oro, intanto l'altro pollice gioca le altre colonne. Windows: A S D F (anche J K L ; e ← ↓ ↑ →). Musiche: `python3 tools/minigames/gen_charts.py` rigenera brani e musica (numpy, scipy, ffmpeg). APK: versionCode = 1000 + run CI, si installa sopra la versione precedente se la firma è la stessa.
 
