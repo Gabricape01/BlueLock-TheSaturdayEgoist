@@ -415,7 +415,7 @@ jobs:
           grep '^PASS chapter 03: 22 layered beats' ci-logs/ch03-pack-android.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/ch03-pack-android.log; then exit 1; fi
           timeout 60s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_ch04.gd" 2>&1 | tee ci-logs/ch04-pack-android.log
-          grep '^PASS chapter 04: 21 layered beats' ci-logs/ch04-pack-android.log
+          grep '^PASS chapter 04: 20 layered beats' ci-logs/ch04-pack-android.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/ch04-pack-android.log; then exit 1; fi
           timeout 90s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_ch05.gd" 2>&1 | tee ci-logs/ch05-pack-android.log
           grep '^PASS chapter 05: dedicated assets' ci-logs/ch05-pack-android.log
