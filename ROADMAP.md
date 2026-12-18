@@ -3,6 +3,9 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.12.0 · Ritmo come Piano Tiles (sviluppata, CI da verificare)
+Tessere a righe attaccate e simmetriche su colonne piene, una velocità per brano, massimo due dita (tenute solo ai lati), serie da 10-15 / 20-25 / 30-35 (Rin il massimo), una riga vuota tra le serie, brani da 61 a 145 s, musica e stelle ricalibrate. Gate: test_minigames 242 PASS, test_story_rhythm 62, test_rhythm_match 69, 17 + 13 + 9 catture. Da fare: prova su Android, taratura serie/stelle dopo la prova.
+
 ## V9.11.0 · Menu manga e classifica Ritmo (sviluppata, CI da verificare)
 Stile unico per le schermate di menu, Impostazioni ampliate, classifica personale del Ritmo per traccia e livello, rimossa l'esplorazione del Blocco 09 (corridoio, stanze, prove facoltative), busti NEL ridotti. Da fare: prova su Android, eventuale restyling delle schermate in partita (Ritmo, QTE) con lo stesso linguaggio.
 

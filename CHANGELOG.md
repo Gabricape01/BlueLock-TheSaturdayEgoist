@@ -1,5 +1,16 @@
 # Changelog
 
+## V9.12.0 · Ritmo come Piano Tiles: tessere attaccate, serie lunghe, due dita
+
+Richieste di Gabri (foto di riferimento di Piano Tiles 2): tessere simmetriche e attaccate, colori diversi ok; mai combinazioni da tre dita; serie molto più lunghe e pause corte, partite ben oltre i 40 s.
+- **Tessere a righe**: i brani stanno su una griglia di righe (una riga = un battito). Dentro una serie c'è una tessera per riga (due per un doppio), quindi tutte le tessere hanno la stessa altezza e ognuna parte esattamente dove finisce la precedente. Le tessere riempiono tutta la colonna, angoli vivi, piede più scuro, cucitura scura tra due tessere della stessa colonna, cuciture bianche sottili tra le colonne, una sola linea di colpo. Le tessere già suonate scendono sbiadite (come in Piano Tiles), le mancate diventano rosse. Tessere lunghe (tieni, tiro caricato, scatto) alte quanto le righe che coprono, con riempimento mentre tieni; lo scatto è una tessera lunga che prosegue nella colonna accanto.
+- **Una velocità per brano** (media delle velocità di fase precedenti, quindi invariata in media): tutte le righe hanno la stessa altezza. Il cartello di fase sta sotto la linea di colpo e non copre più le tessere in arrivo. Anteprima della prima serie disegnata a righe attaccate.
+- **Due dita al massimo**: tenute e tiri caricati solo nelle colonne esterne, mai due note lunghe insieme, nessun doppio mentre tieni (controllo `two_fingers()` nel generatore, il brano non si genera se serve un terzo dito). Dribbling e altre tenute: non esistono più nei brani.
+- **Serie lunghe**: cap. 00-02 da 10-15 tessere, cap. 03-05 da 20-25, cap. 06 da 30-35, cap. 07 (Rin) 33-35 con le figure più difficili (salti larghi, ripetizioni, doppi). Una riga vuota tra due serie, figure che cambiano ogni 4-7 righe. Facile gioca il primo 60% di ogni serie; Egoist e World Class aggiungono una seconda tessera in alcune righe (doppi). Durata: da 61 s (cap. 00) a 145 s (cap. 07). Il cap. 07 non usa più il vecchio brano a tre colonne (`legacy3.py` rimosso).
+- **Musica** rigenerata sulla nuova durata (13 brani + 4 partite), **stelle** ricalibrate per livello con il giocatore simulato.
+- Tocco a vuoto: perdonato solo entro la finestra della tessera di quella colonna (prima 0,5 s, troppo largo con righe ogni mezzo secondo).
+Test headless in locale (Godot 4.6): test_minigames 242 PASS, test_story_rhythm 62, test_rhythm_match 69, test_adventure 98, test_football 1095 e le altre suite di storia verdi; render 17 + 13 + 9 catture. validate_assets fallisce uguale su main in locale (asset generati in CI). Nessuna prova su dispositivo.
+
 ## V9.11.0 · Menu in stile manga, classifica Ritmo, via il Blocco 09
 
 Richieste di Gabri: menu e opzioni nella grafica manga attuale, togliere l'area esplorabile (inutile), teste NEL più piccole, una schermata punteggi del Ritmo per rigiocare.
