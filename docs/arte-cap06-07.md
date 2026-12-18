@@ -67,5 +67,5 @@ Schermata "Apri il regalo" dopo la firma. Senza file il gioco disegna pacchetto 
 
 | File | Dimensioni | Uso |
 |---|---|---|
-| art/ch07/07_maglia.webp | 1024 × 1024 (quadrata) | Maglia rivelata, a destra del testo, 515 × 515 a schermo |
+| art/ch07/07_maglia.webp | 1024 × 1024 (quadrata) | **Presente** (Gabri, 18/12). Maglia rivelata a destra del testo, 515 × 515, a colori (senza filtro) |
 | art/ch07/07_pacchetto.webp | 1024 × 904 | Pacchetto chiuso al centro, 340 × 300 a schermo (con l'immagine non c'è l'animazione del coperchio, solo scossa e lampo) |

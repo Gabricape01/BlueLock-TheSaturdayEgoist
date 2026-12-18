@@ -2399,7 +2399,7 @@ func gift_revealed(animated:bool):
 		t.tween_property(item,"modulate:a",1.0,0.3)
 		t.parallel().tween_property(item,"position",start,0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
-# The jersey: Gabri's artwork when present, otherwise an ink drawing of the back, «GRISE» 09.
+# The jersey: Gabri's artwork (07_maglia.webp), otherwise an ink drawing of the back, «GRISE» 09.
 func gift_jersey()->Control:
 	var jersey:=Control.new()
 	jersey.name="Jersey"
@@ -2407,9 +2407,9 @@ func gift_jersey()->Control:
 	jersey.pivot_offset=Vector2(257,257)
 	jersey.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	if ResourceLoader.exists(GIFT_JERSEY,"Texture2D"):
+		# Gabri's jersey stays in colour: the only colour in the black-and-white finale.
 		var art:=Art.art(jersey,load(GIFT_JERSEY),0,0,515,515)
 		art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ink(art)
 		return jersey
 	var outline:=PackedVector2Array([Vector2(180,40),Vector2(214,56),Vector2(257,62),Vector2(300,56),Vector2(334,40),Vector2(444,92),Vector2(492,214),Vector2(420,244),Vector2(398,190),Vector2(398,478),Vector2(116,478),Vector2(116,190),Vector2(94,244),Vector2(22,214),Vector2(70,92)])
 	var shadow:=Polygon2D.new()

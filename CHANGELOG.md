@@ -6,7 +6,7 @@
 - **Pacchetto Secret Santa** chiuso al centro, con raggi manga che girano e respiro leggero. Si apre toccando il pacchetto o "Apri il pacchetto".
 - **Apertura**: il pacchetto trema, il coperchio vola via, lampo bianco, la maglia MARCO «GRISE» N° 09 entra con un rimbalzo; i testi di prima entrano uno alla volta (testo invariato). Nuovo pulsante "Riapri il pacchetto".
 - **Suoni nuovi** in `tools/generate_audio.py`: `unwrap` (carta strappata) e `reveal` (salita + accordo + colpo). 26 WAV.
-- Maglia e pacchetto disegnati in codice finché mancano `art/ch07/07_maglia.webp` e `07_pacchetto.webp` (vedi `docs/arte-cap06-07.md`, sezione 5). Con "Animazioni istantanee" attivo la scena salta l'animazione.
+- **Maglia di Gabri** (`art/ch07/07_maglia.webp`, rossa/nera/oro) **a colori**, senza filtro inchiostro: l'unico colore del finale in bianco e nero. Il pacchetto resta disegnato in codice (immagine facoltativa `07_pacchetto.webp`, vedi `docs/arte-cap06-07.md`, sezione 5). Con "Animazioni istantanee" attivo la scena salta l'animazione.
 - `render_ch07.gd`: 3 catture in più (pacchetto, apertura, maglia), 16 in totale. `test_immersion`: controlli su pacchetto, apertura e testo.
 Test headless in locale (Godot 4.6): test_immersion verde, render_ch07 16 catture. Nessuna prova su dispositivo.
 
