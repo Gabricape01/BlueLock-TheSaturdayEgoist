@@ -978,6 +978,7 @@
     }
   },
   "pending": [],
+  "nel_scale": 0.8,
   "nel_cast": [
     "kaiser",
     "noa",

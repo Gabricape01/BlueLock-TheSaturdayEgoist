@@ -2,6 +2,9 @@
 **Versione in sviluppo: V9.9.3 — storia tutta a Ritmo; V9.9.0 — minigiochi nella storia; V9.7.4 — scouting, asta e sfida conclusiva del capitolo 06; base V9.7.3 — Capitolo 06 Neo Egoist League. Baseline verificata: V9.6.1 ([CI #258](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49755603077)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape (il Ritmo gira in verticale) e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
 
+## V9.11.0 · Menu manga, classifica Ritmo, niente Blocco 09
+Le schermate di menu (Impostazioni, Minigiochi, Classifica, Ego Striker, Partita a ritmo, Archivio, Prossima prova, Abilità Ego, Profilo) hanno lo stile della schermata iniziale: titolo inclinato su fascia nera, linee cinetiche manga, riquadri con cornice bianca e ombra netta, pulsanti inclinati. **Impostazioni**: interruttori Attivo/Spento, ritardo audio e livello del Ritmo. **Minigiochi → Classifica**: per ogni traccia e livello le 5 partite migliori (punti, precisione, combo, stelle, data) e "Gioca a livello …"; l'uscita dal brano torna alla classifica. **Blocco 09 rimosso**: dopo i dialoghi la schermata Prossima prova porta direttamente alla prova (Profilo e Salva restano lì); i salvataggi fermi nel corridoio riprendono dal briefing. Sprite NEL: busto all'80% (teste più piccole).
+
 ## V9.10.2 · Rivelazione della maglia
 Dopo la firma, "Apri il regalo" mostra il pacchetto del Secret Santa: toccalo (o "Apri il pacchetto") per aprirlo e vedere la maglia MARCO «GRISE» N° 09. "Riapri il pacchetto" la rivede.
 
@@ -27,7 +30,7 @@ Ogni capitolo finisce con un brano Ritmo. Per andare avanti servono **★★**. 
 Il pulsante **Livello** del Ritmo ora ha quattro voci: Facile, Normale, Egoist e World Class (finestre strettissime, 3 errori di fila). Musiche nuove: `python3 tools/minigames/gen_charts.py` rigenera tracce e brani (richiede numpy, scipy e ffmpeg).
 
 ## V9.9.0 · Minigiochi nella storia
-Dopo i dialoghi di ogni capitolo compare **Prossima prova**: missione, passi, livello del Ritmo (tocca per cambiarlo), stelle e Flow. **Inizia la prova** parte subito; **Blocco 09 · facoltativo** apre il corridoio. Cap. 01: Ritmo "Tre varchi" → Ego Striker "Il primo passaggio". Cap. 03: Ritmo "Quattro cambi di lato" → Ego Striker "Contro Rin". Cap. 05: intro → Ritmo "Il tunnel" → 4 contro 4. Ogni stella vale +5 XP e +2% di Flow iniziale (max +20%). A fine Ritmo premi **Continua**; in Ego Striker **Continua →**, oppure dopo due azioni fallite **Prosegui con penalità**.
+Dopo i dialoghi di ogni capitolo compare **Prossima prova**: missione, passi, livello del Ritmo (tocca per cambiarlo), stelle e Flow. **Inizia la prova** parte subito; **Profilo** mostra il dossier di Grise. Cap. 01: Ritmo "Tre varchi" → Ego Striker "Il primo passaggio". Cap. 03: Ritmo "Quattro cambi di lato" → Ego Striker "Contro Rin". Cap. 05: intro → Ritmo "Il tunnel" → 4 contro 4. Ogni stella vale +5 XP e +2% di Flow iniziale (max +20%). A fine Ritmo premi **Continua**; in Ego Striker **Continua →**, oppure dopo due azioni fallite **Prosegui con penalità**.
 
 ## V9.8.2 · Ego Striker
 Menu principale → **Minigiochi → Ego Striker** (12 livelli, con punizione e calcio d'angolo). Scegli un livello, leggi gli obiettivi, premi Gioca. Trascina dal pallone: la linea diventa una curva e la palla la segue. Fine su un compagno = passaggio (tratto più lungo = più forte; si alza da sola sopra un difensore o oltre 22 m). Fine dentro la porta = tiro, solo entro 25 m con la porta davanti. Quando un compagno riceve, disegna subito per il colpo di prima (DI TESTA / AL VOLO). ↶ riavvolge l'ultimo colpo (2 per livello). Quando ricevi non aspettare: i difensori vicini pressano e vanno in scivolata, il portiere esce basso in area. Windows: stesso gesto col mouse.
@@ -94,7 +97,7 @@ Godot 4.8 locale, 32/32 suite superate, 822 controlli capitolo 06, 1095 PASS foo
 
 ## Grafica • 7.2
 
-Avvia con F5. Per vedere il prologo da capo usa Extra e seleziona L’invito, oppure scegli Nuova partita. Il menu e le scene usano i tre file WebP in art. Le illustrazioni di Grise e gli ambienti sono originali, la vignetta con Ego è ritagliata dalla roadmap fornita. Le 24 scene riusano vignette e 13 ambienti. La mensa e il corridoio sono accessibili nel blocco. Le stanze restano schermate interattive. I ritratti individuali per tutti i dialoghi sono ancora da produrre.
+Avvia con F5. Per vedere il prologo da capo usa Extra e seleziona L’invito, oppure scegli Nuova partita. Il menu e le scene usano i tre file WebP in art. Le illustrazioni di Grise e gli ambienti sono originali, la vignetta con Ego è ritagliata dalla roadmap fornita. Le 24 scene riusano vignette e 13 ambienti. I ritratti individuali per tutti i dialoghi sono ancora da produrre.
 
 In attacco la campagna ha una visuale più bassa. Tocca il selettore della visuale per cambiarla. Nei match il tabellone mostra il punteggio incluso il turno in attesa di conferma. La schermata del risultato anticipa gli XP assegnati alla conferma. La barra indica il progresso previsto nel livello, che cambia ogni 60 XP.
 
@@ -112,7 +115,7 @@ Per la grafica futura ogni scena in story/chapter.json ha un campo background, u
 
 Nel pacchetto con gli asset generati, apri project.godot e premi F5. Dal clone GitHub esegui prima i due generatori indicati nella sezione Avvio. [Build e catture del ramo](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions?query=branch%3Av7.3-immersion).
 
-- Nuova partita apre l’invito. Continua legge il checkpoint automatico. Salva nel corridoio crea un secondo slot. Extra permette di rileggere i capitoli sbloccati senza scrivere sui salvataggi.
+- Nuova partita apre l’invito. Continua legge il checkpoint automatico. Salva nella schermata Prossima prova crea un secondo slot. Extra permette di rileggere i capitoli sbloccati senza scrivere sui salvataggi.
 - Tocca una porta per camminare fino alla stanza. Incontra due persone per un bonus. Le prove facoltative di memoria aumentano controllo e Flow. Le stanze sono schermate di interazione provvisorie.
 - Nelle prove di corsia evita il rosso nella gabbia, aspetta VAI nel dribbling e segui TAGLIA nello smarcamento. In campo trascina dal pallone. Nel 2v2 servono due passaggi e un gol. Nel 3v3 e 4v4 conferma ogni turno. Puoi tornare al blocco o ritirarti dal menu di pausa. Il ritiro registrato come prova persa consente di riprovare o passare oltre.
 - Storia e scelte in story/chapter.json. Il campo facoltativo background accetta un percorso res:// per capitolo. Per ora ci sono un ritratto e fondali geometrici. Gli eventi sono originali e provvisori. Il finale contiene la sorpresa.

@@ -1,5 +1,16 @@
 # Changelog
 
+## V9.11.0 · Menu in stile manga, classifica Ritmo, via il Blocco 09
+
+Richieste di Gabri: menu e opzioni nella grafica manga attuale, togliere l'area esplorabile (inutile), teste NEL più piccole, una schermata punteggi del Ritmo per rigiocare.
+- **Stile delle schermate di menu** (Impostazioni, Minigiochi, Classifica, Ego Striker, Partita a ritmo, Archivio, Prossima prova, Abilità Ego, Profilo, Test): stessa voce della schermata iniziale. Titolo grande inclinato su fascia nera con taglio blu, linee cinetiche manga che convergono da destra, riquadri "vignetta" (fondo inchiostro, cornice bianca, ombra nera netta, striscia di colore per la sezione), pulsanti inclinati in corsivo pesante (blu = azione principale). Le schermate di storia tengono la loro intestazione, con le linee cinetiche al posto delle strisce. Nuovi helper `Art.menu_button`, `Art.focus_lines`, `panel()`, `menu_chrome()`.
+- **Impostazioni** rifatte a righe: testo istantaneo, difficoltà assistita, musica (interruttori Attivo/Spento), ritardo audio (−/+), livello del Ritmo. Preferenze nello stesso `prefs.cfg`.
+- **Classifica Ritmo** (Minigiochi → Classifica): elenco delle 13 tracce con il record al livello scelto, schede livello, top 5 (punti, precisione, combo, stelle, data) con il record in evidenza, stato vuoto con invito a giocare, "Gioca a livello …"; l'uscita dal brano torna alla classifica. Legge `minigames.cfg` (sezione `scores`) già scritto dal pannello finale: nessun formato nuovo.
+- **Blocco 09 rimosso**: corridoio, stanze, conversazioni, missioni, prove di precisione e corsie facoltative. "Prossima prova" ha Inizia la prova, Profilo e Salva. I salvataggi con `stage` "hub" vengono letti e riprendono dal briefing; uscire da una prova torna al briefing. I dati `quest` in chapter.json restano ma non sono più usati.
+- **Sprite NEL**: margine trasparente sull'atlas (`nel_scale` 0.8 in sprite_manifest.json), busto all'80% ancorato in basso, teste in scala con il cast Blue Lock. Vale in dialoghi, colloqui e libreria sprite.
+- Test aggiornati (adventure, ch01, ch06, immersion, story_content, visual) e nuovi controlli in test_minigames (classifica, ritorno dalla classifica, impostazioni). render_story: 12 catture (03_brief al posto di blocco, palestra e potenza).
+Test headless in locale (Godot 4.6): 35 suite verdi; test_audio, test_character_rigs, test_motion_lab e validate_assets richiedono gli asset generati in CI (falliscono uguale su main in locale). Render story/minigames/rhythm_match/hero/ch06/ch07 senza errori. Nessuna prova su dispositivo.
+
 ## V9.10.2 · Finale: rivelazione della maglia
 
 "Apri il regalo" ora è una vera scena di rivelazione, nello stile del cap. 07 (bianco e nero, inchiostro, UI blu).

@@ -48,33 +48,9 @@ func run():
 	a.fresh()
 	a.state.ch=5
 	a.state.stage="hub"
-	for i in 8:
-		a.visit(i)
-		a.approach(0)
-		a._process(2.0)
-		await process_frame
-		await process_frame
-		check(a.page=="conversation" and a.layer.get_children().any(func(n): return n is Label and n.text==a.PEOPLE[i]),"conversation "+str(i))
-		a.visit(i)
-		a.approach(1)
-		a._process(2.0)
-		check(a.page=="station","station "+str(i))
-	a.visit(1)
-	a.room_drill()
-	for i in 4:
-		for frame in 200:
-			a._process(0.01)
-			if a.layer.get_node("Zone").get_rect().has_point(a.layer.get_node("Needle").position+Vector2(5,35)):
-				a.shoot_power()
-				break
-	check(a.page=="drill_result" and a.state.xp==15,"power drill")
-	a.visit(5)
-	a.room_drill()
-	for i in 4: a.hit_target()
-	check(a.page=="drill_result" and a.state.xp==15,"target drill no double bonus")
-	a.room_drill()
-	a._process(21)
-	check(a.page=="drill_result" and a.state.xp==15,"timeout")
+	a.write_slot()
+	a.resume("auto")
+	check(a.page=="brief" and a.state.stage=="brief","legacy corridor save opens the briefing")
 	a.state.ch=3
 	a.launch(false)
 	var g=a.field

@@ -50,16 +50,6 @@ func run():
 				a.resume("auto")
 				verify(a.state.part==j and a.line_label.text==sc.reply[k],"saved reply")
 				choices+=1
-		if i in [1,2,3,4,5,6]:
-			a.state.stage="hub"
-			a.visit(int(c.quest[0]))
-			a.resolve_quest()
-			a.resume("auto")
-			verify(a.quest_step()==1,"pending quest")
-			a.visit(int(c.quest[1]))
-			a.resolve_quest()
-			a.resolve_quest()
-			verify(a.state.xp==20 and a.quest_step()==2,"quest once")
 	a.fresh()
 	a.state.erase("part")
 	a.state.ch=4
@@ -67,7 +57,7 @@ func run():
 	a.state.pick=1
 	a.write_slot()
 	a.resume("auto")
-	verify(a.page=="hub" and a.state.part==2 and a.state.pick==1,"V7.0 save")
+	verify(a.page=="brief" and a.state.part==2 and a.state.pick==1,"V7.0 save")
 	var before:Dictionary=a.read_slot("auto")
 	a.read_chapter(0)
 	for j in 3:

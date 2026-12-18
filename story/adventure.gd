@@ -22,7 +22,7 @@ var menu_left:Control
 var menu_right:Control
 const MARKET_STEPS = ["scout","auction","offers","sign","duel"]
 const DUEL_SCENARIO = 9
-const VERSION = "V9.10.2"
+const VERSION = "V9.11.0"
 # Story wiring of the minigames: a Rhythm warm-up, then an Ego Striker
 # finisher (level index in gameplay/hero_levels.json) or the chapter's match.
 # Every story trial is a Rhythm track. Chapter 06 picks the track of the
@@ -38,10 +38,6 @@ const HERO_MODE = preload("res://gameplay/hero_mode.gd")
 const CYAN = Color("60ecff")
 const GOLD = Color("ffd66b")
 const PALE = Color("afc8dc")
-const ROOMS = ["Dormitorio","Palestra","Mensa","Spogliatoi","Sala video","Campo","Tunnel","Arena"]
-const LEVELS = [1,1,1,1,2,2,5,1]
-const PEOPLE = ["Isagi","Ego","Rin","Isagi","Anri","Rin","Isagi","Ego"]
-const CHAT = ["Ho tenuto libero il letto vicino alla porta. Stanotte niente replay a volume alto, promesso.","Se carichi il destro troppo presto, il portiere sa già dove andrai. Prova a nascondere la rincorsa.","Scommetto il mio dolce che non mi salti due volte di fila.","Tienimi d’occhio sul secondo palo. Se tiro via un uomo, tu entra.","Ferma l’immagine prima che parta il passaggio. Dove guarda il centrale?","Segui la mia spalla. Appena giro il busto, attacca il lato opposto.","Li senti? Fino a ieri giocavamo davanti a sei persone.","Il campo è pronto. Puoi provare ancora o andare alla sfida ufficiale."]
 var prefix := "user://grise_story_"
 var state := {}
 var page := ""
@@ -58,34 +54,7 @@ var assist := false
 var rhythm_level := 1
 var rhythm_pick := 1
 var line_label: Label
-var hero := Vector2(640,350)
-var target := hero
-var room := -1
-var next_spot := -1
-var beat := 0.0
-var precision_round := 0
-var precision_time := 0.0
 var export_busy := false
-const STATIONS = ["Armadietto","Pedana","Vassoio","Maglia 09","Monitor","Bersagli","Tabellone","Ingresso"]
-const NOTES = [
-	"Sulla panca c’è un biglietto. «Sabato, solita ora. La maglia la porti tu.»",
-	"Rilascia il tiro quando la barra attraversa la fascia verde.",
-	"Riso, pollo e una mela. Rin si è già preso l’ultimo dolce.",
-	"Sul retro del nove trovi cucite due iniziali. M. G.",
-	"Ricorda la sequenza di quattro tocchi. Dopo il primo tocco scompare.",
-	"Colpisci i bersagli prima che il portiere si sposti.",
-	"Il tabellone si accende. Per un istante compare il tuo nome.",
-	"La prossima sfida è pronta. Puoi tornare nel blocco prima del calcio d’inizio."
-]
-var destination := -1
-var avatar: Control
-var marker: Label
-var clock := 0.0
-var hits := 0
-var goal := 3
-var sequence := []
-var activity := ""
-var practice := false
 
 var archive := false
 # Temporary QA menu, disabled in the final gift build.
@@ -152,7 +121,7 @@ func btn(words,x,y,w,action:Callable,lit:=false)->Button:
 	b.text=words
 	b.position=Vector2(x,y)
 	b.size=Vector2(w,54)
-	Art.button(b,lit)
+	Art.menu_button(b,lit)
 	b.pressed.connect(score.cue)
 	b.pressed.connect(action)
 	layer.add_child(b)
@@ -172,19 +141,58 @@ func screen(id:String,heading:String):
 	layer.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(layer)
 	center()
-	box(-2500,-1500,6200,3800,Color("060d1b"))
-	if id!="home":
-		for i in 12:
-			var stripe:=box(650+i*68,-80,47,1050,Color("0a1a2e") if i%2 else Color("0d223b"))
-			stripe.rotation=-0.28
+	box(-2500,-1500,6200,3800,Color("05080f"))
+	if id in MENU_PAGES:
+		menu_chrome(heading)
+	elif id!="home":
+		Art.focus_lines(layer,Vector2(1500,360),70,Color(0.38,0.6,1.0,0.07))
 		box(44,34,6,32,CYAN)
 		txt("SATURDAY   /   09      +      "+heading,68,24,950,52,18,CYAN)
 		box(44,86,1192,1,Color("304961"))
-	if id not in ["home","u20_intro"]: btn("Menu",1106,17,130,home)
+	if id not in ["home","u20_intro"]: btn("Menu",1106,17,130,home).name="MenuButton"
 	if id!="pitch" and not slow and not turn_page:
 		layer.modulate.a=0.25
 		layer.create_tween().tween_property(layer,"modulate:a",1.0,0.16)
 	if save_error: txt("Salvataggio non riuscito",740,22,295,44,16,GOLD)
+
+# Menu pages share the title-screen voice: ink page, focus lines converging
+# behind the content, one slanted title block. Story pages keep their header.
+const MENU_PAGES=["settings","minigames","match_menu","hero_map","extras","sprites","confirm","test_chapters","touch_probe","rhythm_board","brief","ego","profile"]
+const PAPER_EDGE=Color(0.9,0.94,1.0,0.82)
+
+func menu_chrome(heading:String):
+	Art.focus_lines(layer,Vector2(1480,330),90,Color(0.45,0.65,1.0,0.1))
+	var band:=Polygon2D.new()
+	band.polygon=PackedVector2Array([Vector2(-1200,8),Vector2(980,8),Vector2(962,80),Vector2(-1200,80)])
+	band.color=Color(0,0,0,0.72)
+	layer.add_child(band)
+	var cut:=Polygon2D.new()
+	cut.polygon=PackedVector2Array([Vector2(-1200,80),Vector2(962,80),Vector2(960,86),Vector2(-1200,86)])
+	cut.color=BLUE
+	layer.add_child(cut)
+	var title:=Art.headline(txt(heading,52,12,900,66,38,Color.WHITE))
+	title.name="ScreenTitle"
+	title.clip_text=true
+	title.autowrap_mode=TextServer.AUTOWRAP_OFF
+
+# A manga panel: ink fill, paper-white frame, hard black offset shadow.
+func panel(x,y,w,h,accent:=Color(0,0,0,0))->Panel:
+	box(x+7,y+7,w,h,Color(0,0,0,0.85))
+	var p:=Panel.new()
+	p.position=Vector2(x,y)
+	p.size=Vector2(w,h)
+	p.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var style:=StyleBoxFlat.new()
+	style.bg_color=Color("0a1222")
+	style.border_color=PAPER_EDGE
+	style.set_border_width_all(2)
+	if accent.a>0:
+		style.border_width_top=6
+		style.border_color=PAPER_EDGE
+	p.add_theme_stylebox_override("panel",style)
+	layer.add_child(p)
+	if accent.a>0: box(x,y,w,6,accent)
+	return p
 
 func portrait(x,y,w):
 	Art.art(layer,Art.tile(Art.INK,1),x,y,w,w*1.12)
@@ -266,9 +274,11 @@ func read_slot(slot:String)->Dictionary:
 		data.line=current.lines.size()
 	if data.line>current.lines.size(): return {}
 	if data.get("stage") not in ["talk","reply","master","master_reply","market","hub","brief","play","result","final"]: return {}
+	# V9.11 removed the explorable Blocco 09: old corridor saves resume at the briefing.
+	if data.stage=="hub": data.stage="brief"
 	if not data.get("log") is Array or not data.get("flags") is Dictionary or not data.get("match") is Dictionary: return {}
 	if not current.choices.is_empty() and (data.pick<0 or data.pick>=current.choices.size()): return {}
-	if data.stage in ["hub","brief","play","result"] and data.ch not in [1,2,3,4,5,6]: return {}
+	if data.stage in ["brief","play","result"] and data.ch not in [1,2,3,4,5,6]: return {}
 	if data.stage=="final" and data.ch!=7: return {}
 	if not data.has_all(["result","club","bonus","won","intro"]): return {}
 	# Preserve the old scouting index and migrate the abbreviated club name.
@@ -461,11 +471,41 @@ func probe_event(e:InputEvent):
 
 func settings():
 	screen("settings","IMPOSTAZIONI")
-	txt("Preferenze",72,139,710,80,54)
-	btn("Testo istantaneo   ·   "+("ON" if slow else "OFF"),76,275,480,option.bind(true))
-	btn("Difficoltà assistita   ·   "+("ON" if assist else "OFF"),76,345,480,option.bind(false))
-	btn("Musica della storia   ·   "+("ON" if score.enabled else "OFF"),586,275,480,toggle_theme)
-	txt("La modalità assistita concede più tempo nelle prove e riduce la difficoltà delle nuove partite. Per l’audio apri il menu di pausa in allenamento.",76,437,870,125,22,PALE)
+	var rows:=[
+		["Testo istantaneo","Le battute compaiono subito, senza effetto macchina da scrivere.","OptInstant",slow,option.bind(true)],
+		["Difficoltà assistita","Più tempo nelle prove e QTE più lenti. Vale anche per le partite nuove.","OptAssist",assist,option.bind(false)],
+		["Musica della storia","Tema di sottofondo nei dialoghi e nei menu.","OptMusic",score.enabled,toggle_theme],
+	]
+	for i in rows.size():
+		var y:=112+i*104
+		panel(64,y,1152,88)
+		Art.headline(txt(rows[i][0],92,y+8,700,40,26,Color.WHITE))
+		txt(rows[i][1],92,y+46,820,32,17,PALE)
+		var on:bool=rows[i][3]
+		btn("Attivo" if on else "Spento",1000,y+17,180,rows[i][4],on).name=rows[i][2]
+	var y:=112+3*104
+	panel(64,y,1152,88)
+	Art.headline(txt("Ritardo audio",92,y+8,700,40,26,Color.WHITE))
+	txt("Se le note del Ritmo arrivano dopo il suono, alza il valore.",92,y+46,820,32,17,PALE)
+	btn("−",900,y+17,70,set_latency.bind(-10)).name="OptLatencyDown"
+	var value:=txt("%+d ms"%latency_ms,976,y+17,128,54,22,Color.WHITE)
+	value.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	value.name="OptLatency"
+	btn("+",1110,y+17,70,set_latency.bind(10)).name="OptLatencyUp"
+	y+=104
+	panel(64,y,1152,88)
+	Art.headline(txt("Livello del Ritmo",92,y+8,700,40,26,Color.WHITE))
+	txt("Vale per i minigiochi. Nella storia alcuni capitoli hanno un livello minimo.",92,y+46,820,32,17,PALE)
+	btn(RHYTHM.LEVEL_NAMES[rhythm_level],1000,y+17,180,set_rhythm_level).name="OptLevel"
+	txt("Volume e audio della partita: menu di pausa in allenamento.",64,650,1152,40,16,PALE)
+
+func set_latency(step:int):
+	latency_ms=clampi(latency_ms+step,-200,200)
+	save_options()
+
+func set_rhythm_level():
+	rhythm_level=(rhythm_level+1)%RHYTHM.LEVEL_NAMES.size()
+	save_options()
 
 func toggle_theme():
 	score.enabled=not score.enabled
@@ -522,43 +562,116 @@ func minigames():
 	remove_minigame()
 	from_minigames=false
 	screen("minigames","MINIGIOCHI")
-	txt("Prova ogni minigioco da solo. Storia e salvataggi della campagna non cambiano.",64,96,1150,40,22,PALE)
+	txt("Ogni minigioco da solo: storia e salvataggi della campagna non cambiano.",64,96,1150,34,19,PALE)
 	from_hero=false
-	var columns:=[["TIRO DISEGNATO","Ego Striker: carriera a livelli. Disegna, la palla segue la linea."],["RITMO","In verticale: tre colonne, SX, CENTRO e DX. Tocca la fascia quando la nota arriva."],["QTE","Il tempo rallenta: scegli prima che scada."]]
+	var columns:=[["Tiro disegnato","Carriera a livelli. Disegna la linea, la palla la segue.",CYAN],["Ritmo","Tre colonne in verticale. Tocca la fascia quando arriva la nota.",GOLD],["QTE","Il tempo rallenta: scegli prima che scada.",CYAN]]
 	for c in 3:
 		var x:int=64+c*390
-		box(x,140,370,440,Color("10233a"))
-		box(x,140,370,5,CYAN if c!=1 else GOLD)
-		Art.headline(txt(columns[c][0],x+16,152,340,44,28,CYAN if c!=1 else GOLD))
-		txt(columns[c][1],x+16,196,340,56,17,PALE)
+		panel(x,140,370,440,columns[c][2])
+		Art.headline(txt(columns[c][0],x+18,154,340,44,30,columns[c][2]))
+		txt(columns[c][1],x+18,198,336,52,16,PALE)
 	var striker:=HERO_MODE.new()
-	btn("Ego Striker   %d/%d ★"%[striker.total_stars(),striker.levels().size()*3],80,270,338,hero_map,true).name="Hero"
-	btn("Allenamento libero",80,336,338,play_shot).name="Shot"
-	txt("Scenari liberi: scegli dal menu di pausa.",80,398,338,50,17,PALE)
+	btn("Ego Striker   %d/%d ★"%[striker.total_stars(),striker.levels().size()*3],82,262,334,hero_map,true).name="Hero"
+	btn("Allenamento libero",82,328,334,play_shot).name="Shot"
+	txt("Scenari liberi: scegli dal menu di pausa.",82,390,334,44,16,PALE)
 	rhythm_pick=clampi(rhythm_pick,0,RHYTHM_CHARTS.size()-1)
 	var pick_id:String=RHYTHM_CHARTS[rhythm_pick]
 	var pick_data:=minigame_data("rhythm",pick_id)
-	btn("◀",470,262,64,shift_rhythm_pick.bind(-1)).name="RhythmPrev"
-	btn("▶",744,262,64,shift_rhythm_pick.bind(1)).name="RhythmNext"
-	var track:=txt(str(pick_data.get("title","?")).replace("Cap. ",""),540,262,198,58,17)
+	btn("◀",472,256,62,shift_rhythm_pick.bind(-1)).name="RhythmPrev"
+	btn("▶",744,256,62,shift_rhythm_pick.bind(1)).name="RhythmNext"
+	var track:=txt(str(pick_data.get("title","?")).replace("Cap. ",""),540,256,198,54,17)
 	track.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	track.name="RhythmTrack"
-	btn("Gioca"+stars_text(pick_id),470,330,338,start_minigame.bind("rhythm",pick_id),true).name="RhythmPlay"
+	btn("Gioca"+stars_text(pick_id),472,320,334,start_minigame.bind("rhythm",pick_id),true).name="RhythmPlay"
 	var earned:=0
 	for id in RHYTHM_CHARTS: earned+=minigame_best(id)
-	txt("Traccia %d / %d   ·   %d / %d ★"%[rhythm_pick+1,RHYTHM_CHARTS.size(),earned,RHYTHM_CHARTS.size()*3],470,396,338,40,16,PALE)
-	btn("Livello   ·   "+RHYTHM.LEVEL_NAMES[rhythm_level],470,478,338,cycle_rhythm_level).name="RhythmLevel"
-	txt(["Più tempo, meno note, 8 errori concessi.","5 errori di fila = duello perso.","Finestre strette, note più fitte.","Note velocissime, 3 errori di fila."][rhythm_level],470,540,338,40,15,PALE)
+	var record:=board_best(pick_id,rhythm_level)
+	txt("Traccia %d di %d   ·   record %s"%[rhythm_pick+1,RHYTHM_CHARTS.size(),RHYTHM.format_points(record) if record>0 else "—"],472,378,334,36,15,PALE)
+	btn("Classifica   %d/%d ★"%[earned,RHYTHM_CHARTS.size()*3],472,418,334,rhythm_board.bind(rhythm_pick,rhythm_level)).name="RhythmBoard"
+	btn("Livello   "+RHYTHM.LEVEL_NAMES[rhythm_level],472,482,334,cycle_rhythm_level).name="RhythmLevel"
+	txt(["Più tempo, meno note, 8 errori concessi.","5 errori di fila = duello perso.","Finestre strette, note più fitte.","Note velocissime, 3 errori di fila."][rhythm_level],472,540,334,36,15,PALE)
 	for i in QTE_PACKS.size():
 		var data:=minigame_data("qte",QTE_PACKS[i])
-		btn(str(data.get("title","?")).replace("Cap. ","")+stars_text(QTE_PACKS[i]),860,256+i*62,338,start_minigame.bind("qte",QTE_PACKS[i]),i==3).name="Qte"+str(i)
-	txt("Ritardo audio  %+d ms"%latency_ms,64,598,300,50,20)
-	btn("−",330,596,70,shift_latency.bind(-10)).name="LatencyDown"
-	btn("+",410,596,70,shift_latency.bind(10)).name="LatencyUp"
-	btn("QTE assistito   ·   "+("ON" if assist else "OFF"),510,596,330,toggle_minigame_assist).name="Assist"
-	btn("Partita a ritmo  ·  prova",885,584,330,match_menu,true).name="RhythmMatch"
-	btn("Menu principale",885,648,330,home)
-	txt("Se le note sembrano in ritardo rispetto al suono, alza il ritardo audio.",64,652,800,40,16,PALE)
+		btn(str(data.get("title","?")).replace("Cap. ","")+stars_text(QTE_PACKS[i]),862,252+i*62,334,start_minigame.bind("qte",QTE_PACKS[i]),i==3).name="Qte"+str(i)
+	txt("Ritardo audio  %+d ms"%latency_ms,64,604,260,50,19)
+	btn("−",300,602,62,shift_latency.bind(-10)).name="LatencyDown"
+	btn("+",372,602,62,shift_latency.bind(10)).name="LatencyUp"
+	btn("QTE assistito   "+("sì" if assist else "no"),462,602,300,toggle_minigame_assist).name="Assist"
+	btn("Partita a ritmo",886,602,330,match_menu,true).name="RhythmMatch"
+	txt("Se le note sembrano in ritardo rispetto al suono, alza il ritardo audio.",64,660,800,36,15,PALE)
+
+# Personal Rhythm leaderboard: best runs per track and level, from the same
+# file the end panel writes (minigames.cfg, section "scores").
+func board_runs(id:String,level:int)->Array:
+	var cfg:=ConfigFile.new()
+	if cfg.load(prefix+"minigames.cfg")!=OK: return []
+	var runs=cfg.get_value("scores","%s_%d"%[id,level],[])
+	return runs if runs is Array else []
+
+func board_best(id:String,level:int)->int:
+	var runs:=board_runs(id,level)
+	return int(runs[0].get("score",0)) if not runs.is_empty() and runs[0] is Dictionary else 0
+
+func rhythm_board(pick:int=-1,level:int=-1):
+	remove_minigame()
+	pick=posmod(rhythm_pick if pick<0 else pick,RHYTHM_CHARTS.size())
+	level=clampi(rhythm_level if level<0 else level,0,RHYTHM.LEVEL_NAMES.size()-1)
+	screen("rhythm_board","CLASSIFICA RITMO")
+	var earned:=0
+	for id in RHYTHM_CHARTS: earned+=minigame_best(id)
+	var sum:=txt("%d / %d ★"%[earned,RHYTHM_CHARTS.size()*3],820,24,270,44,24,GOLD)
+	sum.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	# Track list: best score at the selected level beside each title.
+	for i in RHYTHM_CHARTS.size():
+		var id:String=RHYTHM_CHARTS[i]
+		var title:=str(minigame_data("rhythm",id).get("title","?")).replace("Cap. ","")
+		var b:=btn(title,48,100+i*44,420,rhythm_board.bind(i,level),i==pick)
+		b.size.y=40
+		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size",15)
+		b.name="BoardTrack%d"%i
+		var best:=board_best(id,level)
+		var right:=txt(RHYTHM.format_points(best) if best>0 else "—",300,100+i*44,152,40,15,GOLD if best>0 else Color("6d7d92"))
+		right.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	var id:String=RHYTHM_CHARTS[pick]
+	var data:=minigame_data("rhythm",id)
+	panel(500,100,732,566,GOLD)
+	Art.headline(txt(str(data.get("title","?")),526,118,520,50,30,Color.WHITE))
+	var stars:=txt("★".repeat(minigame_best(id))+"☆".repeat(3-minigame_best(id)),1050,118,160,50,28,GOLD)
+	stars.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	for k in RHYTHM.LEVEL_NAMES.size():
+		btn(RHYTHM.LEVEL_NAMES[k],526+k*172,178,160,rhythm_board.bind(pick,k),k==level).name="BoardLevel%d"%k
+	var runs:=board_runs(id,level)
+	var cols:=[[530,"#"],[580,"Punti"],[760,"Precisione"],[900,"Combo"],[1000,"Stelle"],[1100,"Data"]]
+	for c in cols: txt(c[1],c[0],250,150,30,15,PALE)
+	box(526,282,680,2,PAPER_EDGE)
+	if runs.is_empty():
+		Art.headline(txt("Ancora nessuna partita a livello "+RHYTHM.LEVEL_NAMES[level]+".",530,330,660,44,24,Color.WHITE))
+		txt("Gioca la traccia: le 5 partite migliori entrano qui, con il record in evidenza.",530,376,660,60,18,PALE)
+	for k in runs.size():
+		var e:Dictionary=runs[k] if runs[k] is Dictionary else {}
+		var y:=292+k*58
+		var color:=GOLD if k==0 else Color.WHITE
+		if k==0: box(520,y,692,52,Color(1.0,0.84,0.42,0.1))
+		var rank:=Art.headline(txt(str(k+1),530,y,44,52,28,color))
+		rank.name="BoardRank%d"%k
+		Art.headline(txt(RHYTHM.format_points(int(e.get("score",0))),580,y,180,52,26,color))
+		txt("%d%%"%roundi(float(e.get("acc",0))*100.0),760,y,130,52,20,Color.WHITE)
+		txt(str(int(e.get("combo",0))),900,y,90,52,20,Color.WHITE)
+		txt("★".repeat(int(e.get("stars",0))),1000,y,100,52,20,GOLD)
+		var date:=str(e.get("date",""))
+		txt(date.substr(8,2)+"/"+date.substr(5,2) if date.length()>=10 else date,1100,y,100,52,17,PALE)
+	btn("Gioca a livello "+RHYTHM.LEVEL_NAMES[level],526,592,380,play_from_board.bind(pick,level),true).name="BoardPlay"
+	btn("Minigiochi",926,592,280,minigames).name="BoardBack"
+
+var from_board:=false
+
+func play_from_board(pick:int,level:int):
+	rhythm_pick=pick
+	rhythm_level=level
+	save_prefs()
+	start_minigame("rhythm",RHYTHM_CHARTS[pick])
+	from_board=true
 
 # Rhythm match (experimental): a chart played as a match, menu only.
 func match_list()->Array:
@@ -576,8 +689,7 @@ func match_menu():
 	var all:=match_list()
 	for i in all.size():
 		var x:int=64+i*290
-		box(x,290,272,270,Color("10233a"))
-		box(x,290,272,5,GOLD)
+		panel(x,290,272,270,GOLD)
 		Art.headline(txt(str(all[i].title),x+14,302,248,44,22,GOLD))
 		txt(str(all[i].get("intro","")),x+14,348,248,110,16,PALE)
 		btn("Gioca"+stars_text(str(all[i].id)),x+14,486,244,start_match.bind(i),i==0).name="Match"+str(i)
@@ -636,8 +748,7 @@ func hero_map():
 		var y:int=170+(i/6)*210
 		var open:=striker.unlocked(i)
 		var n:=striker.stars(str(all[i].id))
-		box(x,y,188,180,Color("10233a") if open else Color("0b1726"))
-		box(x,y,188,5,GOLD if n==3 else (CYAN if open else Color("2a3d52")))
+		panel(x,y,188,180,GOLD if n==3 else (CYAN if open else Color("2a3d52")))
 		txt("%02d"%(i+1),x+14,y+14,80,40,30,CYAN if open else Color("4c6178"))
 		txt(str(all[i].title),x+12,y+56,170,50,17,Color.WHITE if open else Color("4c6178"))
 		txt("★".repeat(n)+"☆".repeat(3-n),x+14,y+102,170,30,24,GOLD)
@@ -671,9 +782,14 @@ func start_minigame(kind:String,id:String):
 		node.setup(data,assist)
 	node.name="Minigame"
 	node.finished.connect(func(ok,stars,stats): record_minigame(id,ok,stars,stats))
-	node.exit_requested.connect(minigames.call_deferred)
+	node.exit_requested.connect(minigame_exit.call_deferred)
+	from_board=false
 	minigame=node
 	layer.add_child(node)
+
+func minigame_exit():
+	if from_board: rhythm_board(rhythm_pick,rhythm_level)
+	else: minigames()
 
 func confirm_new():
 	if read_slot("auto").is_empty(): fresh(); return
@@ -743,7 +859,6 @@ func route():
 		"talk","reply": dialogue()
 		"master","master_reply": master_dialogue()
 		"market": market_screen()
-		"hub": hub()
 		"brief": briefing()
 		"play": play_task()
 		"result": result_screen()
@@ -1344,45 +1459,6 @@ func complete_master():
 	state.stage="brief"
 	route()
 
-func hub():
-	room=-1
-	hero=Vector2(625,345)
-	target=hero
-	destination=-1
-	screen("hub","BLOCCO 09    /    CAP. %02d    •    %s"%[state.ch,chapter().title])
-	Art.art(layer,Art.place("corridoio"),45,102,1190,435)
-	box(45,102,1190,435,Color("00173228"))
-	btn("Profilo",783,17,142,profile)
-	btn("Salva",939,17,146,manual)
-	for i in ROOMS.size():
-		var pos:=door(i)
-		var locked:bool=state.ch<LEVELS[i]
-		var b:=btn(ROOMS[i] if not locked else "Cap. %02d  ·  %s"%[LEVELS[i],ROOMS[i]],pos.x-124,pos.y-27,248,walk.bind(i))
-		b.disabled=locked
-		box(pos.x-123,pos.y+30,246,3,CYAN if not locked else Color("22374c"))
-	box(45,536,1190,4,CYAN)
-	avatar=box(0,0,42,42,CYAN)
-	var sprite:=TextureRect.new()
-	sprite.texture=Art.tile(Art.INK,5)
-	sprite.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	sprite.size=Vector2(38,42)
-	sprite.position=Vector2(2,0)
-	avatar.add_child(sprite)
-	avatar.position=hero-Vector2(21,21)
-	txt("Sfida avanzata   /   Al primo tentativo i difensori anticipano la finta." if campaign_level()==2 else "Tocca il corridoio per muoverti o una porta per entrare.",66,545,730,40,18,PALE)
-	var mission:String=chapter().task
-	if state.ch==6 and state.flags.has("nel_focus"):
-		mission=state.club+"   /   "+str(state.flags["nel_focus"])
-	txt("MISSIONE   /   "+mission,65,591,740,82,24)
-	var visits:=0
-	for i in ROOMS.size():
-		if state.flags.has("%d-%d"%[state.ch,i]): visits+=1
-	var q:Array=chapter().quest
-	var step:=quest_step()
-	var hint:String="Fatto  +20 XP" if step==2 else ROOMS[int(q[step])]
-	txt("%s   →   %s       /       Incontri %d/2"%[q[2],hint,mini(visits,2)],65,661,1110,48,18,GOLD)
-	btn("Vai alla prova   →",875,601,330,begin,true)
-
 func manual():
 	if test_mode:
 		if not layer.has_node("Saved"): txt("Test: nessun salvataggio",816,94,400,40,16,GOLD).name="Saved"
@@ -1391,253 +1467,8 @@ func manual():
 	if layer.has_node("Saved"): return
 	txt("Salvataggio riuscito" if not save_error else "Errore di scrittura",816,94,400,40,16,GOLD).name="Saved"
 
-func door(i:int)->Vector2:
-	return Vector2(187+298*(i%4),165 if i<4 else 490)
-
-func walk(i:int):
-	destination=i
-	target=door(i)
-
 func _input(e:InputEvent):
-	if page=="touch_probe":
-		probe_event(e)
-		return
-	if page=="room" and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
-		var local:Vector2=e.position-layer.position
-		if Rect2(85,300,1100,220).has_point(local):
-			next_spot=-1
-			target=local
-	if page=="hub" and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
-		var p:Vector2=e.position-layer.position
-		if Rect2(56,247,1160,182).has_point(p):
-			destination=-1
-			target=p
-
-func _process(dt):
-	if page=="precision":
-		update_precision(dt)
-		return
-	if page=="room":
-		var vector:=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
-		if vector!=Vector2.ZERO:
-			next_spot=-1
-			target=(hero+vector*370*dt).clamp(Vector2(90,300),Vector2(1180,520))
-		hero=hero.move_toward(target,550*dt)
-		avatar.position=hero-Vector2(27,30)
-		if hero==target and next_spot>=0:
-			var spot:=next_spot
-			next_spot=-1
-			if spot==0: conversation(room)
-			elif spot==1: station()
-			else: hub()
-		return
-	if page=="hub":
-		var direction:=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
-		if direction!=Vector2.ZERO:
-			destination=-1
-			target=(hero+direction*360*dt).clamp(Vector2(70,255),Vector2(1200,420))
-		hero=hero.move_toward(target,dt*530)
-		avatar.position=hero-Vector2(21,21)
-		if hero==target and destination>=0: visit(destination)
-	elif page=="trial":
-		clock-=dt
-		if clock<=0: trial_end(false); return
-		marker.text="%.1f s    /    %d su %d"%[clock,hits,goal]
-		refresh_guard()
-
-func quest_step()->int:
-	return int(state.flags.get("quest"+str(state.ch),0))
-
-func resolve_quest():
-	var step:=quest_step()
-	if step>=2 or room!=int(chapter().quest[step]): return
-	state.flags["quest"+str(state.ch)]=step+1
-	if step==1:
-		state.xp+=20
-		state.bond+=1
-	write_slot()
-	visit(room)
-
-func visit(i:int):
-	room=i
-	screen("room","BLOCCO 09    /    "+ROOMS[i])
-	Art.art(layer,Art.tile(Art.BLOCK,Art.ROOMS[i]),45,100,1190,473)
-	box(45,100,1190,473,Color("00172b33"))
-	box(45,103,1190,70,Color("071020ca"))
-	Art.headline(txt(ROOMS[i].to_upper(),67,108,500,60,34))
-	var q:Array=chapter().quest
-	var step:=quest_step()
-	var mission:bool=step<2 and i==int(q[step])
-	txt("Missione   /   "+q[2] if mission else "Tocca il pavimento per spostarti",602,111,590,55,19,GOLD)
-	var positions:=spot_positions()
-	for j in 2:
-		var caption:String=("Parla con "+PEOPLE[i]) if j==0 else STATIONS[i]
-		var at:Vector2=positions[j]
-		btn(caption,at.x-119,218,238,approach.bind(j),j==0)
-		box(at.x-3,274,6,24,CYAN if j==0 else GOLD)
-		box(at.x-28,320,56,4,CYAN if j==0 else GOLD)
-		if j==0:
-			var badge:=box(at.x-22,276,44,43,BLUE)
-			if PEOPLE[i]=="Isagi":
-				Art.art(badge,preload("res://assets/ui/isagi.svg"),2,2,40,39)
-			else:
-				txt(PEOPLE[i].substr(0,2).to_upper(),at.x-22,276,44,43,18).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		else:
-			txt("◆",at.x-30,275,60,45,30,GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	hero=Vector2(625,488)
-	target=hero
-	next_spot=-1
-	avatar=box(0,0,54,60,CYAN)
-	Art.art(avatar,Art.tile(Art.INK,5),2,2,50,56)
-	avatar.position=hero-Vector2(27,30)
-	btn("Corridoio",58,604,220,approach.bind(2))
-	txt("Scegli una persona o un oggetto. Grise si avvicinerà per interagire.",314,597,892,67,20,PALE)
-
-func spot_positions()->Array:
-	var x:=230+(room%3)*78
-	return [Vector2(x,356),Vector2(1260-x,356),Vector2(145,520)]
-
-func approach(index:int):
-	next_spot=index
-	target=spot_positions()[index]
-
-func station():
-	screen("station",ROOMS[room])
-	Art.art(layer,Art.tile(Art.BLOCK,Art.ROOMS[room]),44,102,1192,365)
-	box(44,280,1192,187,Color("06142be9"))
-	Art.headline(txt(STATIONS[room],72,291,960,56,33,CYAN))
-	txt(NOTES[room],72,357,1080,94,23)
-	btn("Indietro",67,553,209,visit.bind(room))
-	if room in [1,4,5]: btn("Allenati",308,553,298,room_drill,true)
-	elif room==7: btn("Vai alla prova",308,553,298,begin,true)
-	elif room==6: btn("Vedi classifica",308,553,298,profile,true)
-	elif room==0: btn("Salva",308,553,298,manual,true)
-	else:
-		var key:="find"+str(room)
-		btn("Ricordo raccolto" if state.flags.has(key) else "Raccogli   /   +5 XP",308,553,298,collect.bind(key),true).disabled=state.flags.has(key)
-
-func collect(key:String):
-	if state.flags.has(key): return
-	state.flags[key]=true
-	state.xp+=5
-	write_slot()
-	station()
-
-func conversation(i:int):
-	room=i
-	screen("conversation","BLOCCO 09    /    "+ROOMS[i])
-	Art.art(layer,Art.tile(Art.BLOCK,Art.ROOMS[i]),45,104,1190,345)
-	box(45,104,1190,345,Color("00112334"))
-	box(45,258,1190,213,Color("06142be9"))
-	box(45,123,490,80,Color("071022da"))
-	Art.headline(txt(ROOMS[i].to_upper(),65,123,465,80,40))
-	txt(PEOPLE[i],66,262,600,60,24,CYAN)
-	var q:Array=chapter().quest
-	var step:=quest_step()
-	var message:String=CHAT[i]
-	if i==int(q[0]) and step==0: message=q[3]
-	if i==int(q[1]) and step==2: message=q[4]
-	txt(message,66,317,1100,110,26)
-	if step<2 and i==int(q[step]):
-		btn("Accetta missione" if step==0 else "Consegna   /   +20 XP",330,593,338,resolve_quest,true)
-	elif step==1: txt("Porta la consegna in "+ROOMS[int(q[1])],337,593,840,54,20,GOLD)
-	var key:="%s-%s"%[state.ch,i]
-	var done:bool=state.flags.has(key)
-	btn("Già completata" if done else "Parla   /   +10 XP",64,492,300,interact.bind(key,i),true).disabled=done
-	if i in [1,4,5]: btn("Allenati",383,492,218,room_drill)
-	if i==7: btn("Vai alla prova",383,492,218,begin,true)
-	btn("Nella stanza",64,593,240,visit.bind(i))
-	if i in [1,4,5]: txt("Allenamento completato · bonus già attivo" if state.bonus else "Prima prova del capitolo   /   +15 XP e +25 Flow",634,491,586,56,19,CYAN)
-	if done: txt("Missione completata  ·  "+state.flags[key],65,432,1100,44,19,GOLD)
-
-func interact(key:String,i:int):
-	if state.flags.has(key): return
-	state.xp+=10
-	var previous:=0
-	for j in ROOMS.size():
-		if state.flags.has("%d-%d"%[state.ch,j]): previous+=1
-	if previous==1: state.xp+=10
-	state.flags[key]="Intesa +1"
-	if i in [1,4,5]:
-		state.skill+=1
-		state.flags[key]="Controllo +1"
-	elif i==2:
-		state.rival+=1
-		state.flags[key]="Rivalità +1"
-	else: state.bond+=1
-	write_slot()
-	visit(i)
-
-func room_drill():
-	if room==4:
-		trial("Allenamento",true)
-		return
-	precision_round=0
-	precision_time=18.0 if assist else 12.0
-	beat=0
-	screen("precision","ALLENAMENTO    /    "+ROOMS[room])
-	Art.art(layer,Art.tile(Art.BLOCK,Art.ROOMS[room]),45,102,1190,465)
-	box(45,102,1190,465,Color("04132bc0"))
-	Art.headline(txt("POTENZA" if room==1 else "BERSAGLI",73,140,720,66,42))
-	marker=txt("",790,143,398,59,23,GOLD)
-	txt(NOTES[room],75,215,1120,66,23)
-	if room==1:
-		box(145,345,990,36,Color("314965"))
-		box(145,345,140,36,Color("38c891")).name="Zone"
-		box(145,329,10,68,Color.WHITE).name="Needle"
-		btn("Calcia",446,457,388,shoot_power,true)
-	else:
-		box(273,293,734,240,Color.WHITE)
-		box(279,299,722,234,Color("183752"))
-		btn("Mira",310,326,110,hit_target,true).name="Target"
-	btn("Esci",66,603,240,visit.bind(room))
-	update_precision(0.0)
-
-func update_precision(dt:float):
-	precision_time-=dt
-	beat+=dt
-	if precision_time<=0:
-		precision_end(false)
-		return
-	marker.text="%.1f s     /     %d su 4"%[precision_time,precision_round]
-	if room==1:
-		var zone:Control=layer.get_node("Zone")
-		zone.size.x=195 if assist else 140
-		zone.position.x=[782,306,875,499][precision_round]
-		layer.get_node("Needle").position.x=145+980*pingpong(beat*(0.78+0.12*precision_round),1.0)
-	else:
-		var slot:=int(beat/(1.45 if assist else 1.05))+precision_round
-		layer.get_node("Target").position=Vector2(315+270*(slot%3),320+127*(slot%2))
-
-func shoot_power():
-	if page!="precision": return
-	var needle:Control=layer.get_node("Needle")
-	if layer.get_node("Zone").get_rect().has_point(needle.position+Vector2(5,35)):
-		hit_target()
-	else: precision_time-=1.0
-
-func hit_target():
-	if page!="precision": return
-	precision_round+=1
-	if precision_round>=4: precision_end(true)
-	else: update_precision(0.0)
-
-func bonus_once():
-	if state.bonus: return
-	state.bonus=true
-	state.xp+=15
-	state.skill+=1
-	write_slot()
-
-func precision_end(ok:bool):
-	var awarded:bool=ok and not state.bonus
-	if ok: bonus_once()
-	screen("drill_result",ROOMS[room])
-	page_art(2 if ok else 3,710,128,510,510)
-	Art.headline(txt("PROVA SUPERATA" if ok else "TEMPO SCADUTO",63,160,623,100,46))
-	txt("+15 XP    /    Controllo +1    /    Flow +25" if awarded else ("Bonus già ottenuto in questo capitolo." if ok else "Centri: %d / 4"%precision_round),65,291,630,78,23,PALE)
-	btn("Riprova",65,445,216,room_drill,true)
-	btn("Indietro",300,445,216,visit.bind(room))
+	if page=="touch_probe": probe_event(e)
 
 func profile():
 	screen("profile","DOSSIER IT–01")
@@ -1648,7 +1479,7 @@ func profile():
 	var items:=PackedStringArray()
 	for i in state.ch: items.append(BOOK.data[i].reward)
 	txt("INVENTARIO    /    "+", ".join(items),422,415,741,142,20,PALE)
-	btn("Corridoio",65,600,241,hub)
+	btn("Briefing",65,600,241,briefing)
 
 func charge()->int:
 	return mini(100,50+state.bond*10+state.rival*5+(25 if state.bonus else 0)+star_flow())
@@ -1704,8 +1535,8 @@ func briefing():
 	txt("MISSIONE   /   "+mission,72,196,1100,46,24,CYAN)
 	var steps:=plan_steps()
 	for i in steps.size():
-		box(72,262+i*70,760,58,Color("14263c"))
-		box(72,262+i*70,5,58,CYAN)
+		panel(72,262+i*70,760,58)
+		box(72,262+i*70,6,58,CYAN)
 		txt("%d   ·   %s"%[i+1,steps[i]],92,262+i*70,730,58,22)
 	if STORY_RHYTHM.has(state.ch):
 		var level_btn:=btn("Livello   ·   "+RHYTHM.LEVEL_NAMES[story_level()],860,266,330,cycle_story_rhythm_level)
@@ -1720,7 +1551,7 @@ func briefing():
 		btn("Abilità Ego   ·   %d/%d"%[names.size(),ego_slots()],860,500,330,ego_screen).name="BriefEgo"
 		txt(", ".join(names) if names else "Nessuna abilità attiva",860,548,340,40,16,PALE)
 	btn("Inizia la prova   →",72,600,380,begin,true).name="BriefStart"
-	btn("Blocco 09   ·   facoltativo",470,600,360,open_block).name="BriefBlock"
+	btn("Profilo",470,600,250,profile).name="BriefProfile"
 	btn("Salva",1050,600,150,manual)
 
 # Ego abilities unlock with campaign XP (never spent) and are equipped in
@@ -1761,8 +1592,7 @@ func ego_screen():
 		var e:Dictionary=RHYTHM.EGO[i]
 		var x:int=48+i*300
 		var open:=ego_unlocked(e.id)
-		box(x,150,284,420,Color("10233a") if open else Color("0b1726"))
-		box(x,150,284,5,GOLD if on.has(e.id) else (CYAN if open else Color("2a3d52")))
+		panel(x,150,284,420,GOLD if on.has(e.id) else (CYAN if open else Color("2a3d52")))
 		Art.headline(txt(str(e.name).to_upper(),x+14,166,260,60,24,CYAN if open else Color("4c6178")))
 		txt(str(e.text),x+14,236,256,120,18,Color.WHITE if open else Color("4c6178"))
 		txt("%d XP"%int(e.xp),x+14,380,256,40,22,GOLD)
@@ -1777,10 +1607,6 @@ func cycle_story_rhythm_level():
 	rhythm_level=low+(story_level()-low+1)%span
 	save_prefs()
 	briefing()
-
-func open_block():
-	state.stage="hub"
-	route()
 
 func begin():
 	state.stage="play"
@@ -1953,85 +1779,6 @@ func u20_skip():
 	write_slot()
 	play_task()
 
-func lane_x(i:int)->int: return 326+314*i
-func blocked()->int: return (int(clock*1.25)+state.intro+hits)%3
-
-func trial(title:String,optional:bool):
-	activity=title
-	practice=optional
-	hits=0
-	goal=3 if title=="Gabbia" else 4
-	clock=15 if assist else 10
-	sequence.clear()
-	for k in 4:
-		var lane:=randi_range(0,2)
-		if k>0 and sequence.back()==lane: lane=(lane+1)%3
-		sequence.append(lane)
-	screen("trial","PROVA   /   "+title)
-	Art.art(layer,Art.place("gabbia" if title=="Gabbia" else "campo"),45,104,1190,476)
-	box(45,104,1190,476,Color("031226ad"))
-	Art.headline(txt(title.to_upper(),60,114,795,90,48))
-	marker=txt("",895,123,340,65,25,GOLD)
-	var instruction: String={"Smarcamento":"Segui il segnale di Isagi. Entra nello spazio indicato prima che cambi.", "Dribbling":"Supera il difensore cambiando lato. Tocca solo quando compare il verde.", "Allenamento":"Memorizza la sequenza, poi ripetila da sinistra a destra."}.get(title,"Tocca una corsia libera. Evita il rosso e cambia lato a ogni tocco.")
-	txt(instruction,64,213,1120,66,23)
-	for i in 3:
-		box(lane_x(i)-120,302,240,158,Color("193957"))
-		var b:=btn(["Sinistra","Centro","Destra"][i],lane_x(i)-120,482,240,tap_lane.bind(i),true)
-		b.name="Lane"+str(i)
-	var guard:=txt("CHIUSO",lane_x(blocked())-86,350,172,54,30,Color("ff7575"))
-	guard.name="Guard"
-	guard.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	refresh_guard()
-	btn("Torna al blocco",66,603,240,abort_task)
-
-func refresh_guard():
-	var guard:Label=layer.get_node("Guard")
-	guard.position.x=lane_x(blocked())-86
-	if activity=="Smarcamento":
-		guard.text="TAGLIA"
-		guard.add_theme_color_override("font_color",CYAN)
-	elif activity=="Dribbling":
-		guard.text="FINTA" if fmod(clock,1.5)>0.88 else "VAI"
-		guard.add_theme_color_override("font_color",GOLD if guard.text=="FINTA" else Color("69ffb7"))
-		guard.position.x=554
-		for j in 3:
-			layer.get_node("Lane"+str(j)).text="Difensore" if j==blocked() else ["Sinistra","Centro","Destra"][j]
-	elif activity=="Allenamento":
-		guard.position.x=390
-		guard.size.x=500
-		guard.text="   ".join(sequence.map(func(k): return ["SX","C","DX"][k])) if hits==0 else "Ripeti la sequenza"
-		guard.add_theme_color_override("font_color",CYAN)
-
-func tap_lane(i:int):
-	if page!="trial": return
-	var bad:=i==blocked()
-	if activity=="Allenamento": bad=i!=sequence[hits]
-	elif activity=="Smarcamento": bad=i!=blocked()
-	elif activity=="Dribbling": bad=bad or fmod(clock,1.5)>0.88
-	if bad: trial_end(false); return
-	hits+=1
-	if hits>=goal: trial_end(true); return
-	for j in 3: layer.get_node("Lane"+str(j)).disabled=i==j and activity!="Smarcamento"
-	refresh_guard()
-
-func trial_end(ok:bool):
-	if ok:
-		if practice:
-			bonus_once()
-			conversation(room)
-			return
-		state.flags["trial"+str(state.ch)]=true
-		write_slot()
-		launch(false)
-		return
-	if not practice: state.tries+=1; write_slot()
-	screen("retry",activity)
-	txt("Corsia chiusa",73,172,950,90,55)
-	txt("Controlla il segnale prima del prossimo tocco.",76,302,944,80,26,PALE)
-	btn("Riprova",74,443,230,trial.bind(activity,practice),true)
-	btn("Corridoio",324,443,220,abort_task)
-	if state.tries>=2 and not practice: btn("Prosegui con penalità",568,443,323,finish.bind(false,"Prova assistita"))
-
 func campaign_level()->int:
 	if assist or state.tries>=2: return 0
 	if state.ch in [5,6] and state.wins>=3 and state.tries==0: return 2
@@ -2114,7 +1861,7 @@ func abort_task():
 		elif from_minigames: minigames()
 		else: home()
 		return
-	state.stage="market" if state.flags.get("nel_duel",false) else "hub"
+	state.stage="market" if state.flags.get("nel_duel",false) else "brief"
 	route()
 
 func finish(ok:bool,detail:String):
