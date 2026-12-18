@@ -28,11 +28,7 @@ func run():
 		a.skip_lines()
 		if not a.current_scene().choices.is_empty(): a.choose(1)
 		a.next_line()
-	await shot("03_block")
-	a.visit(1)
-	await shot("07_gym")
-	a.room_drill()
-	await shot("10_power")
+	await shot("03_brief")
 	a.begin()
 	await shot("04_trial")
 	a.remove_minigame()
@@ -61,7 +57,7 @@ func run():
 	a=null
 	await create_timer(0.35).timeout
 	for i in 8: await process_frame
-	print("PASS captured 14 campaign screenshots")
+	print("PASS captured 12 campaign screenshots")
 	call_deferred("quit")
 
 func shot(title:String):

@@ -195,11 +195,8 @@ func run():
 		a.briefing()
 		inspect()
 	a.state.ch=5
-	a.hub()
+	a.profile()
 	inspect()
-	for i in 8:
-		a.visit(i)
-		inspect()
 	for i in [2,3,4,5,6]:
 		a.state.ch=i
 		a.state.pick=0

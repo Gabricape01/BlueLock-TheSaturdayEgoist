@@ -49,7 +49,7 @@ func run():
 				check(a.line_label.text==c.reply[pick],"saved choice")
 			a.next_line()
 	check(count==14 and a.page=="brief","14 spoken beats and trial briefing")
-	check(a.layer.has_node("BriefStart") and a.layer.has_node("BriefBlock"),"block is optional from the briefing")
+	check(a.layer.has_node("BriefStart") and not a.layer.has_node("BriefBlock"),"briefing leads straight to the trial")
 	check(a.chapter().task=="Supera i varchi a ritmo contro Rin","rhythm objective")
 	var brief:Dictionary=a.state.duplicate(true)
 	a.begin()

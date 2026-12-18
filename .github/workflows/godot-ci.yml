@@ -183,7 +183,7 @@ jobs:
       - name: Capture campaign screens
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_story.gd 2>&1 | tee ci-logs/story-render.log
-          grep '^PASS captured 14 campaign screenshots' ci-logs/story-render.log
+          grep '^PASS captured 12 campaign screenshots' ci-logs/story-render.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/story-render.log | grep -vE '^ERROR: [0-9]+ resources still in use at exit'; then exit 1; fi
           test "$(find ci-story -name '*.png' | wc -l)" -eq 14
       - uses: actions/upload-artifact@v4

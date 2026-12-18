@@ -38,10 +38,6 @@ const HERO_MODE = preload("res://gameplay/hero_mode.gd")
 const CYAN = Color("60ecff")
 const GOLD = Color("ffd66b")
 const PALE = Color("afc8dc")
-const ROOMS = ["Dormitorio","Palestra","Mensa","Spogliatoi","Sala video","Campo","Tunnel","Arena"]
-const LEVELS = [1,1,1,1,2,2,5,1]
-const PEOPLE = ["Isagi","Ego","Rin","Isagi","Anri","Rin","Isagi","Ego"]
-const CHAT = ["Ho tenuto libero il letto vicino alla porta. Stanotte niente replay a volume alto, promesso.","Se carichi il destro troppo presto, il portiere sa già dove andrai. Prova a nascondere la rincorsa.","Scommetto il mio dolce che non mi salti due volte di fila.","Tienimi d’occhio sul secondo palo. Se tiro via un uomo, tu entra.","Ferma l’immagine prima che parta il passaggio. Dove guarda il centrale?","Segui la mia spalla. Appena giro il busto, attacca il lato opposto.","Li senti? Fino a ieri giocavamo davanti a sei persone.","Il campo è pronto. Puoi provare ancora o andare alla sfida ufficiale."]
 var prefix := "user://grise_story_"
 var state := {}
 var page := ""
@@ -58,34 +54,7 @@ var assist := false
 var rhythm_level := 1
 var rhythm_pick := 1
 var line_label: Label
-var hero := Vector2(640,350)
-var target := hero
-var room := -1
-var next_spot := -1
-var beat := 0.0
-var precision_round := 0
-var precision_time := 0.0
 var export_busy := false
-const STATIONS = ["Armadietto","Pedana","Vassoio","Maglia 09","Monitor","Bersagli","Tabellone","Ingresso"]
-const NOTES = [
-	"Sulla panca c’è un biglietto. «Sabato, solita ora. La maglia la porti tu.»",
-	"Rilascia il tiro quando la barra attraversa la fascia verde.",
-	"Riso, pollo e una mela. Rin si è già preso l’ultimo dolce.",
-	"Sul retro del nove trovi cucite due iniziali. M. G.",
-	"Ricorda la sequenza di quattro tocchi. Dopo il primo tocco scompare.",
-	"Colpisci i bersagli prima che il portiere si sposti.",
-	"Il tabellone si accende. Per un istante compare il tuo nome.",
-	"La prossima sfida è pronta. Puoi tornare nel blocco prima del calcio d’inizio."
-]
-var destination := -1
-var avatar: Control
-var marker: Label
-var clock := 0.0
-var hits := 0
-var goal := 3
-var sequence := []
-var activity := ""
-var practice := false
 
 var archive := false
 # Temporary QA menu, disabled in the final gift build.
@@ -266,9 +235,11 @@ func read_slot(slot:String)->Dictionary:
 		data.line=current.lines.size()
 	if data.line>current.lines.size(): return {}
 	if data.get("stage") not in ["talk","reply","master","master_reply","market","hub","brief","play","result","final"]: return {}
+	# V9.11 removed the explorable Blocco 09: old corridor saves resume at the briefing.
+	if data.stage=="hub": data.stage="brief"
 	if not data.get("log") is Array or not data.get("flags") is Dictionary or not data.get("match") is Dictionary: return {}
 	if not current.choices.is_empty() and (data.pick<0 or data.pick>=current.choices.size()): return {}
-	if data.stage in ["hub","brief","play","result"] and data.ch not in [1,2,3,4,5,6]: return {}
+	if data.stage in ["brief","play","result"] and data.ch not in [1,2,3,4,5,6]: return {}
 	if data.stage=="final" and data.ch!=7: return {}
 	if not data.has_all(["result","club","bonus","won","intro"]): return {}
 	# Preserve the old scouting index and migrate the abbreviated club name.
@@ -743,7 +714,6 @@ func route():
 		"talk","reply": dialogue()
 		"master","master_reply": master_dialogue()
 		"market": market_screen()
-		"hub": hub()
 		"brief": briefing()
 		"play": play_task()
 		"result": result_screen()
@@ -1344,45 +1314,6 @@ func complete_master():
 	state.stage="brief"
 	route()
 
-func hub():
-	room=-1
-	hero=Vector2(625,345)
-	target=hero
-	destination=-1
-	screen("hub","BLOCCO 09    /    CAP. %02d    •    %s"%[state.ch,chapter().title])
-	Art.art(layer,Art.place("corridoio"),45,102,1190,435)
-	box(45,102,1190,435,Color("00173228"))
-	btn("Profilo",783,17,142,profile)
-	btn("Salva",939,17,146,manual)
-	for i in ROOMS.size():
-		var pos:=door(i)
-		var locked:bool=state.ch<LEVELS[i]
-		var b:=btn(ROOMS[i] if not locked else "Cap. %02d  ·  %s"%[LEVELS[i],ROOMS[i]],pos.x-124,pos.y-27,248,walk.bind(i))
-		b.disabled=locked
-		box(pos.x-123,pos.y+30,246,3,CYAN if not locked else Color("22374c"))
-	box(45,536,1190,4,CYAN)
-	avatar=box(0,0,42,42,CYAN)
-	var sprite:=TextureRect.new()
-	sprite.texture=Art.tile(Art.INK,5)
-	sprite.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	sprite.size=Vector2(38,42)
-	sprite.position=Vector2(2,0)
-	avatar.add_child(sprite)
-	avatar.position=hero-Vector2(21,21)
-	txt("Sfida avanzata   /   Al primo tentativo i difensori anticipano la finta." if campaign_level()==2 else "Tocca il corridoio per muoverti o una porta per entrare.",66,545,730,40,18,PALE)
-	var mission:String=chapter().task
-	if state.ch==6 and state.flags.has("nel_focus"):
-		mission=state.club+"   /   "+str(state.flags["nel_focus"])
-	txt("MISSIONE   /   "+mission,65,591,740,82,24)
-	var visits:=0
-	for i in ROOMS.size():
-		if state.flags.has("%d-%d"%[state.ch,i]): visits+=1
-	var q:Array=chapter().quest
-	var step:=quest_step()
-	var hint:String="Fatto  +20 XP" if step==2 else ROOMS[int(q[step])]
-	txt("%s   →   %s       /       Incontri %d/2"%[q[2],hint,mini(visits,2)],65,661,1110,48,18,GOLD)
-	btn("Vai alla prova   →",875,601,330,begin,true)
-
 func manual():
 	if test_mode:
 		if not layer.has_node("Saved"): txt("Test: nessun salvataggio",816,94,400,40,16,GOLD).name="Saved"
@@ -1391,253 +1322,8 @@ func manual():
 	if layer.has_node("Saved"): return
 	txt("Salvataggio riuscito" if not save_error else "Errore di scrittura",816,94,400,40,16,GOLD).name="Saved"
 
-func door(i:int)->Vector2:
-	return Vector2(187+298*(i%4),165 if i<4 else 490)
-
-func walk(i:int):
-	destination=i
-	target=door(i)
-
 func _input(e:InputEvent):
-	if page=="touch_probe":
-		probe_event(e)
-		return
-	if page=="room" and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
-		var local:Vector2=e.position-layer.position
-		if Rect2(85,300,1100,220).has_point(local):
-			next_spot=-1
-			target=local
-	if page=="hub" and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
-		var p:Vector2=e.position-layer.position
-		if Rect2(56,247,1160,182).has_point(p):
-			destination=-1
-			target=p
-
-func _process(dt):
-	if page=="precision":
-		update_precision(dt)
-		return
-	if page=="room":
-		var vector:=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
-		if vector!=Vector2.ZERO:
-			next_spot=-1
-			target=(hero+vector*370*dt).clamp(Vector2(90,300),Vector2(1180,520))
-		hero=hero.move_toward(target,550*dt)
-		avatar.position=hero-Vector2(27,30)
-		if hero==target and next_spot>=0:
-			var spot:=next_spot
-			next_spot=-1
-			if spot==0: conversation(room)
-			elif spot==1: station()
-			else: hub()
-		return
-	if page=="hub":
-		var direction:=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
-		if direction!=Vector2.ZERO:
-			destination=-1
-			target=(hero+direction*360*dt).clamp(Vector2(70,255),Vector2(1200,420))
-		hero=hero.move_toward(target,dt*530)
-		avatar.position=hero-Vector2(21,21)
-		if hero==target and destination>=0: visit(destination)
-	elif page=="trial":
-		clock-=dt
-		if clock<=0: trial_end(false); return
-		marker.text="%.1f s    /    %d su %d"%[clock,hits,goal]
-		refresh_guard()
-
-func quest_step()->int:
-	return int(state.flags.get("quest"+str(state.ch),0))
-
-func resolve_quest():
-	var step:=quest_step()
-	if step>=2 or room!=int(chapter().quest[step]): return
-	state.flags["quest"+str(state.ch)]=step+1
-	if step==1:
-		state.xp+=20
-		state.bond+=1
-	write_slot()
-	visit(room)
-
-func visit(i:int):
-	room=i
-	screen("room","BLOCCO 09    /    "+ROOMS[i])
-	Art.art(layer,Art.tile(Art.BLOCK,Art.ROOMS[i]),45,100,1190,473)
-	box(45,100,1190,473,Color("00172b33"))
-	box(45,103,1190,70,Color("071020ca"))
-	Art.headline(txt(ROOMS[i].to_upper(),67,108,500,60,34))
-	var q:Array=chapter().quest
-	var step:=quest_step()
-	var mission:bool=step<2 and i==int(q[step])
-	txt("Missione   /   "+q[2] if mission else "Tocca il pavimento per spostarti",602,111,590,55,19,GOLD)
-	var positions:=spot_positions()
-	for j in 2:
-		var caption:String=("Parla con "+PEOPLE[i]) if j==0 else STATIONS[i]
-		var at:Vector2=positions[j]
-		btn(caption,at.x-119,218,238,approach.bind(j),j==0)
-		box(at.x-3,274,6,24,CYAN if j==0 else GOLD)
-		box(at.x-28,320,56,4,CYAN if j==0 else GOLD)
-		if j==0:
-			var badge:=box(at.x-22,276,44,43,BLUE)
-			if PEOPLE[i]=="Isagi":
-				Art.art(badge,preload("res://assets/ui/isagi.svg"),2,2,40,39)
-			else:
-				txt(PEOPLE[i].substr(0,2).to_upper(),at.x-22,276,44,43,18).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		else:
-			txt("◆",at.x-30,275,60,45,30,GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	hero=Vector2(625,488)
-	target=hero
-	next_spot=-1
-	avatar=box(0,0,54,60,CYAN)
-	Art.art(avatar,Art.tile(Art.INK,5),2,2,50,56)
-	avatar.position=hero-Vector2(27,30)
-	btn("Corridoio",58,604,220,approach.bind(2))
-	txt("Scegli una persona o un oggetto. Grise si avvicinerà per interagire.",314,597,892,67,20,PALE)
-
-func spot_positions()->Array:
-	var x:=230+(room%3)*78
-	return [Vector2(x,356),Vector2(1260-x,356),Vector2(145,520)]
-
-func approach(index:int):
-	next_spot=index
-	target=spot_positions()[index]
-
-func station():
-	screen("station",ROOMS[room])
-	Art.art(layer,Art.tile(Art.BLOCK,Art.ROOMS[room]),44,102,1192,365)
-	box(44,280,1192,187,Color("06142be9"))
-	Art.headline(txt(STATIONS[room],72,291,960,56,33,CYAN))
-	txt(NOTES[room],72,357,1080,94,23)
-	btn("Indietro",67,553,209,visit.bind(room))
-	if room in [1,4,5]: btn("Allenati",308,553,298,room_drill,true)
-	elif room==7: btn("Vai alla prova",308,553,298,begin,true)
-	elif room==6: btn("Vedi classifica",308,553,298,profile,true)
-	elif room==0: btn("Salva",308,553,298,manual,true)
-	else:
-		var key:="find"+str(room)
-		btn("Ricordo raccolto" if state.flags.has(key) else "Raccogli   /   +5 XP",308,553,298,collect.bind(key),true).disabled=state.flags.has(key)
-
-func collect(key:String):
-	if state.flags.has(key): return
-	state.flags[key]=true
-	state.xp+=5
-	write_slot()
-	station()
-
-func conversation(i:int):
-	room=i
-	screen("conversation","BLOCCO 09    /    "+ROOMS[i])
-	Art.art(layer,Art.tile(Art.BLOCK,Art.ROOMS[i]),45,104,1190,345)
-	box(45,104,1190,345,Color("00112334"))
-	box(45,258,1190,213,Color("06142be9"))
-	box(45,123,490,80,Color("071022da"))
-	Art.headline(txt(ROOMS[i].to_upper(),65,123,465,80,40))
-	txt(PEOPLE[i],66,262,600,60,24,CYAN)
-	var q:Array=chapter().quest
-	var step:=quest_step()
-	var message:String=CHAT[i]
-	if i==int(q[0]) and step==0: message=q[3]
-	if i==int(q[1]) and step==2: message=q[4]
-	txt(message,66,317,1100,110,26)
-	if step<2 and i==int(q[step]):
-		btn("Accetta missione" if step==0 else "Consegna   /   +20 XP",330,593,338,resolve_quest,true)
-	elif step==1: txt("Porta la consegna in "+ROOMS[int(q[1])],337,593,840,54,20,GOLD)
-	var key:="%s-%s"%[state.ch,i]
-	var done:bool=state.flags.has(key)
-	btn("Già completata" if done else "Parla   /   +10 XP",64,492,300,interact.bind(key,i),true).disabled=done
-	if i in [1,4,5]: btn("Allenati",383,492,218,room_drill)
-	if i==7: btn("Vai alla prova",383,492,218,begin,true)
-	btn("Nella stanza",64,593,240,visit.bind(i))
-	if i in [1,4,5]: txt("Allenamento completato · bonus già attivo" if state.bonus else "Prima prova del capitolo   /   +15 XP e +25 Flow",634,491,586,56,19,CYAN)
-	if done: txt("Missione completata  ·  "+state.flags[key],65,432,1100,44,19,GOLD)
-
-func interact(key:String,i:int):
-	if state.flags.has(key): return
-	state.xp+=10
-	var previous:=0
-	for j in ROOMS.size():
-		if state.flags.has("%d-%d"%[state.ch,j]): previous+=1
-	if previous==1: state.xp+=10
-	state.flags[key]="Intesa +1"
-	if i in [1,4,5]:
-		state.skill+=1
-		state.flags[key]="Controllo +1"
-	elif i==2:
-		state.rival+=1
-		state.flags[key]="Rivalità +1"
-	else: state.bond+=1
-	write_slot()
-	visit(i)
-
-func room_drill():
-	if room==4:
-		trial("Allenamento",true)
-		return
-	precision_round=0
-	precision_time=18.0 if assist else 12.0
-	beat=0
-	screen("precision","ALLENAMENTO    /    "+ROOMS[room])
-	Art.art(layer,Art.tile(Art.BLOCK,Art.ROOMS[room]),45,102,1190,465)
-	box(45,102,1190,465,Color("04132bc0"))
-	Art.headline(txt("POTENZA" if room==1 else "BERSAGLI",73,140,720,66,42))
-	marker=txt("",790,143,398,59,23,GOLD)
-	txt(NOTES[room],75,215,1120,66,23)
-	if room==1:
-		box(145,345,990,36,Color("314965"))
-		box(145,345,140,36,Color("38c891")).name="Zone"
-		box(145,329,10,68,Color.WHITE).name="Needle"
-		btn("Calcia",446,457,388,shoot_power,true)
-	else:
-		box(273,293,734,240,Color.WHITE)
-		box(279,299,722,234,Color("183752"))
-		btn("Mira",310,326,110,hit_target,true).name="Target"
-	btn("Esci",66,603,240,visit.bind(room))
-	update_precision(0.0)
-
-func update_precision(dt:float):
-	precision_time-=dt
-	beat+=dt
-	if precision_time<=0:
-		precision_end(false)
-		return
-	marker.text="%.1f s     /     %d su 4"%[precision_time,precision_round]
-	if room==1:
-		var zone:Control=layer.get_node("Zone")
-		zone.size.x=195 if assist else 140
-		zone.position.x=[782,306,875,499][precision_round]
-		layer.get_node("Needle").position.x=145+980*pingpong(beat*(0.78+0.12*precision_round),1.0)
-	else:
-		var slot:=int(beat/(1.45 if assist else 1.05))+precision_round
-		layer.get_node("Target").position=Vector2(315+270*(slot%3),320+127*(slot%2))
-
-func shoot_power():
-	if page!="precision": return
-	var needle:Control=layer.get_node("Needle")
-	if layer.get_node("Zone").get_rect().has_point(needle.position+Vector2(5,35)):
-		hit_target()
-	else: precision_time-=1.0
-
-func hit_target():
-	if page!="precision": return
-	precision_round+=1
-	if precision_round>=4: precision_end(true)
-	else: update_precision(0.0)
-
-func bonus_once():
-	if state.bonus: return
-	state.bonus=true
-	state.xp+=15
-	state.skill+=1
-	write_slot()
-
-func precision_end(ok:bool):
-	var awarded:bool=ok and not state.bonus
-	if ok: bonus_once()
-	screen("drill_result",ROOMS[room])
-	page_art(2 if ok else 3,710,128,510,510)
-	Art.headline(txt("PROVA SUPERATA" if ok else "TEMPO SCADUTO",63,160,623,100,46))
-	txt("+15 XP    /    Controllo +1    /    Flow +25" if awarded else ("Bonus già ottenuto in questo capitolo." if ok else "Centri: %d / 4"%precision_round),65,291,630,78,23,PALE)
-	btn("Riprova",65,445,216,room_drill,true)
-	btn("Indietro",300,445,216,visit.bind(room))
+	if page=="touch_probe": probe_event(e)
 
 func profile():
 	screen("profile","DOSSIER IT–01")
@@ -1648,7 +1334,7 @@ func profile():
 	var items:=PackedStringArray()
 	for i in state.ch: items.append(BOOK.data[i].reward)
 	txt("INVENTARIO    /    "+", ".join(items),422,415,741,142,20,PALE)
-	btn("Corridoio",65,600,241,hub)
+	btn("Briefing",65,600,241,briefing)
 
 func charge()->int:
 	return mini(100,50+state.bond*10+state.rival*5+(25 if state.bonus else 0)+star_flow())
@@ -1720,7 +1406,7 @@ func briefing():
 		btn("Abilità Ego   ·   %d/%d"%[names.size(),ego_slots()],860,500,330,ego_screen).name="BriefEgo"
 		txt(", ".join(names) if names else "Nessuna abilità attiva",860,548,340,40,16,PALE)
 	btn("Inizia la prova   →",72,600,380,begin,true).name="BriefStart"
-	btn("Blocco 09   ·   facoltativo",470,600,360,open_block).name="BriefBlock"
+	btn("Profilo",470,600,250,profile).name="BriefProfile"
 	btn("Salva",1050,600,150,manual)
 
 # Ego abilities unlock with campaign XP (never spent) and are equipped in
@@ -1777,10 +1463,6 @@ func cycle_story_rhythm_level():
 	rhythm_level=low+(story_level()-low+1)%span
 	save_prefs()
 	briefing()
-
-func open_block():
-	state.stage="hub"
-	route()
 
 func begin():
 	state.stage="play"
@@ -1953,85 +1635,6 @@ func u20_skip():
 	write_slot()
 	play_task()
 
-func lane_x(i:int)->int: return 326+314*i
-func blocked()->int: return (int(clock*1.25)+state.intro+hits)%3
-
-func trial(title:String,optional:bool):
-	activity=title
-	practice=optional
-	hits=0
-	goal=3 if title=="Gabbia" else 4
-	clock=15 if assist else 10
-	sequence.clear()
-	for k in 4:
-		var lane:=randi_range(0,2)
-		if k>0 and sequence.back()==lane: lane=(lane+1)%3
-		sequence.append(lane)
-	screen("trial","PROVA   /   "+title)
-	Art.art(layer,Art.place("gabbia" if title=="Gabbia" else "campo"),45,104,1190,476)
-	box(45,104,1190,476,Color("031226ad"))
-	Art.headline(txt(title.to_upper(),60,114,795,90,48))
-	marker=txt("",895,123,340,65,25,GOLD)
-	var instruction: String={"Smarcamento":"Segui il segnale di Isagi. Entra nello spazio indicato prima che cambi.", "Dribbling":"Supera il difensore cambiando lato. Tocca solo quando compare il verde.", "Allenamento":"Memorizza la sequenza, poi ripetila da sinistra a destra."}.get(title,"Tocca una corsia libera. Evita il rosso e cambia lato a ogni tocco.")
-	txt(instruction,64,213,1120,66,23)
-	for i in 3:
-		box(lane_x(i)-120,302,240,158,Color("193957"))
-		var b:=btn(["Sinistra","Centro","Destra"][i],lane_x(i)-120,482,240,tap_lane.bind(i),true)
-		b.name="Lane"+str(i)
-	var guard:=txt("CHIUSO",lane_x(blocked())-86,350,172,54,30,Color("ff7575"))
-	guard.name="Guard"
-	guard.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	refresh_guard()
-	btn("Torna al blocco",66,603,240,abort_task)
-
-func refresh_guard():
-	var guard:Label=layer.get_node("Guard")
-	guard.position.x=lane_x(blocked())-86
-	if activity=="Smarcamento":
-		guard.text="TAGLIA"
-		guard.add_theme_color_override("font_color",CYAN)
-	elif activity=="Dribbling":
-		guard.text="FINTA" if fmod(clock,1.5)>0.88 else "VAI"
-		guard.add_theme_color_override("font_color",GOLD if guard.text=="FINTA" else Color("69ffb7"))
-		guard.position.x=554
-		for j in 3:
-			layer.get_node("Lane"+str(j)).text="Difensore" if j==blocked() else ["Sinistra","Centro","Destra"][j]
-	elif activity=="Allenamento":
-		guard.position.x=390
-		guard.size.x=500
-		guard.text="   ".join(sequence.map(func(k): return ["SX","C","DX"][k])) if hits==0 else "Ripeti la sequenza"
-		guard.add_theme_color_override("font_color",CYAN)
-
-func tap_lane(i:int):
-	if page!="trial": return
-	var bad:=i==blocked()
-	if activity=="Allenamento": bad=i!=sequence[hits]
-	elif activity=="Smarcamento": bad=i!=blocked()
-	elif activity=="Dribbling": bad=bad or fmod(clock,1.5)>0.88
-	if bad: trial_end(false); return
-	hits+=1
-	if hits>=goal: trial_end(true); return
-	for j in 3: layer.get_node("Lane"+str(j)).disabled=i==j and activity!="Smarcamento"
-	refresh_guard()
-
-func trial_end(ok:bool):
-	if ok:
-		if practice:
-			bonus_once()
-			conversation(room)
-			return
-		state.flags["trial"+str(state.ch)]=true
-		write_slot()
-		launch(false)
-		return
-	if not practice: state.tries+=1; write_slot()
-	screen("retry",activity)
-	txt("Corsia chiusa",73,172,950,90,55)
-	txt("Controlla il segnale prima del prossimo tocco.",76,302,944,80,26,PALE)
-	btn("Riprova",74,443,230,trial.bind(activity,practice),true)
-	btn("Corridoio",324,443,220,abort_task)
-	if state.tries>=2 and not practice: btn("Prosegui con penalità",568,443,323,finish.bind(false,"Prova assistita"))
-
 func campaign_level()->int:
 	if assist or state.tries>=2: return 0
 	if state.ch in [5,6] and state.wins>=3 and state.tries==0: return 2
@@ -2114,7 +1717,7 @@ func abort_task():
 		elif from_minigames: minigames()
 		else: home()
 		return
-	state.stage="market" if state.flags.get("nel_duel",false) else "hub"
+	state.stage="market" if state.flags.get("nel_duel",false) else "brief"
 	route()
 
 func finish(ok:bool,detail:String):
