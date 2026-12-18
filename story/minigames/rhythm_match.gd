@@ -59,6 +59,9 @@ func setup_match(info: Dictionary, data: Dictionary, latency_ms: float = 0.0, lv
 	var copy := data.duplicate(true)
 	copy.title = "Partita a ritmo"
 	copy.duel_label = "Pressing"
+	# its own arrangement, not the story track of the chapter
+	var own := str(info.get("music", ""))
+	if own != "" and ResourceLoader.exists(own): copy.music = own
 	setup(copy, false, latency_ms, lvl)
 
 func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lvl: int = -1) -> void:

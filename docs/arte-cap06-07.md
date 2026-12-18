@@ -1,4 +1,4 @@
-# Arte da generare: capitoli 06-07 (V9.9.10)
+# Arte da generare: capitoli 06-07 (V9.10.1)
 
 ## Stato al 18/12/2026: arte completa (pacchetti di Gabri aggiunti)
 - **Sprite**: 6 atlas completi, 10 pose ciascuno (neutral, smile, smirk, angry, surprised, sad, serious, determined, embarrassed, shocked). Le pose del pacchetto sostituiscono l'elenco previsto sotto.

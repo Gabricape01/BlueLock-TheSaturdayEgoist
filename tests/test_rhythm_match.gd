@@ -101,6 +101,19 @@ func full_match_tests() -> void:
 		else: check(a.result == "wide" and m.goals[0] == 0, "clean but imprecise attack does not score (%d%%)" % roundi(acc * 100))
 		m.free()
 
+	# every match has its own arrangement, different from the story track and from the other matches
+	var list: Array = JSON.parse_string(FileAccess.get_file_as_string("res://story/minigames/matches.json")).matches
+	var tracks := {}
+	var own := true
+	for info in list:
+		var mm = MATCH.new()
+		mm.setup_match(info, chart(str(info.chart)), 0.0, 1)
+		var path := str(mm.chart.music)
+		own = own and path != str(chart(str(info.chart)).music) and ResourceLoader.exists(path)
+		tracks[path] = true
+		mm.free()
+	check(own and tracks.size() == list.size(), "each match plays its own music, not the story track (%d tracks)" % tracks.size())
+
 	# no Pressione in a match: missing everything never knocks out early
 	m = make(data)
 	m.pressure_on = true
