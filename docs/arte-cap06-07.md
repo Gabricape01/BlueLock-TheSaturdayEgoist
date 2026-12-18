@@ -1,10 +1,10 @@
 # Arte da generare: capitoli 06-07 (V9.9.10)
 
-## Stato al 18/12/2026 (pacchetti di Gabri aggiunti)
+## Stato al 18/12/2026: arte completa (pacchetti di Gabri aggiunti)
 - **Sprite**: 6 atlas completi, 10 pose ciascuno (neutral, smile, smirk, angry, surprised, sad, serious, determined, embarrassed, shocked). Le pose del pacchetto sostituiscono l'elenco previsto sotto.
 - **Tavole 06**: 07_anri_club (da 04_cinque_club), 08_fermo_immagine (da 02_kaiser_impact), 09_ego_scelta (da 01_sala_nel), più la nuova 10_noa_grise (da 03_noa_grise, scena 3 riga 7).
-- **Tavole 07**: 01_ufficio, 02_video_sette, 03_armadietto, 05_sette_matita (da 04_firma_7), 06_firma (da 05_sabato_prossimo). **Manca 04_ci_sono**: per ora usa 03_armadietto.
-- **Sfondi**: sala_nel, campo_nel (da campo_notturno), colloquio, ufficio. **Manca ch07/spogliatoi**: per ora usa ch05/spogliatoi.
+- **Tavole 07**: 01_ufficio, 02_video_sette, 03_armadietto, 05_sette_matita (da 04_firma_7), 06_firma (da 05_sabato_prossimo). 04_ci_sono aggiunta.
+- **Sfondi**: sala_nel, campo_nel (da campo_notturno), colloquio, ufficio. ch07/spogliatoi aggiunto.
 - Le immagini sono a colori scuri: il filtro inchiostro le rende in bianco e nero (i colori degli stemmi in 07_anri_club diventano grigi).
 
 
