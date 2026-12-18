@@ -5529,8 +5529,8 @@
         "shots": [
           1,
           1,
-          1,
-          1,
+          7,
+          7,
           1,
           1,
           1,
@@ -5643,10 +5643,10 @@
           3,
           2,
           2,
-          3,
-          3,
-          3,
-          3
+          8,
+          8,
+          8,
+          8
         ]
       },
       {
@@ -5742,7 +5742,7 @@
           4,
           6,
           6,
-          6
+          9
         ]
       }
     ],
@@ -5815,18 +5815,16 @@
           "Il pallone sfiora il difensore. Stava già andando nello specchio. Sullo sfondo, qualcuno insiste: sette.",
           "La risata mi riporta subito alla panchina fredda, alle borse e a quel gruppo di idioti."
         ],
-        "background": "res://art/bg/ufficio.webp",
-        "insert": "res://art/cg/foglio.webp",
         "portrait": [
           "",
-          "res://art/portraits/ego_neutral.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/ego_focus.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/ego_neutral.webp",
           "",
           "",
-          "res://art/portraits/ego_focus.webp"
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
         ],
         "faces": [
           -1,
@@ -5871,7 +5869,167 @@
               "Julian Loki ha già guardato il video. Dice che nell'ultimo gol sei arrivato sul pallone un battito prima di tutti."
             ]
           ]
-        }
+        },
+        "panels": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2
+        ],
+        "choice_panel": 2,
+        "reply_panels": [
+          2,
+          2
+        ],
+        "vn": [
+          null,
+          {
+            "background": "res://art/backgrounds/ch07/ufficio.webp",
+            "fallback": "ufficio",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "speaking",
+                "x": 0.73,
+                "active": true,
+                "scale": 1.0
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.27,
+                "active": false,
+                "scale": 0.94
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch07/ufficio.webp",
+            "fallback": "ufficio",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.73,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "surprised",
+                "x": 0.27,
+                "active": true,
+                "scale": 1.0
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch07/ufficio.webp",
+            "fallback": "ufficio",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "analytical",
+                "x": 0.73,
+                "active": true,
+                "scale": 1.0
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.27,
+                "active": false,
+                "scale": 0.94
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch07/ufficio.webp",
+            "fallback": "ufficio",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.73,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "speaking",
+                "x": 0.27,
+                "active": true,
+                "scale": 1.0
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch07/ufficio.webp",
+            "fallback": "ufficio",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "focused",
+                "x": 0.73,
+                "active": true,
+                "scale": 1.0
+              },
+              {
+                "character": "grise",
+                "pose": "focused",
+                "x": 0.27,
+                "active": false,
+                "scale": 0.94
+              }
+            ]
+          },
+          null,
+          {
+            "background": "res://art/backgrounds/ch07/ufficio.webp",
+            "fallback": "ufficio",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.73,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.27,
+                "active": true,
+                "scale": 1.0
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch07/ufficio.webp",
+            "fallback": "ufficio",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "smug",
+                "x": 0.73,
+                "active": true,
+                "scale": 1.0
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.27,
+                "active": false,
+                "scale": 0.94
+              }
+            ]
+          }
+        ]
       },
       {
         "name": "Una batteria all'1%",
@@ -5943,18 +6101,16 @@
           "Prenotazione confermata. Stesso campo, stesso orario. La logistica resta il vero boss finale.",
           "Il messaggio parte. Lo schermo si spegne prima della seconda spunta."
         ],
-        "background": "res://art/bg/spogliatoi.webp",
-        "insert": "res://art/cg/armadietto.webp",
         "portrait": [
           "",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/isagi_focus.webp",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/isagi_focus.webp",
           "",
           "",
           "",
-          "res://art/portraits/isagi_neutral.webp",
+          "",
+          "",
+          "",
+          "",
+          "",
           "",
           "",
           "",
@@ -6013,7 +6169,234 @@
               "Prima dell'avviso di batteria arriva un messaggio di Julian Loki: «Sabato arriva prima del pallone. Il resto lo vedo da lì.»"
             ]
           ]
-        }
+        },
+        "panels": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          4,
+          4,
+          4,
+          4,
+          3,
+          4,
+          4,
+          4,
+          4
+        ],
+        "choice_panel": 4,
+        "reply_panels": [
+          4,
+          4
+        ],
+        "vn": [
+          null,
+          {
+            "background": "res://art/backgrounds/ch07/spogliatoi.webp",
+            "fallback": "res://art/backgrounds/ch05/spogliatoi.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.73,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "provocative",
+                "x": 0.27,
+                "active": true,
+                "scale": 1.0
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch07/spogliatoi.webp",
+            "fallback": "res://art/backgrounds/ch05/spogliatoi.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "smile",
+                "x": 0.73,
+                "active": true,
+                "scale": 1.0
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.27,
+                "active": false,
+                "scale": 0.94
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch07/spogliatoi.webp",
+            "fallback": "res://art/backgrounds/ch05/spogliatoi.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.73,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "smile",
+                "x": 0.27,
+                "active": true,
+                "scale": 1.0
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch07/spogliatoi.webp",
+            "fallback": "res://art/backgrounds/ch05/spogliatoi.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "speaking",
+                "x": 0.73,
+                "active": true,
+                "scale": 1.0
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.27,
+                "active": false,
+                "scale": 0.94
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch07/spogliatoi.webp",
+            "fallback": "res://art/backgrounds/ch05/spogliatoi.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.73,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.27,
+                "active": true,
+                "scale": 1.0
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch07/spogliatoi.webp",
+            "fallback": "res://art/backgrounds/ch05/spogliatoi.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.73,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.27,
+                "active": true,
+                "scale": 1.0
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch07/spogliatoi.webp",
+            "fallback": "res://art/backgrounds/ch05/spogliatoi.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.73,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "confident",
+                "x": 0.27,
+                "active": true,
+                "scale": 1.0
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch07/spogliatoi.webp",
+            "fallback": "res://art/backgrounds/ch05/spogliatoi.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "smile",
+                "x": 0.73,
+                "active": true,
+                "scale": 1.0
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.27,
+                "active": false,
+                "scale": 0.94
+              }
+            ]
+          },
+          null,
+          {
+            "background": "res://art/backgrounds/ch07/spogliatoi.webp",
+            "fallback": "res://art/backgrounds/ch05/spogliatoi.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.73,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.27,
+                "active": true,
+                "scale": 1.0
+              }
+            ]
+          },
+          null,
+          {
+            "background": "res://art/backgrounds/ch07/spogliatoi.webp",
+            "fallback": "res://art/backgrounds/ch05/spogliatoi.webp",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "neutral",
+                "x": 0.73,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "determined",
+                "x": 0.27,
+                "active": true,
+                "scale": 1.0
+              }
+            ]
+          },
+          null
+        ]
       },
       {
         "name": "La firma",
@@ -6061,17 +6444,15 @@
           "Isagi appoggia la penna sul tavolo. «Allora, se un sabato vi manca qualcuno, fammi un fischio.»",
           "Sul contratto, accanto al sette, qualcuno ha aggiunto un punto interrogativo. La discussione non è ancora chiusa."
         ],
-        "background": "res://art/bg/ufficio.webp",
-        "insert": "res://art/cg/firma.webp",
         "portrait": [
-          "res://art/portraits/ego_neutral.webp",
-          "res://art/portraits/grise_focus.webp",
-          "res://art/portraits/ego_neutral.webp",
           "",
           "",
           "",
-          "res://art/portraits/grise_neutral.webp",
-          "res://art/portraits/ego_focus.webp"
+          "",
+          "",
+          "",
+          "",
+          ""
         ],
         "faces": [
           8,
@@ -6122,7 +6503,165 @@
           "barcha": "Dal corridoio, Lavinho ride: «Adesso sì che non so come finisce.»",
           "ubers": "Dal corridoio, Marc Snuffy chiude il quaderno: la seconda soluzione è già scritta.",
           "paris": "Dal corridoio, Julian Loki guarda l'orologio: «Sabato, un battito prima.»"
-        }
+        },
+        "panels": [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          6,
+          6
+        ],
+        "choice_panel": 6,
+        "reply_panels": [
+          6,
+          6
+        ],
+        "vn": [
+          {
+            "background": "res://art/backgrounds/ch07/ufficio.webp",
+            "fallback": "ufficio",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "speaking",
+                "x": 0.73,
+                "active": true,
+                "scale": 1.0
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.27,
+                "active": false,
+                "scale": 0.94
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch07/ufficio.webp",
+            "fallback": "ufficio",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.73,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.27,
+                "active": true,
+                "scale": 1.0
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch07/ufficio.webp",
+            "fallback": "ufficio",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "analytical",
+                "x": 0.73,
+                "active": true,
+                "scale": 1.0
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.27,
+                "active": false,
+                "scale": 0.94
+              }
+            ]
+          },
+          null,
+          {
+            "background": "res://art/backgrounds/ch07/ufficio.webp",
+            "fallback": "ufficio",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.73,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.27,
+                "active": true,
+                "scale": 1.0
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch07/ufficio.webp",
+            "fallback": "ufficio",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.73,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "determined",
+                "x": 0.27,
+                "active": true,
+                "scale": 1.0
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch07/ufficio.webp",
+            "fallback": "ufficio",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "neutral",
+                "x": 0.73,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "confident",
+                "x": 0.27,
+                "active": true,
+                "scale": 1.0
+              }
+            ]
+          },
+          {
+            "background": "res://art/backgrounds/ch07/ufficio.webp",
+            "fallback": "ufficio",
+            "actors": [
+              {
+                "character": "ego",
+                "pose": "smug",
+                "x": 0.73,
+                "active": true,
+                "scale": 1.0
+              },
+              {
+                "character": "grise",
+                "pose": "neutral",
+                "x": 0.27,
+                "active": false,
+                "scale": 0.94
+              }
+            ]
+          }
+        ]
       }
     ],
     "quest": null,

@@ -49,7 +49,7 @@ func run():
 			var shot:int=int(scene.shots[n])
 			seen[shot]=true
 			var speaker:String=scene.lines[n][0]
-			if speaker=="FUORI CAMPO":
+			if a.nel_panel_line(scene,n):
 				check(a.layer.get_node("DialoguePicture").texture==a.shot_texture(shot),"impact panel")
 			else:
 				var stage:Control=a.layer.get_node("SpriteStage")
@@ -62,7 +62,19 @@ func run():
 			check(a.layer.get_node("VignetteZoom/PanelArt").texture==a.shot_texture(shot),"actual NEL panel")
 			a.layer.get_node("VignetteZoom").free()
 			check(a.line_label.get_minimum_size().y<=64,"dialogue fits "+a.line_label.text)
-	check(seen.size()==6,"six narrative illustrations")
+	check(seen.size()==9,"nine narrative illustrations")
+	# Every illustrated shot opens on its panel at least once during the dialogue.
+	var opened:Dictionary={}
+	for part in 3:
+		var scene:Dictionary=a.chapter().scenes[part]
+		for n in scene.lines.size():
+			if a.nel_panel_line(scene,n): opened[int(scene.shots[n])]=true
+	check(opened.size()==9,"every NEL panel shown in the flow")
+	# NEL cast: planned poses resolve to a texture (the bust until the atlas exists).
+	for id in a.Sprites.BOOK.data.nel_cast:
+		for pose in a.Sprites.poses(id):
+			check(a.Sprites.texture(id,pose)!=null,"NEL pose "+id+" "+pose)
+	check(a.Sprites.poses("kaiser").size()==10 and a.Sprites.poses("noa").size()==10,"Kaiser and Noa expressions")
 	a.home()
 	var ids:Array=[]
 	var names:Array=[]

@@ -8,36 +8,52 @@ static func roster()->Array:
 	return BOOK.data.characters.keys()
 
 static func has_pose(character:String,pose:String)->bool:
-	if character in BOOK.data.nel_cast: return pose=="neutral"
+	if character in BOOK.data.nel_cast: return pose in nel_poses(character)
 	return BOOK.data.characters.has(character) and BOOK.data.characters[character].poses.has(pose)
 
 static func poses(character:String)->Array:
-	if character in BOOK.data.nel_cast: return ["neutral"]
+	if character in BOOK.data.nel_cast: return nel_poses(character)
 	if not BOOK.data.characters.has(character): return []
 	return BOOK.data.characters[character].poses.keys()
 
-# Separate NEL cast sheet. These portraits have one pose each.
+# NEL cast (chapters 06-07). Each character has a planned pose list in
+# nel_poses. Until its atlas exists, every pose shows the single bust from
+# art/ch06/nel_cast.png as a placeholder.
+static func nel_poses(character:String)->Array:
+	var record:Dictionary=BOOK.data.get("nel_poses",{}).get(character,{})
+	if record.is_empty(): return ["neutral"]
+	return record.poses.keys()
 
+static func nel_atlas_ready(character:String)->bool:
+	var record:Dictionary=BOOK.data.get("nel_poses",{}).get(character,{})
+	return not record.is_empty() and ResourceLoader.exists(record.atlas,"Texture2D")
 
-static func texture(character:String,pose:String)->AtlasTexture:
+static func nel_bust(character:String)->AtlasTexture:
 	var slot:int=BOOK.data.nel_cast.find(character)
-	if slot>=0:
-		if pose!="neutral": return null
-		var portrait:=AtlasTexture.new()
-		portrait.atlas=preload("res://art/ch06/nel_cast.png")
-		portrait.region=Rect2((slot%3)*512,512 if slot>=3 else 0,512,500)
-		portrait.filter_clip=true
-		return portrait
-	if not has_pose(character,pose): return null
-	var record:Dictionary=BOOK.data.characters[character]
-	var coords:Array=record.poses[pose].region
-	var source:Texture2D=load(record.atlas)
+	var portrait:=AtlasTexture.new()
+	portrait.atlas=preload("res://art/ch06/nel_cast.png")
+	portrait.region=Rect2((slot%3)*512,512 if slot>=3 else 0,512,500)
+	portrait.filter_clip=true
+	return portrait
+
+static func region_of(atlas_path:String,coords:Array)->AtlasTexture:
+	var source:Texture2D=load(atlas_path)
 	if source==null: return null
 	var region:=AtlasTexture.new()
 	region.atlas=source
 	region.region=Rect2(float(coords[0]),float(coords[1]),float(coords[2]),float(coords[3]))
 	region.filter_clip=true
 	return region
+
+static func texture(character:String,pose:String)->AtlasTexture:
+	if character in BOOK.data.nel_cast:
+		if not has_pose(character,pose): return null
+		if not nel_atlas_ready(character): return nel_bust(character)
+		var record:Dictionary=BOOK.data.nel_poses[character]
+		return region_of(record.atlas,record.poses[pose].region)
+	if not has_pose(character,pose): return null
+	var record:Dictionary=BOOK.data.characters[character]
+	return region_of(record.atlas,record.poses[pose].region)
 
 # Draw a fixed background and independent sprites, using normalized horizontal
 # centers. Changing pose does not require a new background or group illustration.

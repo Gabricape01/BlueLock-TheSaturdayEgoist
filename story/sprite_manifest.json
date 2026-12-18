@@ -978,5 +978,368 @@
     }
   },
   "pending": [],
-  "nel_cast": ["kaiser", "noa", "prince", "lavinho", "snuffy", "loki"]
+  "nel_cast": [
+    "kaiser",
+    "noa",
+    "prince",
+    "lavinho",
+    "snuffy",
+    "loki"
+  ],
+  "nel_poses": {
+    "kaiser": {
+      "atlas": "res://art/sprites/atlases/kaiser.webp",
+      "poses": {
+        "neutral": {
+          "region": [
+            0,
+            0,
+            400,
+            480
+          ],
+          "label": "Neutro"
+        },
+        "speaking": {
+          "region": [
+            400,
+            0,
+            400,
+            480
+          ],
+          "label": "Parla"
+        },
+        "smirk": {
+          "region": [
+            800,
+            0,
+            400,
+            480
+          ],
+          "label": "Ghigno"
+        },
+        "arrogant": {
+          "region": [
+            1200,
+            0,
+            400,
+            480
+          ],
+          "label": "Arrogante"
+        },
+        "provocative": {
+          "region": [
+            1600,
+            0,
+            400,
+            480
+          ],
+          "label": "Provocatorio"
+        },
+        "surprised": {
+          "region": [
+            0,
+            480,
+            400,
+            480
+          ],
+          "label": "Sorpreso"
+        },
+        "angry": {
+          "region": [
+            400,
+            480,
+            400,
+            480
+          ],
+          "label": "Arrabbiato"
+        },
+        "focused": {
+          "region": [
+            800,
+            480,
+            400,
+            480
+          ],
+          "label": "Concentrato"
+        },
+        "thinking": {
+          "region": [
+            1200,
+            480,
+            400,
+            480
+          ],
+          "label": "Pensieroso"
+        },
+        "commanding": {
+          "region": [
+            1600,
+            480,
+            400,
+            480
+          ],
+          "label": "Autoritario"
+        }
+      }
+    },
+    "noa": {
+      "atlas": "res://art/sprites/atlases/noa.webp",
+      "poses": {
+        "neutral": {
+          "region": [
+            0,
+            0,
+            400,
+            480
+          ],
+          "label": "Neutro"
+        },
+        "speaking": {
+          "region": [
+            400,
+            0,
+            400,
+            480
+          ],
+          "label": "Parla"
+        },
+        "serious": {
+          "region": [
+            800,
+            0,
+            400,
+            480
+          ],
+          "label": "Serio"
+        },
+        "analytical": {
+          "region": [
+            1200,
+            0,
+            400,
+            480
+          ],
+          "label": "Analitico"
+        },
+        "approving": {
+          "region": [
+            1600,
+            0,
+            400,
+            480
+          ],
+          "label": "Approva"
+        },
+        "surprised": {
+          "region": [
+            0,
+            480,
+            400,
+            480
+          ],
+          "label": "Sorpreso"
+        },
+        "thinking": {
+          "region": [
+            400,
+            480,
+            400,
+            480
+          ],
+          "label": "Pensieroso"
+        },
+        "commanding": {
+          "region": [
+            800,
+            480,
+            400,
+            480
+          ],
+          "label": "Autoritario"
+        },
+        "focused": {
+          "region": [
+            1200,
+            480,
+            400,
+            480
+          ],
+          "label": "Concentrato"
+        },
+        "determined": {
+          "region": [
+            1600,
+            480,
+            400,
+            480
+          ],
+          "label": "Determinato"
+        }
+      }
+    },
+    "prince": {
+      "atlas": "res://art/sprites/atlases/prince.webp",
+      "poses": {
+        "neutral": {
+          "region": [
+            0,
+            0,
+            400,
+            480
+          ],
+          "label": "Neutro"
+        },
+        "speaking": {
+          "region": [
+            400,
+            0,
+            400,
+            480
+          ],
+          "label": "Parla"
+        },
+        "smile": {
+          "region": [
+            800,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorriso"
+        },
+        "serious": {
+          "region": [
+            1200,
+            0,
+            400,
+            480
+          ],
+          "label": "Serio"
+        }
+      }
+    },
+    "lavinho": {
+      "atlas": "res://art/sprites/atlases/lavinho.webp",
+      "poses": {
+        "neutral": {
+          "region": [
+            0,
+            0,
+            400,
+            480
+          ],
+          "label": "Neutro"
+        },
+        "speaking": {
+          "region": [
+            400,
+            0,
+            400,
+            480
+          ],
+          "label": "Parla"
+        },
+        "smile": {
+          "region": [
+            800,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorriso"
+        },
+        "serious": {
+          "region": [
+            1200,
+            0,
+            400,
+            480
+          ],
+          "label": "Serio"
+        }
+      }
+    },
+    "snuffy": {
+      "atlas": "res://art/sprites/atlases/snuffy.webp",
+      "poses": {
+        "neutral": {
+          "region": [
+            0,
+            0,
+            400,
+            480
+          ],
+          "label": "Neutro"
+        },
+        "speaking": {
+          "region": [
+            400,
+            0,
+            400,
+            480
+          ],
+          "label": "Parla"
+        },
+        "smile": {
+          "region": [
+            800,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorriso"
+        },
+        "serious": {
+          "region": [
+            1200,
+            0,
+            400,
+            480
+          ],
+          "label": "Serio"
+        }
+      }
+    },
+    "loki": {
+      "atlas": "res://art/sprites/atlases/loki.webp",
+      "poses": {
+        "neutral": {
+          "region": [
+            0,
+            0,
+            400,
+            480
+          ],
+          "label": "Neutro"
+        },
+        "speaking": {
+          "region": [
+            400,
+            0,
+            400,
+            480
+          ],
+          "label": "Parla"
+        },
+        "smile": {
+          "region": [
+            800,
+            0,
+            400,
+            480
+          ],
+          "label": "Sorriso"
+        },
+        "serious": {
+          "region": [
+            1200,
+            0,
+            400,
+            480
+          ],
+          "label": "Serio"
+        }
+      }
+    }
+  }
 }

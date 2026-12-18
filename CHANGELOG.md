@@ -1,5 +1,15 @@
 # Changelog
 
+## V9.9.10 · Capitoli 06-07: tavole, sprite NEL e segnaposto
+
+Dal feedback di Gabri: a Kaiser mancavano le espressioni, il cap. 06 mostrava poche tavole e il cap. 07 usava ancora il vecchio impaginato. Decisione: 06 e 07 in bianco e nero. Il codice è pronto per l'arte nuova; finché un file manca resta un segnaposto. Elenco file e dimensioni in `docs/arte-cap06-07.md`.
+- **Cap. 07 sul sistema dei capitoli 00-05**: tavole a tutto schermo per le righe fuori campo, scena visual novel (sfondo + sprite separati di Grise, Ego, Isagi) per le battute, tavola per scelta e risposta. Tutto con filtro inchiostro. Le righe aggiunte per il club scelto seguono la stessa regia. Tolti i riferimenti a file mai esistiti (`art/portraits`, `art/cg`, `art/bg`).
+- **Tavole del cap. 06 nei dialoghi**: la tavola si apre quando cambia l'inquadratura, poi si torna agli sprite (prima solo sulle righe fuori campo). Tre tavole nuove previste (07-09), con segnaposto.
+- **Personaggi NEL con più pose**: Kaiser e Noa 10 espressioni, Prince, Lavinho, Snuffy e Loki 4 (`nel_poses` in sprite_manifest.json). Kaiser e Noa alternano le pose quando parlano, i Master passano da "parla" a "sorriso" dopo la risposta. Senza atlas resta il busto unico di nel_cast.png.
+- **Sfondi dedicati previsti** per sala e campo NEL, stanza dei colloqui, ufficio e spogliatoi del 07, con gli sfondi attuali come segnaposto.
+- Nuova cattura `tests/render_ch07.gd` (11 frame 06-07, artefatto CI).
+Test headless in locale (Godot 4.6): test_ch06 (con nuovi controlli su tavole nel flusso e pose NEL), test_visual, test_story_content, test_story_script, test_adventure 105, test_polish 34, test_immersion 60, test_ch06_market, test_ch05, test_sprite_library verdi; render_ch07 11 catture. Nessuna prova su dispositivo. Arte nuova non ancora presente: tutte le immagini nuove sono segnaposto.
+
 ## V9.9.9 · Ritmo verticale a tre colonne
 
 Dal feedback di Gabri dopo la prova su telefono. Dialoghi, tavole, regole delle partite (niente "5 errori di fila" nelle partite) e stile della musica invariati.
