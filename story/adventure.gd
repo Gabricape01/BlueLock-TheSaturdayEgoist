@@ -18,7 +18,7 @@ const QTE_PACKS = ["ch00_replay","ch02_terzo_uomo","ch04_punto_cieco","ch05_deci
 const HERO = preload("res://assets/ui/grise.svg")
 const MARKET_STEPS = ["scout","auction","offers","sign","duel"]
 const DUEL_SCENARIO = 9
-const VERSION = "V9.9.0"
+const VERSION = "V9.9.8"
 # Story wiring of the minigames: a Rhythm warm-up, then an Ego Striker
 # finisher (level index in gameplay/hero_levels.json) or the chapter's match.
 # Every story trial is a Rhythm track. Chapter 06 picks the track of the
