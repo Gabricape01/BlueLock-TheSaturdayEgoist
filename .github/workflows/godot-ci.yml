@@ -188,7 +188,7 @@ jobs:
           test "$(find ci-story -name '*.png' | wc -l)" -eq 12
       - uses: actions/upload-artifact@v4
         with:
-          name: Adventure-9.10.1-Controlled-Demos
+          name: Adventure-9.11.0-Controlled-Demos
           path: ci-story/*.png
       - name: Capture the 15 representative chapter 00 VN frames in Godot
         run: |
@@ -437,7 +437,7 @@ jobs:
           "$analyzer" manifest version-code ci-build/android/TheSaturdayEgoist-V9.11.0.apk | tee ci-logs/android-version-code.log
           "$analyzer" manifest version-name ci-build/android/TheSaturdayEgoist-V9.11.0.apk | tee ci-logs/android-version-name.log
           grep -x "$ANDROID_VERSION_CODE" ci-logs/android-version-code.log
-          grep -Fx '9.10.1' ci-logs/android-version-name.log
+          grep -Fx '9.11.0' ci-logs/android-version-name.log
           unzip -q ci-build/android/TheSaturdayEgoist-V9.11.0.apk 'assets/*' -d ci-build/check
           (cd ci-build/check/assets && zip -qr ../pack.zip .)
           timeout 60s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_adventure.gd" 2>&1 | tee ci-logs/pack-android.log
