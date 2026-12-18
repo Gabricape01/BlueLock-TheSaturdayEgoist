@@ -45,12 +45,21 @@ static func region_of(atlas_path:String,coords:Array)->AtlasTexture:
 	region.filter_clip=true
 	return region
 
+# NEL busts are drawn closer than the Blue Lock cast: transparent margin
+# around the cell makes the head smaller, bottom-centered, everywhere.
+static func shrink(region:AtlasTexture,factor:float)->AtlasTexture:
+	if region==null or factor>=1.0 or factor<=0.0: return region
+	var full:=region.region.size/factor
+	var spare:=full-region.region.size
+	region.margin=Rect2(spare.x*0.5,spare.y,spare.x,spare.y)
+	return region
+
 static func texture(character:String,pose:String)->AtlasTexture:
 	if character in BOOK.data.nel_cast:
 		if not has_pose(character,pose): return null
 		if not nel_atlas_ready(character): return nel_bust(character)
 		var record:Dictionary=BOOK.data.nel_poses[character]
-		return region_of(record.atlas,record.poses[pose].region)
+		return shrink(region_of(record.atlas,record.poses[pose].region),float(BOOK.data.get("nel_scale",1.0)))
 	if not has_pose(character,pose): return null
 	var record:Dictionary=BOOK.data.characters[character]
 	return region_of(record.atlas,record.poses[pose].region)
