@@ -20,8 +20,8 @@ plays the note: 0 Facile, 1 Normale, 2 Egoist, 3 World Class), late (covered
 column), jump + from, series (id), to/shift (slide). Types: tap, hold, slide,
 charge, double (any two columns), shot (final double), foul (do not touch).
 Facile plays the first 60% of each series; Egoist and World Class turn some
-single tiles into doubles. "stars_lv": star thresholds per level, calibrated
-with a simulated player (see calibrate()).
+single tiles into doubles. "stars_lv": star thresholds per level as shares of the
+perfect SCORE, calibrated with a simulated player (see calibrate()).
 Run: python3 tools/minigames/gen_charts.py [--no-music] [id ...]"""
 import json, math, os, random, sys
 sys.path.insert(0, os.path.dirname(__file__))
@@ -264,37 +264,70 @@ def build(spec):
 # ---------- stars: a simulated player per level ----------
 PLAYERS = [(0.07, 0.5), (0.035, 0.65), (0.012, 0.8)]  # (miss rate, share of PERFETTO) for 1, 2, 3 stars
 
-def simulate(notes, miss, perfect, rng):
-    by_series = {}
-    total = 0.0
-    for x in sorted(notes, key=lambda x: x["b"]):
+def simulate(notes, miss, perfect, rng, spb):
+    """Score of one run, with the scoring of rhythm.gd: base points times the
+    combo multiplier (x2 in Flow), double/shot/charge/series bonuses and the
+    duel bar. miss = 0 gives the perfect score."""
+    st = {"pts": 0, "combo": 0, "flow": 0.0, "flow_end": -1.0, "duel": 0.5}
+    def mult(now):
+        return min(4, 1 + st["combo"] // 10) * (2 if now < st["flow_end"] else 1)
+    def duel(now, amount):
+        st["duel"] = min(1.0, max(0.0, st["duel"] + amount))
+        if st["duel"] >= 1.0:
+            st["pts"] += 1000 * mult(now); st["duel"] = 0.45
+    def success(now, base):
+        st["combo"] += 1
+        st["pts"] += base * mult(now)
+        if now >= st["flow_end"]:
+            st["flow"] = min(1.0, st["flow"] + 0.035)
+            if st["flow"] >= 1.0: st["flow_end"] = now + 8.0; st["flow"] = 0.0
+        duel(now, 0.06 if base >= 300 else 0.04)
+    def fail(now):
+        st["combo"] = 0
+        if now >= st["flow_end"]: st["flow"] = max(0.0, st["flow"] - 0.15)
+        duel(now, -0.08)
+    rows, left, broken = {}, {}, set()
+    for x in notes:
+        rows[round(x["b"], 3)] = rows.get(round(x["b"], 3), 0) + 1
+        if "series" in x: left[x["series"]] = left.get(x["series"], 0) + 1
+    hit_rows = {}
+    for x in sorted(notes, key=lambda x: (x["b"], x["side"])):
+        now = x["b"] * spb
         if x["type"] == "foul":
-            total += 1.0
+            success(now, 100)
             continue
         sid = x.get("series", -1)
         if rng.random() < miss:
-            # a miss cancels the hits already made in the series
-            if by_series.get(sid, 0.0) > 0: total -= by_series[sid]
-            by_series[sid] = -1.0  # the rest of the series counts on its own
+            broken.add(sid)
+            fail(now)
             continue
-        v = 1.0 if rng.random() < perfect else 0.65
-        total += v
-        if by_series.get(sid, 0.0) >= 0: by_series[sid] = by_series.get(sid, 0.0) + v
-    return total / max(1, len(notes))
+        good = rng.random() >= perfect
+        base = 150 if good else 300
+        if x["type"] == "charge": base = 350 if good else 700
+        key = round(x["b"], 3)
+        hit_rows[key] = hit_rows.get(key, 0) + 1
+        if rows[key] == 2 and hit_rows[key] == 2: base += 600 if x["type"] == "shot" else 200
+        left[sid] = left.get(sid, 1) - 1
+        if left[sid] == 0 and sid not in broken: base += 60 * sum(1 for y in notes if y.get("series") == sid)
+        success(now, base)
+    return st["pts"]
 
 def calibrate(notes, spec):
+    """Star thresholds per level as shares of the perfect score: 75% of the
+    simulated players of each kind reach their star."""
     rng = random.Random(spec["seed"] * 7 + 1)
+    spb = 60.0 / spec["bpm"]
     table = []
     for lv in range(4):
         sub = [x for x in notes if x.get("min", 0) <= lv]
+        best = simulate(sub, 0.0, 1.0, rng, spb)
         row = []
         for miss, perfect in PLAYERS:
-            runs = sorted(simulate(sub, miss, perfect, rng) for _ in range(300))
+            runs = sorted(simulate(sub, miss, perfect, rng, spb) / best for _ in range(200))
             row.append(int(runs[len(runs) // 4] * 100) / 100.0)  # 75% of such runs make it
-        row = [max(0.35, row[0]), max(row[0] + 0.05, row[1]), max(row[1] + 0.04, row[2])]
-        table.append([round(min(v, 0.97), 2) for v in row])
+        row = [max(0.15, row[0]), max(row[0] + 0.05, row[1]), max(row[1] + 0.05, row[2])]
+        table.append([round(min(v, 0.95), 2) for v in row])
     return table
-
 
 # ---------- tracks ----------
 S = p_series
@@ -451,7 +484,7 @@ def write_chart(spec, music):
     data = {k: v for k, v in spec.items() if k not in ("phases", "seed", "music", "egoist", "world")}
     data["music"] = "res://story/minigames/music/%s.ogg" % spec["id"]
     stars_lv = calibrate(notes, spec)
-    data.update({"lead_in": 2.0, "offset": 0.0, "row": ROW, "stars": stars_lv[1], "stars_lv": stars_lv, "columns": COLS, "phases": phases, "boss": bosses, "notes": notes})
+    data.update({"lead_in": 2.0, "offset": 0.0, "row": ROW, "stars_by": "score", "stars": stars_lv[1], "stars_lv": stars_lv, "columns": COLS, "phases": phases, "boss": bosses, "notes": notes})
     with open(os.path.join(OUT, spec["id"] + ".json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
     secs = (end + 2) * 60.0 / spec["bpm"]

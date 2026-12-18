@@ -71,7 +71,7 @@ jobs:
           grep '^PASS chapter 07 finale only in World Class' ci-logs/test_adventure.log
           test "$(grep -c '^PASS 2v2' ci-logs/test_story_pair.log)" -eq 4
           grep '^PASS minigames: rhythm, QTE and menu' ci-logs/test_minigames.log
-          test "$(grep -c '^PASS ' ci-logs/test_minigames.log)" -eq 242
+          test "$(grep -c '^PASS ' ci-logs/test_minigames.log)" -eq 245
           grep '^PASS story rhythm: tracks, levels, gate and Ego abilities' ci-logs/test_story_rhythm.log
           grep '^PASS hero: drawn path, levels, stars and menu' ci-logs/test_hero.log
           test "$(grep -c '^PASS ' ci-logs/test_hero.log)" -eq 100

@@ -1087,17 +1087,45 @@ func accuracy_so_far() -> float:
 	if seen == 0: return 1.0
 	return total / seen
 
-# Thresholds calibrated per level by the chart generator ("stars_lv").
+# Stars come from the SCORE: each threshold is a share of the score of a
+# perfect run at this level ("stars_lv", calibrated by the chart generator
+# with a simulated player). Rhythm matches keep their accuracy rule.
 func star_thresholds() -> Array:
 	var per: Array = chart.get("stars_lv", [])
 	if per.size() > level: return per[level]
 	return chart.get("stars", [0.6, 0.8, 0.92])
 
+func score_stars() -> bool:
+	return true
+
+static var _perfect_cache := {}
+# Score of a perfect run of this chart at this level (played once, off screen).
+func perfect_score() -> int:
+	var key := "%s|%d|%d" % [str(chart.get("id", chart.get("title", ""))), level, notes.size()]
+	if _perfect_cache.has(key): return _perfect_cache[key]
+	_perfect_cache[key] = 1 << 40  # the dry run itself needs no stars
+	var dry = load("res://story/minigames/rhythm.gd").new()
+	dry.setup(chart, false, 0.0, level)
+	dry.autoplay()
+	var best: int = maxi(1, dry.points)
+	dry.free()
+	_perfect_cache[key] = best
+	return best
+
+# Points needed for 1, 2 and 3 stars.
+func star_points() -> Array:
+	var best := perfect_score()
+	return star_thresholds().map(func(f): return int(round(float(f) * best / 100.0)) * 100)
+
 func star_count() -> int:
-	var acc := accuracy()
 	var count := 0
-	for threshold in star_thresholds():
-		if acc >= float(threshold): count += 1
+	if score_stars():
+		for need in star_points():
+			if points >= int(need): count += 1
+	else:
+		var acc := accuracy()
+		for threshold in star_thresholds():
+			if acc >= float(threshold): count += 1
 	if count == 3 and not challenge_met(): count = 2
 	return count
 
@@ -1276,9 +1304,16 @@ func end_meta() -> void:
 # Star goals, shown again in the pause menu.
 func objectives_text() -> String:
 	var th: Array = star_thresholds()
-	var lines := ["OBIETTIVI   ·   precisione finora %d%%" % roundi(accuracy_so_far() * 100.0)]
-	for k in th.size():
-		lines.append("%s   precisione %d%%" % ["★".repeat(k + 1), roundi(float(th[k]) * 100.0)])
+	var lines: Array = []
+	if score_stars():
+		th = star_points()
+		lines.append("OBIETTIVI   ·   punti finora %s" % format_points(points))
+		for k in th.size():
+			lines.append("%s   %s punti" % ["★".repeat(k + 1), format_points(int(th[k]))])
+	else:
+		lines.append("OBIETTIVI   ·   precisione finora %d%%" % roundi(accuracy_so_far() * 100.0))
+		for k in th.size():
+			lines.append("%s   precisione %d%%" % ["★".repeat(k + 1), roundi(float(th[k]) * 100.0)])
 	if challenge_text() != "": lines[lines.size() - 1] += "   +   sfida: " + challenge_text()
 	if story_mode and pass_stars > 0: lines.append("Per andare avanti nella storia servono %s" % "★".repeat(pass_stars))
 	return "\n".join(lines)

@@ -77,6 +77,10 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 	build_actions()
 	if bool(match_info.get("pressing", false)): apply_pressing()
 
+# Matches give stars by accuracy (goals decide the match).
+func score_stars() -> bool:
+	return false
+
 func speed() -> float:
 	return float(match_info.get("second_half", 1.0))
 

@@ -210,6 +210,13 @@ func series_tests() -> void:
 	var seq: Array = r.first_series()
 	check(seq.size() >= 3 and seq[0][1] == r.notes[0].side, "the preview shows the first series")
 	check(r.star_thresholds() == data.stars_lv[1], "stars use the Normale thresholds of the chart")
+	# stars come from the score: shares of a perfect run's score
+	var targets: Array = r.star_points()
+	check(targets.size() == 3 and int(targets[0]) < int(targets[1]) and int(targets[1]) < int(targets[2]) and int(targets[2]) < r.perfect_score(), "star targets in points, below the perfect score %s" % str(targets))
+	r.points = int(targets[0]) - 100
+	check(r.star_count() == 0, "one point short of the first target: no star")
+	r.points = int(targets[1])
+	check(r.star_count() == 2, "second target reached: two stars, whatever the accuracy")
 	r.free()
 	r = make(data, 3)
 	check(r.star_thresholds() == data.stars_lv[3], "World Class has its own star thresholds")

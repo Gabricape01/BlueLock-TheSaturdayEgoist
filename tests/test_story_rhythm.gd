@@ -78,7 +78,7 @@ func run() -> void:
 	root.add_child(pz)
 	pz.toggle_pause()
 	var goals: String = pz.pause_panel.get_node("Objectives").text
-	check(goals.contains("★★★") and goals.contains("%d%%" % roundi(float(pz.star_thresholds()[2]) * 100.0)) and goals.contains("Zero errori") and goals.contains("servono ★★"), "pause lists the star goals")
+	check(goals.contains("★★★") and goals.contains(RHYTHM.format_points(int(pz.star_points()[2])) + " punti") and goals.contains("Zero errori") and goals.contains("servono ★★"), "pause lists the star goals")
 	pz.queue_free()
 	# Story tracks are portrait, four columns, one BPM.
 	for ch in [0, 1, 3, 5, 7]:
