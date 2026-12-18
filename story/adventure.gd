@@ -16,6 +16,10 @@ const RHYTHM_MATCH = preload("res://story/minigames/rhythm_match.gd")
 const RHYTHM_CHARTS = ["ch00_replay","ch01_varchi","ch02_terzo_uomo","ch03_cambi","ch04_punto_cieco","ch05_tunnel","ch06_munchen","ch06_manshine","ch06_barcha","ch06_ubers","ch06_paris","ch06_kaiser","ch07_settimo"]
 const QTE_PACKS = ["ch00_replay","ch02_terzo_uomo","ch04_punto_cieco","ch05_decisivo","ch06_kaiser"]
 const HERO = preload("res://assets/ui/grise.svg")
+const MENU_ART = preload("res://art/menu/sfondo_menu.webp")
+var menu_backdrop:TextureRect
+var menu_left:Control
+var menu_right:Control
 const MARKET_STEPS = ["scout","auction","offers","sign","duel"]
 const DUEL_SCENARIO = 9
 const VERSION = "V9.9.8"
@@ -111,6 +115,15 @@ func _ready():
 
 func center():
 	if is_instance_valid(layer): layer.position=(size-Vector2(1280,720))*0.5
+	if is_instance_valid(menu_backdrop) and is_instance_valid(layer):
+		# Cover the whole screen, keeping the head and the jersey in view.
+		var k:=maxf(size.x/1672.0,size.y/941.0)
+		menu_backdrop.size=Vector2(1672,941)*k
+		menu_backdrop.position=-layer.position+Vector2((size.x-menu_backdrop.size.x)*0.5,(size.y-menu_backdrop.size.y)*0.2)
+		# Wide phones: title and buttons hug the left edge, the tag the right one.
+		var spare:=maxf(layer.position.x,0.0)
+		menu_left.position.x=-spare*0.85
+		menu_right.position.x=spare*0.85
 
 func box(x,y,w,h,color)->ColorRect:
 	var rect := ColorRect.new()
@@ -149,6 +162,7 @@ func screen(id:String,heading:String):
 	var turn_page:=page=="talk" and id=="talk"
 	score.arrange(id)
 	page=id
+	menu_backdrop=null
 	line_label=null
 	if is_instance_valid(layer):
 		remove_child(layer)
@@ -159,12 +173,13 @@ func screen(id:String,heading:String):
 	add_child(layer)
 	center()
 	box(-2500,-1500,6200,3800,Color("060d1b"))
-	for i in 12:
-		var stripe:=box(650+i*68,-80,47,1050,Color("0a1a2e") if i%2 else Color("0d223b"))
-		stripe.rotation=-0.28
-	box(44,34,6,32,CYAN)
-	txt("SATURDAY   /   09      +      "+heading,68,24,950,52,18,CYAN)
-	box(44,86,1192,1,Color("304961"))
+	if id!="home":
+		for i in 12:
+			var stripe:=box(650+i*68,-80,47,1050,Color("0a1a2e") if i%2 else Color("0d223b"))
+			stripe.rotation=-0.28
+		box(44,34,6,32,CYAN)
+		txt("SATURDAY   /   09      +      "+heading,68,24,950,52,18,CYAN)
+		box(44,86,1192,1,Color("304961"))
 	if id not in ["home","u20_intro"]: btn("Menu",1106,17,130,home)
 	if id!="pitch" and not slow and not turn_page:
 		layer.modulate.a=0.25
@@ -283,19 +298,119 @@ func home():
 	from_minigames=false
 	archive=false
 	screen("home","THE SATURDAY EGOIST")
-	spread(0)
-	Art.headline(txt("THE SATURDAY",68,144,560,67,48,BLACK))
-	Art.headline(txt("EGOIST",64,188,565,123,100,BLUE))
-	txt("GRISE    /    09       •       PUNTA CENTRALE",74,313,545,40,18,BLACK)
+	var root_layer:=layer
+	home_backdrop()
+	layer=menu_left
 	var auto:=read_slot("auto")
-	btn("Continua" if auto.is_empty() else "Continua   /   %02d   %s"%[auto.ch,BOOK.data[auto.ch].title],70,382,558,resume.bind("auto"),not auto.is_empty()).disabled=auto.is_empty()
-	btn("Nuova partita",70,447,273,confirm_new,auto.is_empty())
-	btn("Carica manuale",355,447,273,resume.bind("manual")).disabled=read_slot("manual").is_empty()
-	btn("Allenamento",70,512,273,launch.bind(true))
-	btn("Test capitoli" if TEST_CHAPTERS_ENABLED else "Extra  /  Capitoli",355,512,273,test_chapters if TEST_CHAPTERS_ENABLED else extras)
-	btn("Impostazioni",70,577,273,settings)
-	btn("Test touch  ·  V"+str(ProjectSettings.get_setting("application/config/version")),355,577,273,touch_probe)
-	btn("Minigiochi   /   Tiro  ·  Ritmo  ·  QTE",70,642,558,minigames,true).name="Minigames"
+	var resume_btn:=menu_btn("CONTINUA",46,340,452,resume.bind("auto"),not auto.is_empty())
+	resume_btn.disabled=auto.is_empty()
+	resume_btn.name="Continue"
+	if not auto.is_empty():
+		var where:=txt("CAP. %02d"%auto.ch,330,340,120,64,16,PALE)
+		where.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	menu_btn("NUOVA PARTITA",46,418,432,confirm_new,auto.is_empty()).name="NewGame"
+	menu_btn("MINIGIOCHI",46,496,412,minigames).name="Minigames"
+	menu_btn("IMPOSTAZIONI",46,574,392,settings).name="Settings"
+	var extra:=[["Carica",resume.bind("manual"),read_slot("manual").is_empty()],["Allenamento",launch.bind(true),false],["Test capitoli" if TEST_CHAPTERS_ENABLED else "Extra",test_chapters if TEST_CHAPTERS_ENABLED else extras,false],["Test touch",touch_probe,false]]
+	var x:=46
+	for e in extra:
+		var b:=Button.new()
+		b.text=e[0]
+		b.flat=true
+		b.position=Vector2(x,656)
+		b.size=Vector2(0,44)
+		b.disabled=e[2]
+		b.add_theme_font_size_override("font_size",16)
+		b.add_theme_color_override("font_color",PALE)
+		b.add_theme_color_override("font_hover_color",CYAN)
+		b.add_theme_color_override("font_disabled_color",Color("5d6f84"))
+		b.pressed.connect(score.cue)
+		b.pressed.connect(e[1])
+		layer.add_child(b)
+		x+=int(b.get_combined_minimum_size().x)+10
+	layer=root_layer
+	center()
+
+# Main menu: full-bleed key art, title block, slanted buttons and Grise tag.
+func home_backdrop():
+	menu_backdrop=TextureRect.new()
+	menu_backdrop.texture=MENU_ART
+	menu_backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	menu_backdrop.stretch_mode=TextureRect.STRETCH_SCALE
+	menu_backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	menu_backdrop.name="MenuArt"
+	layer.add_child(menu_backdrop)
+	var root_layer:=layer
+	for side in ["MenuLeft","MenuRight"]:
+		var group:=Control.new()
+		group.name=side
+		group.size=Vector2(1280,720)
+		group.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		root_layer.add_child(group)
+		if side=="MenuLeft": menu_left=group
+		else: menu_right=group
+	layer=menu_left
+	var shade:=Polygon2D.new()
+	shade.polygon=PackedVector2Array([Vector2(-900,0),Vector2(610,0),Vector2(420,720),Vector2(-900,720)])
+	shade.color=Color(0.02,0.04,0.09,0.62)
+	layer.add_child(shade)
+	var edge:=Line2D.new()
+	edge.points=PackedVector2Array([Vector2(610,0),Vector2(420,720)])
+	edge.width=2
+	edge.default_color=Color(0.38,0.93,1.0,0.35)
+	layer.add_child(edge)
+	Art.headline(txt("THE",62,92,200,40,30,Color.WHITE))
+	box(128,113,300,2,Color.WHITE)
+	Art.headline(txt("SATURDAY",52,120,560,90,80,Color.WHITE))
+	var ego:=Art.headline(txt("EGOIST",86,196,560,110,98,CYAN))
+	ego.add_theme_color_override("font_shadow_color",Color(0.08,0.27,0.9,0.85))
+	ego.add_theme_constant_override("shadow_offset_x",4)
+	ego.add_theme_constant_override("shadow_offset_y",4)
+	layer=menu_right
+	var tag:=Art.headline(txt("GRISE",1052,258,120,50,32,Color.WHITE))
+	tag.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	Art.headline(txt("/",1182,258,24,50,32,Color(1,1,1,0.7)))
+	Art.headline(txt("09",1204,258,60,50,32,CYAN))
+	var tick:=Line2D.new()
+	tick.points=PackedVector2Array([Vector2(1250,306),Vector2(1086,306),Vector2(1040,340)])
+	tick.width=2
+	tick.default_color=Color(1,1,1,0.75)
+	layer.add_child(tick)
+	var ver:=txt("V"+str(ProjectSettings.get_setting("application/config/version")),1100,672,140,36,17,Color(1,1,1,0.85))
+	ver.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	layer=root_layer
+
+func menu_btn(words,x,y,w,action:Callable,lit:=false)->Button:
+	var b:=Button.new()
+	b.text=words
+	b.position=Vector2(x,y)
+	b.size=Vector2(w,64)
+	b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+	for key in ["normal","hover","pressed","disabled","focus"]:
+		var style:=StyleBoxFlat.new()
+		style.bg_color=Color(0.06,0.27,0.85,0.92) if lit else Color(0.05,0.09,0.17,0.82)
+		if key=="hover": style.bg_color=Color(0.13,0.35,0.92,0.95)
+		if key=="pressed": style.bg_color=Color(0.07,0.16,0.44,0.95)
+		if key=="disabled": style.bg_color=Color(0.12,0.16,0.23,0.7)
+		if key=="focus": style.draw_center=false
+		style.skew=Vector2(0.22,0)
+		style.border_width_left=8 if lit else 0
+		style.border_width_bottom=0 if lit else 1
+		style.border_color=CYAN if lit else Color(0.4,0.55,0.75,0.45)
+		style.content_margin_left=28
+		b.add_theme_stylebox_override(key,style)
+	b.add_theme_font_size_override("font_size",30)
+	b.add_theme_color_override("font_color",Color.WHITE)
+	b.add_theme_color_override("font_disabled_color",Color("7d8da2"))
+	var font:=FontVariation.new()
+	font.base_font=b.get_theme_font("font")
+	font.variation_embolden=0.6
+	font.variation_transform=Transform2D(Vector2(0.92,0),Vector2(-0.12,1),Vector2.ZERO)
+	b.add_theme_font_override("font",font)
+	b.pressed.connect(score.cue)
+	b.pressed.connect(action)
+	layer.add_child(b)
+	return b
 
 func touch_probe():
 	screen("touch_probe","DIAGNOSTICA TOUCH  /  V"+str(ProjectSettings.get_setting("application/config/version")))

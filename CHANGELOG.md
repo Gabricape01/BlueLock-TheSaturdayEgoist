@@ -1,5 +1,12 @@
 # Changelog
 
+## V9.9.8 · Nuovo menu principale e icona app
+
+- **Menu principale** ricostruito sul riferimento: illustrazione di Grise a tutto schermo (`art/menu/sfondo_menu.webp`, 228 KB al posto del PNG da 2,5 MB), titolo THE SATURDAY EGOIST in alto a sinistra, quattro pulsanti inclinati (Continua, Nuova partita, Minigiochi, Impostazioni) su pannello scuro diagonale, etichetta GRISE / 09 a destra, versione in basso a destra. Su schermi larghi titolo e pulsanti restano sul bordo sinistro, l'etichetta su quello destro.
+- Carica manuale, Allenamento, Test capitoli/Extra e Test touch restano raggiungibili da una riga secondaria sotto i pulsanti.
+- **Icona**: nuova icona scudo col 9 come icona del progetto (`assets/icon.png`) e icona Android (192 px + adaptive foreground/background 432 px).
+Test headless: test_adventure, test_minigames, test_visual, test_immersion, test_polish verdi in locale. Nessuna prova su dispositivo.
+
 ## V9.9.8 · Nuovo copione narrativo (Copione V9.9.8)
 
 Storia riscritta dal copione `Copione_V9.9.8.pdf`: 24 scene, dodici lineari e dodici con una scelta di dialogo, più i cinque colloqui dei club (Noel Noa, Chris Prince, Lavinho, Marc Snuffy, Julian Loki). Vignette e sprite esistenti invariati.
