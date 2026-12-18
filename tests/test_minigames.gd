@@ -597,6 +597,26 @@ func menu_tests() -> void:
 	a.minigames()
 	check(a.page == "minigames" and a.layer.find_child("RhythmPlay", true, false).text.contains("★★★"), "exit returns to the menu with stars")
 	check(root.content_scale_size == Vector2i(1280, 720), "leaving the rhythm turns the game back to landscape")
+	a.rhythm_board(3, 1)
+	check(a.page == "rhythm_board" and a.layer.find_child("BoardRank0", true, false) != null and a.layer.find_child("BoardTrack12", true, false) != null, "leaderboard lists 13 tracks and the run just played")
+	check(a.board_best("ch03_cambi", 1) > 0 and a.layer.find_child("BoardLevel3", true, false) != null, "leaderboard reads the saved scores per level")
+	a.rhythm_board(3, 2)
+	check(a.layer.find_child("BoardRank0", true, false) == null, "empty level shows no runs")
+	a.play_from_board(3, 0)
+	check(a.page == "minigame" and a.minigame.level == 0 and a.minigame.chart.id == "ch03_cambi", "board starts the selected track and level")
+	a.minigame.exit_requested.emit()
+	await process_frame
+	check(a.page == "rhythm_board", "exit returns to the leaderboard")
+	a.settings()
+	var lat: int = a.latency_ms
+	a.set_latency(10)
+	check(a.page == "settings" and a.latency_ms == lat + 10 and a.layer.find_child("OptLatency", true, false).text == "%+d ms" % (lat + 10), "settings calibrate audio latency")
+	a.set_latency(-10)
+	var lvl: int = a.rhythm_level
+	a.set_rhythm_level()
+	check(a.rhythm_level == (lvl + 1) % 4 and a.layer.find_child("OptLevel", true, false) != null, "settings cycle the rhythm level")
+	a.rhythm_level = lvl
+	a.save_prefs()
 	for id in PACKS:
 		a.start_minigame("qte", id)
 		check(is_instance_valid(a.minigame) and a.minigame.is_inside_tree() and a.minigame.find_child("Option0", true, false) != null, "QTE %s opens with options" % id)

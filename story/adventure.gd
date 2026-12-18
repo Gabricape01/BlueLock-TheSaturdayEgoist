@@ -22,7 +22,7 @@ var menu_left:Control
 var menu_right:Control
 const MARKET_STEPS = ["scout","auction","offers","sign","duel"]
 const DUEL_SCENARIO = 9
-const VERSION = "V9.10.2"
+const VERSION = "V9.11.0"
 # Story wiring of the minigames: a Rhythm warm-up, then an Ego Striker
 # finisher (level index in gameplay/hero_levels.json) or the chapter's match.
 # Every story trial is a Rhythm track. Chapter 06 picks the track of the
@@ -121,7 +121,7 @@ func btn(words,x,y,w,action:Callable,lit:=false)->Button:
 	b.text=words
 	b.position=Vector2(x,y)
 	b.size=Vector2(w,54)
-	Art.button(b,lit)
+	Art.menu_button(b,lit)
 	b.pressed.connect(score.cue)
 	b.pressed.connect(action)
 	layer.add_child(b)
@@ -141,19 +141,58 @@ func screen(id:String,heading:String):
 	layer.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(layer)
 	center()
-	box(-2500,-1500,6200,3800,Color("060d1b"))
-	if id!="home":
-		for i in 12:
-			var stripe:=box(650+i*68,-80,47,1050,Color("0a1a2e") if i%2 else Color("0d223b"))
-			stripe.rotation=-0.28
+	box(-2500,-1500,6200,3800,Color("05080f"))
+	if id in MENU_PAGES:
+		menu_chrome(heading)
+	elif id!="home":
+		Art.focus_lines(layer,Vector2(1500,360),70,Color(0.38,0.6,1.0,0.07))
 		box(44,34,6,32,CYAN)
 		txt("SATURDAY   /   09      +      "+heading,68,24,950,52,18,CYAN)
 		box(44,86,1192,1,Color("304961"))
-	if id not in ["home","u20_intro"]: btn("Menu",1106,17,130,home)
+	if id not in ["home","u20_intro"]: btn("Menu",1106,17,130,home).name="MenuButton"
 	if id!="pitch" and not slow and not turn_page:
 		layer.modulate.a=0.25
 		layer.create_tween().tween_property(layer,"modulate:a",1.0,0.16)
 	if save_error: txt("Salvataggio non riuscito",740,22,295,44,16,GOLD)
+
+# Menu pages share the title-screen voice: ink page, focus lines converging
+# behind the content, one slanted title block. Story pages keep their header.
+const MENU_PAGES=["settings","minigames","match_menu","hero_map","extras","sprites","confirm","test_chapters","touch_probe","rhythm_board","brief","ego","profile"]
+const PAPER_EDGE=Color(0.9,0.94,1.0,0.82)
+
+func menu_chrome(heading:String):
+	Art.focus_lines(layer,Vector2(1480,330),90,Color(0.45,0.65,1.0,0.1))
+	var band:=Polygon2D.new()
+	band.polygon=PackedVector2Array([Vector2(-1200,8),Vector2(980,8),Vector2(962,80),Vector2(-1200,80)])
+	band.color=Color(0,0,0,0.72)
+	layer.add_child(band)
+	var cut:=Polygon2D.new()
+	cut.polygon=PackedVector2Array([Vector2(-1200,80),Vector2(962,80),Vector2(960,86),Vector2(-1200,86)])
+	cut.color=BLUE
+	layer.add_child(cut)
+	var title:=Art.headline(txt(heading,52,12,900,66,38,Color.WHITE))
+	title.name="ScreenTitle"
+	title.clip_text=true
+	title.autowrap_mode=TextServer.AUTOWRAP_OFF
+
+# A manga panel: ink fill, paper-white frame, hard black offset shadow.
+func panel(x,y,w,h,accent:=Color(0,0,0,0))->Panel:
+	box(x+7,y+7,w,h,Color(0,0,0,0.85))
+	var p:=Panel.new()
+	p.position=Vector2(x,y)
+	p.size=Vector2(w,h)
+	p.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var style:=StyleBoxFlat.new()
+	style.bg_color=Color("0a1222")
+	style.border_color=PAPER_EDGE
+	style.set_border_width_all(2)
+	if accent.a>0:
+		style.border_width_top=6
+		style.border_color=PAPER_EDGE
+	p.add_theme_stylebox_override("panel",style)
+	layer.add_child(p)
+	if accent.a>0: box(x,y,w,6,accent)
+	return p
 
 func portrait(x,y,w):
 	Art.art(layer,Art.tile(Art.INK,1),x,y,w,w*1.12)
@@ -432,11 +471,41 @@ func probe_event(e:InputEvent):
 
 func settings():
 	screen("settings","IMPOSTAZIONI")
-	txt("Preferenze",72,139,710,80,54)
-	btn("Testo istantaneo   ·   "+("ON" if slow else "OFF"),76,275,480,option.bind(true))
-	btn("Difficoltà assistita   ·   "+("ON" if assist else "OFF"),76,345,480,option.bind(false))
-	btn("Musica della storia   ·   "+("ON" if score.enabled else "OFF"),586,275,480,toggle_theme)
-	txt("La modalità assistita concede più tempo nelle prove e riduce la difficoltà delle nuove partite. Per l’audio apri il menu di pausa in allenamento.",76,437,870,125,22,PALE)
+	var rows:=[
+		["Testo istantaneo","Le battute compaiono subito, senza effetto macchina da scrivere.","OptInstant",slow,option.bind(true)],
+		["Difficoltà assistita","Più tempo nelle prove e QTE più lenti. Vale anche per le partite nuove.","OptAssist",assist,option.bind(false)],
+		["Musica della storia","Tema di sottofondo nei dialoghi e nei menu.","OptMusic",score.enabled,toggle_theme],
+	]
+	for i in rows.size():
+		var y:=112+i*104
+		panel(64,y,1152,88)
+		Art.headline(txt(rows[i][0],92,y+8,700,40,26,Color.WHITE))
+		txt(rows[i][1],92,y+46,820,32,17,PALE)
+		var on:bool=rows[i][3]
+		btn("Attivo" if on else "Spento",1000,y+17,180,rows[i][4],on).name=rows[i][2]
+	var y:=112+3*104
+	panel(64,y,1152,88)
+	Art.headline(txt("Ritardo audio",92,y+8,700,40,26,Color.WHITE))
+	txt("Se le note del Ritmo arrivano dopo il suono, alza il valore.",92,y+46,820,32,17,PALE)
+	btn("−",900,y+17,70,set_latency.bind(-10)).name="OptLatencyDown"
+	var value:=txt("%+d ms"%latency_ms,976,y+17,128,54,22,Color.WHITE)
+	value.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	value.name="OptLatency"
+	btn("+",1110,y+17,70,set_latency.bind(10)).name="OptLatencyUp"
+	y+=104
+	panel(64,y,1152,88)
+	Art.headline(txt("Livello del Ritmo",92,y+8,700,40,26,Color.WHITE))
+	txt("Vale per i minigiochi. Nella storia alcuni capitoli hanno un livello minimo.",92,y+46,820,32,17,PALE)
+	btn(RHYTHM.LEVEL_NAMES[rhythm_level],1000,y+17,180,set_rhythm_level).name="OptLevel"
+	txt("Volume e audio della partita: menu di pausa in allenamento.",64,650,1152,40,16,PALE)
+
+func set_latency(step:int):
+	latency_ms=clampi(latency_ms+step,-200,200)
+	save_options()
+
+func set_rhythm_level():
+	rhythm_level=(rhythm_level+1)%RHYTHM.LEVEL_NAMES.size()
+	save_options()
 
 func toggle_theme():
 	score.enabled=not score.enabled
@@ -493,43 +562,116 @@ func minigames():
 	remove_minigame()
 	from_minigames=false
 	screen("minigames","MINIGIOCHI")
-	txt("Prova ogni minigioco da solo. Storia e salvataggi della campagna non cambiano.",64,96,1150,40,22,PALE)
+	txt("Ogni minigioco da solo: storia e salvataggi della campagna non cambiano.",64,96,1150,34,19,PALE)
 	from_hero=false
-	var columns:=[["TIRO DISEGNATO","Ego Striker: carriera a livelli. Disegna, la palla segue la linea."],["RITMO","In verticale: tre colonne, SX, CENTRO e DX. Tocca la fascia quando la nota arriva."],["QTE","Il tempo rallenta: scegli prima che scada."]]
+	var columns:=[["Tiro disegnato","Carriera a livelli. Disegna la linea, la palla la segue.",CYAN],["Ritmo","Tre colonne in verticale. Tocca la fascia quando arriva la nota.",GOLD],["QTE","Il tempo rallenta: scegli prima che scada.",CYAN]]
 	for c in 3:
 		var x:int=64+c*390
-		box(x,140,370,440,Color("10233a"))
-		box(x,140,370,5,CYAN if c!=1 else GOLD)
-		Art.headline(txt(columns[c][0],x+16,152,340,44,28,CYAN if c!=1 else GOLD))
-		txt(columns[c][1],x+16,196,340,56,17,PALE)
+		panel(x,140,370,440,columns[c][2])
+		Art.headline(txt(columns[c][0],x+18,154,340,44,30,columns[c][2]))
+		txt(columns[c][1],x+18,198,336,52,16,PALE)
 	var striker:=HERO_MODE.new()
-	btn("Ego Striker   %d/%d ★"%[striker.total_stars(),striker.levels().size()*3],80,270,338,hero_map,true).name="Hero"
-	btn("Allenamento libero",80,336,338,play_shot).name="Shot"
-	txt("Scenari liberi: scegli dal menu di pausa.",80,398,338,50,17,PALE)
+	btn("Ego Striker   %d/%d ★"%[striker.total_stars(),striker.levels().size()*3],82,262,334,hero_map,true).name="Hero"
+	btn("Allenamento libero",82,328,334,play_shot).name="Shot"
+	txt("Scenari liberi: scegli dal menu di pausa.",82,390,334,44,16,PALE)
 	rhythm_pick=clampi(rhythm_pick,0,RHYTHM_CHARTS.size()-1)
 	var pick_id:String=RHYTHM_CHARTS[rhythm_pick]
 	var pick_data:=minigame_data("rhythm",pick_id)
-	btn("◀",470,262,64,shift_rhythm_pick.bind(-1)).name="RhythmPrev"
-	btn("▶",744,262,64,shift_rhythm_pick.bind(1)).name="RhythmNext"
-	var track:=txt(str(pick_data.get("title","?")).replace("Cap. ",""),540,262,198,58,17)
+	btn("◀",472,256,62,shift_rhythm_pick.bind(-1)).name="RhythmPrev"
+	btn("▶",744,256,62,shift_rhythm_pick.bind(1)).name="RhythmNext"
+	var track:=txt(str(pick_data.get("title","?")).replace("Cap. ",""),540,256,198,54,17)
 	track.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	track.name="RhythmTrack"
-	btn("Gioca"+stars_text(pick_id),470,330,338,start_minigame.bind("rhythm",pick_id),true).name="RhythmPlay"
+	btn("Gioca"+stars_text(pick_id),472,320,334,start_minigame.bind("rhythm",pick_id),true).name="RhythmPlay"
 	var earned:=0
 	for id in RHYTHM_CHARTS: earned+=minigame_best(id)
-	txt("Traccia %d / %d   ·   %d / %d ★"%[rhythm_pick+1,RHYTHM_CHARTS.size(),earned,RHYTHM_CHARTS.size()*3],470,396,338,40,16,PALE)
-	btn("Livello   ·   "+RHYTHM.LEVEL_NAMES[rhythm_level],470,478,338,cycle_rhythm_level).name="RhythmLevel"
-	txt(["Più tempo, meno note, 8 errori concessi.","5 errori di fila = duello perso.","Finestre strette, note più fitte.","Note velocissime, 3 errori di fila."][rhythm_level],470,540,338,40,15,PALE)
+	var record:=board_best(pick_id,rhythm_level)
+	txt("Traccia %d di %d   ·   record %s"%[rhythm_pick+1,RHYTHM_CHARTS.size(),RHYTHM.format_points(record) if record>0 else "—"],472,378,334,36,15,PALE)
+	btn("Classifica   %d/%d ★"%[earned,RHYTHM_CHARTS.size()*3],472,418,334,rhythm_board.bind(rhythm_pick,rhythm_level)).name="RhythmBoard"
+	btn("Livello   "+RHYTHM.LEVEL_NAMES[rhythm_level],472,482,334,cycle_rhythm_level).name="RhythmLevel"
+	txt(["Più tempo, meno note, 8 errori concessi.","5 errori di fila = duello perso.","Finestre strette, note più fitte.","Note velocissime, 3 errori di fila."][rhythm_level],472,540,334,36,15,PALE)
 	for i in QTE_PACKS.size():
 		var data:=minigame_data("qte",QTE_PACKS[i])
-		btn(str(data.get("title","?")).replace("Cap. ","")+stars_text(QTE_PACKS[i]),860,256+i*62,338,start_minigame.bind("qte",QTE_PACKS[i]),i==3).name="Qte"+str(i)
-	txt("Ritardo audio  %+d ms"%latency_ms,64,598,300,50,20)
-	btn("−",330,596,70,shift_latency.bind(-10)).name="LatencyDown"
-	btn("+",410,596,70,shift_latency.bind(10)).name="LatencyUp"
-	btn("QTE assistito   ·   "+("ON" if assist else "OFF"),510,596,330,toggle_minigame_assist).name="Assist"
-	btn("Partita a ritmo  ·  prova",885,584,330,match_menu,true).name="RhythmMatch"
-	btn("Menu principale",885,648,330,home)
-	txt("Se le note sembrano in ritardo rispetto al suono, alza il ritardo audio.",64,652,800,40,16,PALE)
+		btn(str(data.get("title","?")).replace("Cap. ","")+stars_text(QTE_PACKS[i]),862,252+i*62,334,start_minigame.bind("qte",QTE_PACKS[i]),i==3).name="Qte"+str(i)
+	txt("Ritardo audio  %+d ms"%latency_ms,64,604,260,50,19)
+	btn("−",300,602,62,shift_latency.bind(-10)).name="LatencyDown"
+	btn("+",372,602,62,shift_latency.bind(10)).name="LatencyUp"
+	btn("QTE assistito   "+("sì" if assist else "no"),462,602,300,toggle_minigame_assist).name="Assist"
+	btn("Partita a ritmo",886,602,330,match_menu,true).name="RhythmMatch"
+	txt("Se le note sembrano in ritardo rispetto al suono, alza il ritardo audio.",64,660,800,36,15,PALE)
+
+# Personal Rhythm leaderboard: best runs per track and level, from the same
+# file the end panel writes (minigames.cfg, section "scores").
+func board_runs(id:String,level:int)->Array:
+	var cfg:=ConfigFile.new()
+	if cfg.load(prefix+"minigames.cfg")!=OK: return []
+	var runs=cfg.get_value("scores","%s_%d"%[id,level],[])
+	return runs if runs is Array else []
+
+func board_best(id:String,level:int)->int:
+	var runs:=board_runs(id,level)
+	return int(runs[0].get("score",0)) if not runs.is_empty() and runs[0] is Dictionary else 0
+
+func rhythm_board(pick:int=-1,level:int=-1):
+	remove_minigame()
+	pick=posmod(rhythm_pick if pick<0 else pick,RHYTHM_CHARTS.size())
+	level=clampi(rhythm_level if level<0 else level,0,RHYTHM.LEVEL_NAMES.size()-1)
+	screen("rhythm_board","CLASSIFICA RITMO")
+	var earned:=0
+	for id in RHYTHM_CHARTS: earned+=minigame_best(id)
+	var sum:=txt("%d / %d ★"%[earned,RHYTHM_CHARTS.size()*3],820,24,270,44,24,GOLD)
+	sum.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	# Track list: best score at the selected level beside each title.
+	for i in RHYTHM_CHARTS.size():
+		var id:String=RHYTHM_CHARTS[i]
+		var title:=str(minigame_data("rhythm",id).get("title","?")).replace("Cap. ","")
+		var b:=btn(title,48,100+i*44,420,rhythm_board.bind(i,level),i==pick)
+		b.size.y=40
+		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size",15)
+		b.name="BoardTrack%d"%i
+		var best:=board_best(id,level)
+		var right:=txt(RHYTHM.format_points(best) if best>0 else "—",300,100+i*44,152,40,15,GOLD if best>0 else Color("6d7d92"))
+		right.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	var id:String=RHYTHM_CHARTS[pick]
+	var data:=minigame_data("rhythm",id)
+	panel(500,100,732,566,GOLD)
+	Art.headline(txt(str(data.get("title","?")),526,118,520,50,30,Color.WHITE))
+	var stars:=txt("★".repeat(minigame_best(id))+"☆".repeat(3-minigame_best(id)),1050,118,160,50,28,GOLD)
+	stars.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	for k in RHYTHM.LEVEL_NAMES.size():
+		btn(RHYTHM.LEVEL_NAMES[k],526+k*172,178,160,rhythm_board.bind(pick,k),k==level).name="BoardLevel%d"%k
+	var runs:=board_runs(id,level)
+	var cols:=[[530,"#"],[580,"Punti"],[760,"Precisione"],[900,"Combo"],[1000,"Stelle"],[1100,"Data"]]
+	for c in cols: txt(c[1],c[0],250,150,30,15,PALE)
+	box(526,282,680,2,PAPER_EDGE)
+	if runs.is_empty():
+		Art.headline(txt("Ancora nessuna partita a livello "+RHYTHM.LEVEL_NAMES[level]+".",530,330,660,44,24,Color.WHITE))
+		txt("Gioca la traccia: le 5 partite migliori entrano qui, con il record in evidenza.",530,376,660,60,18,PALE)
+	for k in runs.size():
+		var e:Dictionary=runs[k] if runs[k] is Dictionary else {}
+		var y:=292+k*58
+		var color:=GOLD if k==0 else Color.WHITE
+		if k==0: box(520,y,692,52,Color(1.0,0.84,0.42,0.1))
+		var rank:=Art.headline(txt(str(k+1),530,y,44,52,28,color))
+		rank.name="BoardRank%d"%k
+		Art.headline(txt(RHYTHM.format_points(int(e.get("score",0))),580,y,180,52,26,color))
+		txt("%d%%"%roundi(float(e.get("acc",0))*100.0),760,y,130,52,20,Color.WHITE)
+		txt(str(int(e.get("combo",0))),900,y,90,52,20,Color.WHITE)
+		txt("★".repeat(int(e.get("stars",0))),1000,y,100,52,20,GOLD)
+		var date:=str(e.get("date",""))
+		txt(date.substr(8,2)+"/"+date.substr(5,2) if date.length()>=10 else date,1100,y,100,52,17,PALE)
+	btn("Gioca a livello "+RHYTHM.LEVEL_NAMES[level],526,592,380,play_from_board.bind(pick,level),true).name="BoardPlay"
+	btn("Minigiochi",926,592,280,minigames).name="BoardBack"
+
+var from_board:=false
+
+func play_from_board(pick:int,level:int):
+	rhythm_pick=pick
+	rhythm_level=level
+	save_prefs()
+	start_minigame("rhythm",RHYTHM_CHARTS[pick])
+	from_board=true
 
 # Rhythm match (experimental): a chart played as a match, menu only.
 func match_list()->Array:
@@ -547,8 +689,7 @@ func match_menu():
 	var all:=match_list()
 	for i in all.size():
 		var x:int=64+i*290
-		box(x,290,272,270,Color("10233a"))
-		box(x,290,272,5,GOLD)
+		panel(x,290,272,270,GOLD)
 		Art.headline(txt(str(all[i].title),x+14,302,248,44,22,GOLD))
 		txt(str(all[i].get("intro","")),x+14,348,248,110,16,PALE)
 		btn("Gioca"+stars_text(str(all[i].id)),x+14,486,244,start_match.bind(i),i==0).name="Match"+str(i)
@@ -607,8 +748,7 @@ func hero_map():
 		var y:int=170+(i/6)*210
 		var open:=striker.unlocked(i)
 		var n:=striker.stars(str(all[i].id))
-		box(x,y,188,180,Color("10233a") if open else Color("0b1726"))
-		box(x,y,188,5,GOLD if n==3 else (CYAN if open else Color("2a3d52")))
+		panel(x,y,188,180,GOLD if n==3 else (CYAN if open else Color("2a3d52")))
 		txt("%02d"%(i+1),x+14,y+14,80,40,30,CYAN if open else Color("4c6178"))
 		txt(str(all[i].title),x+12,y+56,170,50,17,Color.WHITE if open else Color("4c6178"))
 		txt("★".repeat(n)+"☆".repeat(3-n),x+14,y+102,170,30,24,GOLD)
@@ -642,9 +782,14 @@ func start_minigame(kind:String,id:String):
 		node.setup(data,assist)
 	node.name="Minigame"
 	node.finished.connect(func(ok,stars,stats): record_minigame(id,ok,stars,stats))
-	node.exit_requested.connect(minigames.call_deferred)
+	node.exit_requested.connect(minigame_exit.call_deferred)
+	from_board=false
 	minigame=node
 	layer.add_child(node)
+
+func minigame_exit():
+	if from_board: rhythm_board(rhythm_pick,rhythm_level)
+	else: minigames()
 
 func confirm_new():
 	if read_slot("auto").is_empty(): fresh(); return
@@ -1390,8 +1535,8 @@ func briefing():
 	txt("MISSIONE   /   "+mission,72,196,1100,46,24,CYAN)
 	var steps:=plan_steps()
 	for i in steps.size():
-		box(72,262+i*70,760,58,Color("14263c"))
-		box(72,262+i*70,5,58,CYAN)
+		panel(72,262+i*70,760,58)
+		box(72,262+i*70,6,58,CYAN)
 		txt("%d   ·   %s"%[i+1,steps[i]],92,262+i*70,730,58,22)
 	if STORY_RHYTHM.has(state.ch):
 		var level_btn:=btn("Livello   ·   "+RHYTHM.LEVEL_NAMES[story_level()],860,266,330,cycle_story_rhythm_level)
@@ -1447,8 +1592,7 @@ func ego_screen():
 		var e:Dictionary=RHYTHM.EGO[i]
 		var x:int=48+i*300
 		var open:=ego_unlocked(e.id)
-		box(x,150,284,420,Color("10233a") if open else Color("0b1726"))
-		box(x,150,284,5,GOLD if on.has(e.id) else (CYAN if open else Color("2a3d52")))
+		panel(x,150,284,420,GOLD if on.has(e.id) else (CYAN if open else Color("2a3d52")))
 		Art.headline(txt(str(e.name).to_upper(),x+14,166,260,60,24,CYAN if open else Color("4c6178")))
 		txt(str(e.text),x+14,236,256,120,18,Color.WHITE if open else Color("4c6178"))
 		txt("%d XP"%int(e.xp),x+14,380,256,40,22,GOLD)

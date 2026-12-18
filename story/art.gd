@@ -80,3 +80,53 @@ static func button(b:Button,lit:bool):
 		b.add_theme_stylebox_override(key,style)
 	b.add_theme_color_override("font_disabled_color",Color("c4d2e2"))
 	b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+
+# Menu buttons: slanted, heavy italic, like the title screen. Blue = main action.
+static func menu_button(b:Button,lit:bool):
+	for key in ["normal","hover","pressed","disabled","focus"]:
+		var style:=StyleBoxFlat.new()
+		style.skew=Vector2(0.18,0)
+		style.content_margin_left=16
+		style.content_margin_right=16
+		match key:
+			"normal": style.bg_color=BLUE if lit else Color(0.04,0.07,0.13,0.94)
+			"hover": style.bg_color=Color("2a63f0") if lit else Color("13284a")
+			"pressed": style.bg_color=Color("112a70")
+			"disabled": style.bg_color=Color(0.07,0.1,0.16,0.92)
+			"focus":
+				style.draw_center=false
+				style.set_border_width_all(2)
+				style.border_color=Color("60ecff")
+		if key!="focus":
+			style.border_width_left=6 if lit else 3
+			style.border_width_bottom=0 if lit else 2
+			style.border_color=Color("60ecff") if lit or key=="hover" else Color(0.85,0.9,1.0,0.28)
+			if key=="disabled": style.border_color=Color(0.5,0.58,0.7,0.3)
+		b.add_theme_stylebox_override(key,style)
+	b.add_theme_color_override("font_color",Color.WHITE)
+	b.add_theme_color_override("font_hover_color",Color.WHITE)
+	b.add_theme_color_override("font_disabled_color",Color("8392a6"))
+	var font:=FontVariation.new()
+	font.base_font=b.get_theme_font("font")
+	font.variation_embolden=0.45
+	font.variation_transform=Transform2D(Vector2(0.95,0),Vector2(-0.1,1),Vector2.ZERO)
+	b.add_theme_font_override("font",font)
+	b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+
+# Manga focus lines: thin wedges converging on a point off the page.
+static func focus_lines(parent:Control,origin:Vector2,count:int,color:Color,seed_value:int=9):
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=seed_value
+	var lines:=Node2D.new()
+	lines.name="FocusLines"
+	parent.add_child(lines)
+	for i in count:
+		var angle:=rng.randf_range(PI*0.55,PI*1.45)
+		var reach:=rng.randf_range(1500.0,2300.0)
+		var spread:=rng.randf_range(0.004,0.016)
+		var inner:=rng.randf_range(260.0,520.0)
+		var wedge:=Polygon2D.new()
+		wedge.polygon=PackedVector2Array([origin+Vector2.from_angle(angle)*inner,origin+Vector2.from_angle(angle-spread)*reach,origin+Vector2.from_angle(angle+spread)*reach])
+		wedge.color=Color(color,color.a*rng.randf_range(0.35,1.0))
+		lines.add_child(wedge)
+	return lines
