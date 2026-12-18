@@ -57,7 +57,9 @@ const HIT_FROM_BOTTOM := 250.0
 const RADIUS := 56.0
 const HIT_RADIUS := 86.0
 # Tiles (rectangles) take the place of the round notes: the center reaches the target on the beat.
-const TILE_H := 104.0
+const TILE_H := 104.0     # shortest tile and the height of the hit pads
+const TILE_MAX := 210.0   # Piano Tiles: tall, narrow tiles
+const TILE_W := 116.0
 const TILE_PAD := 8.0
 const BLUE := Color("2f7bff")
 # First note of a series: windows this much wider.
@@ -142,7 +144,6 @@ var touches := {}
 var stats := {}
 var preview_left := 0.0  # seconds of the first-series preview still to show
 var resume_left := 0.0   # 3-2-1 countdown after a pause
-var balls: Array = []    # [lane, age] little balls rising from a hit column
 var tint := BLUE
 var H := BASE_H
 var hit_y := BASE_H - HIT_FROM_BOTTOM
@@ -247,7 +248,7 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 	running = true
 	paused = false
 	resume_left = 0.0
-	balls.clear()
+	fit_tiles()
 
 static func lane_of_side(value) -> int:
 	if value is String: return int(SIDE_KEYS.get(value, 0))
@@ -316,6 +317,20 @@ func phase_at(time: float) -> int:
 	for k in phases.size():
 		if time >= phases[k].t: i = k
 	return i
+
+# Piano Tiles look: every tile is TILE_MAX tall, its bottom edge on the beat.
+# Only a tile followed closely in its own column is cut, so they never overlap.
+func fit_tiles() -> void:
+	var travel := BASE_H - HIT_FROM_BOTTOM - (LANE_TOP + 16.0)
+	var next := {}
+	for k in range(notes.size() - 1, -1, -1):
+		var n: Dictionary = notes[k]
+		var lane: int = n.side
+		var h := TILE_MAX
+		if n.type in ["hold", "charge", "slide"]: h = TILE_H
+		elif next.has(lane): h = minf(h, (next[lane] - n.t) / scroll_at(n.t) * travel - 14.0)
+		n["h"] = clampf(h, TILE_H, TILE_MAX)
+		next[lane] = n.t
 
 func scroll_at(time: float) -> float:
 	if phases.is_empty(): return 1.6
@@ -692,8 +707,6 @@ func advance(dt: float) -> void:
 		if absf(heard - t) > 0.03: t = heard
 	var now := t - latency
 	for lane in LANES: flash[lane] = maxf(0.0, flash[lane] - dt * 4.0)
-	for ball in balls: ball[1] += dt
-	balls = balls.filter(func(ball): return ball[1] < 0.6)
 	if flow_time > 0.0:
 		flow_time = maxf(0.0, flow_time - dt)
 		flow = flow_time / 8.0
@@ -805,7 +818,6 @@ func press(lane: int) -> void:
 			base += 600 if best.type == "shot" else 200
 			if best.type == "shot": push_duel(1.0)
 			else: stats.doubles += 1
-	balls.append([lane, 0.0])
 	var done_series := series_complete(best)
 	if done_series > 0:
 		title = "SERIE ×%d!" % done_series
@@ -887,7 +899,6 @@ func slide_to(from: int, to: int) -> bool:
 
 func finish_hold(n: Dictionary) -> void:
 	n.state = "hit"
-	balls.append([n.cur, 0.0])
 	var bonus := series_complete(n)
 	if n.type == "slide":
 		stats.slides += 1
@@ -964,7 +975,6 @@ func release_shot(n: Dictionary, now: float) -> void:
 	stats.goals += 1
 	flash[n.side] = 1.0
 	push_duel(0.25 if n.grade == "perfetto" else 0.12)
-	balls.append([n.side, 0.0])
 	var bonus := series_complete(n)
 	success("GOL!" if n.grade == "perfetto" else "GOL SPORCO", GOLD if n.grade == "perfetto" else Color.WHITE, (700 if n.grade == "perfetto" else 350) + SERIES_BONUS * bonus)
 
@@ -1478,10 +1488,8 @@ func visible_state(n: Dictionary) -> bool:
 	return not n.state in ["hit", "miss", "dodged", "foul_hit", "broken", "annulled"]
 
 # Tiles: rectangles in the column color, the same look the round notes had.
-func tile_box(x: float, y: float, scale: float = 1.0) -> Rect2:
-	var w := (LANE_HALF * 2.0 - TILE_PAD * 2.0 - 16.0) * lerpf(0.85, 1.0, scale)
-	var h := TILE_H * scale
-	return Rect2(x - w * 0.5, y - h * 0.5, w, h)
+func tile_box(x: float, y: float, _scale: float = 1.0, h: float = TILE_H) -> Rect2:
+	return Rect2(x - TILE_W * 0.5, y + TILE_H * 0.5 - h, TILE_W, h)
 
 var _boxes := {}
 func rounded(fill: Color, radius: int, border: Color = Color(0, 0, 0, 0), width: int = 0) -> StyleBoxFlat:
@@ -1501,7 +1509,7 @@ func rounded(fill: Color, radius: int, border: Color = Color(0, 0, 0, 0), width:
 func draw_tile(r: Rect2, fill: Color, rim: Color = Color.WHITE, glow: bool = true) -> void:
 	if glow: canvas.draw_style_box(rounded(Color(fill, 0.3), 20), r.grow(6.0))
 	canvas.draw_style_box(rounded(fill, 16), r)
-	canvas.draw_style_box(rounded(Color(1, 1, 1, 0.32), 10), Rect2(r.position + Vector2(10, 8), Vector2(r.size.x * 0.42, r.size.y * 0.24)))
+	canvas.draw_style_box(rounded(Color(1, 1, 1, 0.32), 10), Rect2(r.position + Vector2(10, 8), Vector2(r.size.x * 0.42, minf(26.0, r.size.y * 0.24))))
 	canvas.draw_style_box(rounded(Color(0, 0, 0, 0), 16, rim, 4), r)
 
 func paint() -> void:
@@ -1516,7 +1524,7 @@ func paint() -> void:
 		var y := y_at(p)
 		if y > hit_y + 120.0 and not n.state in ["holding", "charging"]: continue
 		var x: float = note_x(n, p)
-		var scale := lerpf(0.7, 1.0, clampf(p, 0.0, 1.0))
+		var scale := 1.0
 		var r := RADIUS * scale
 		var c := lane_color(n.side)
 		if n.jump:
@@ -1526,7 +1534,10 @@ func paint() -> void:
 				var wx: float = LANE_X[n.from]
 				canvas.draw_rect(Rect2(wx - LANE_HALF + 8.0, wy - 10.0, LANE_HALF * 2.0 - 16.0, 20.0), Color(RED, 0.9))
 				canvas.draw_string(font, Vector2(wx - LANE_HALF, wy - 16), "MURO", HORIZONTAL_ALIGNMENT_CENTER, LANE_HALF * 2.0, 22, RED)
-		var box := tile_box(x, y, scale)
+		var box := tile_box(x, y, scale, float(n.get("h", TILE_H)))
+		if box.position.y < LANE_TOP + 8.0:   # tiles slide out from under the scoreboard
+			box = Rect2(box.position.x, LANE_TOP + 8.0, box.size.x, box.end.y - LANE_TOP - 8.0)
+			if box.size.y < 12.0: continue
 		if n.chain >= 0: canvas.draw_style_box(rounded(Color(0, 0, 0, 0), 20, GOLD, 5), box.grow(9.0 * scale))
 		if n.late: canvas.draw_style_box(rounded(Color(RED, 0.35), 22), box.grow(14.0 * scale))
 		if n.type == "charge":
@@ -1557,12 +1568,7 @@ func paint() -> void:
 			canvas.draw_style_box(rounded(Color(0, 0, 0, 0), 22, Color.WHITE, 4), box.grow(10.0 * scale))
 		if n.type == "shot":
 			canvas.draw_string(font, Vector2(box.position.x, box.get_center().y + 9 * scale), "TIRO", HORIZONTAL_ALIGNMENT_CENTER, box.size.x, int(26 * scale), INK)
-		elif n.first and n.series >= 0 and series_notes(n.series).size() > 1:
-			canvas.draw_string(font, Vector2(box.position.x, box.get_center().y + 11 * scale), "×%d" % series_notes(n.series).size(), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, int(30 * scale), INK)
-		else:
-			canvas.draw_rect(Rect2(box.get_center() - Vector2(16, 5) * scale, Vector2(32, 10) * scale), INK)
 	paint_doubles()
-	paint_balls()
 
 # Thin line joining the tiles of the same series, so a series reads as one run.
 func paint_series_links() -> void:
@@ -1576,19 +1582,6 @@ func paint_series_links() -> void:
 			canvas.draw_line(last[n.series], pt, Color(1, 1, 1, 0.22), 6.0)
 		last[n.series] = pt
 
-# A little ball rises along the column just hit.
-func paint_balls() -> void:
-	for ball in balls:
-		var lane: int = ball[0]
-		var k: float = ball[1] / 0.6
-		var c := Vector2(LANE_X[lane], hit_y - 40.0 - 300.0 * k)
-		var a := 1.0 - k
-		canvas.draw_circle(c, 22.0, Color(INK, a))
-		canvas.draw_circle(c, 19.0, Color(1, 1, 1, a))
-		for j in 5:
-			canvas.draw_circle(c + Vector2.from_angle(TAU * j / 5.0 - PI / 2.0 + k * 4.0) * 11.0, 4.0, Color(INK, a))
-		canvas.draw_circle(c, 5.0, Color(INK, a))
-
 # Double notes: a white bar joins the two tiles that go together.
 func paint_doubles() -> void:
 	for n in notes:
@@ -1598,7 +1591,7 @@ func paint_doubles() -> void:
 		var p := progress_of(n.t)
 		if p < -0.02 or p > 1.15 or (n.late and p < LATE_SHOW): continue
 		var y := y_at(p)
-		var scale := lerpf(0.7, 1.0, clampf(p, 0.0, 1.0))
+		var scale := 1.0
 		var a := Vector2(note_x(n, p), y)
 		var b := Vector2(note_x(mate, p), y)
 		canvas.draw_line(a, b, Color(INK, 0.8), 18.0 * scale)
