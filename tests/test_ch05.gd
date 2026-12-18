@@ -40,10 +40,11 @@ func run():
 			else:
 				check(a.layer.get_node("DialoguePicture").texture.resource_path=="res://art/ch05/"+PANELS[int(c.panels[n])-1],"narrative panel")
 			a.next_line()
-		a.choose(0)
-		check(a.line_label.text==c.reply[0],"choice reply")
-		a.next_line()
-	check(count==19 and a.page=="brief","19 layered beats and briefing")
+		if not c.choices.is_empty():
+			a.choose(0)
+			check(a.line_label.text==c.reply[0],"choice reply")
+			a.next_line()
+	check(count==18 and a.page=="brief","18 layered beats and briefing")
 	a.begin()
 	check(a.page=="u20_intro","cinematic entry")
 	a.u20_shot(3)
@@ -68,5 +69,5 @@ func run():
 	check(not FileAccess.file_exists(a.prefix+"auto.json"),"QA has no autosave side effect")
 	a.queue_free()
 	await create_timer(0.25).timeout
-	if errors==0: print("PASS chapter 05: dedicated assets, 19 layered beats, three outcomes and isolated 4v4")
+	if errors==0: print("PASS chapter 05: dedicated assets, 18 layered beats, three outcomes and isolated 4v4")
 	quit(1 if errors else 0)

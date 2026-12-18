@@ -13,68 +13,73 @@
         "lines": [
           [
             "FUORI CAMPO",
-            "Sabato sera. Il campetto è illuminato dai fari. Grise è seduto sulla panchina; Sami e Nico raccolgono le borse."
+            "Sabato sera. I fari sono ancora accesi, ma il campo si svuota. Grise è in panchina; Sami e Nico hanno già cominciato a raccogliere le borse."
           ],
           [
             "NICO",
-            "Sei o sette?"
+            "Alla fine quanti ne hai fatti? Sei?"
           ],
           [
             "GRISE",
-            "Sette."
+            "Sette. Ti mando il tabellino, se vuoi."
           ],
           [
             "SAMI",
-            "L'ultimo era autogol."
+            "Uno era autogol, fenomeno."
           ],
           [
             "GRISE",
-            "Se non tiro io, quello non la tocca neanche."
+            "Era un tiro che meritava la deviazione. Non facciamo i fiscalisti."
           ],
           [
             "NICO",
-            "Certo. Domani ti chiama il Real Madrid."
+            "Perfetto. A questo punto metto il telefono in modalità aereo. Non vorrei che chiamasse il Real Madrid."
           ],
           [
             "FUORI CAMPO",
-            "Grise sorride, mentre sul telefono riparte il filmato della partita."
+            "Grise sorride, ma riporta il video indietro di qualche secondo."
           ],
           [
             "GRISE  /  PENSIERO",
-            "Ero libero sul sinistro. Ho perso l'occasione per riportarmi il pallone sul destro."
+            "Ce l'avevo sul sinistro. Per mettermela sul destro ho perso tutto il vantaggio."
           ],
           [
             "SAMI",
-            "È incredibile. Ne fai sette e continui a guardare quello che hai sbagliato."
+            "Hai fatto sette gol e stai riguardando quello che non hai fatto. Sei malato."
           ],
           [
             "GRISE",
-            "Perché quello dovevo farlo."
+            "Quello era il più facile. E proprio per questo mi dà fastidio."
           ],
           [
             "NICO",
-            "Ma goditela ogni tanto."
+            "Va bene il perfezionismo, ma se resti qui ti chiudono dentro."
           ],
           [
             "FUORI CAMPO",
-            "Il telefono vibra. Un messaggio da un mittente sconosciuto interrompe il filmato."
+            "Il telefono vibra. Il replay si interrompe: numero sconosciuto, una sola notifica."
           ],
           [
             "INVITO",
-            "SETTORE DI SELEZIONE BLUE LOCK — Candidato n. 9 — Marco. Convocazione straordinaria."
+            "BLUE LOCK — CONVOCAZIONE STRAORDINARIA. Marco, candidato n. 9."
+          ],
+          [
+            "FUORI CAMPO",
+            "Presentarsi all'ingresso del settore di selezione."
           ]
         ],
         "choices": [
-          "Rivedo l'occasione mancata.",
-          "Apro la notifica."
+          "Riguardo il tiro mancato.",
+          "Apro subito il messaggio."
         ],
         "reply": [
-          "Rivedo per un istante quel pallone sul sinistro. Poi apro il messaggio.",
-          "Interrompo il video. Apro la notifica."
+          "Ancora un replay. Il problema è sempre lo stesso: il sinistro. Poi apro la notifica.",
+          "Metto in pausa il video. Di sicuro non è il solito messaggio del gruppo."
         ],
         "background": "res://art/ch00/01_campetto.webp",
         "insert": "res://art/ch00/04_notifica.webp",
         "portrait": [
+          "",
           "",
           "",
           "",
@@ -102,6 +107,7 @@
           1,
           7,
           -1,
+          -1,
           -1
         ],
         "panels": [
@@ -113,16 +119,12 @@
           2,
           3,
           3,
+          3,
           2,
           3,
           2,
           4,
           5
-        ],
-        "choice_panel": 4,
-        "reply_panels": [
-          4,
-          4
         ],
         "vn": [
           null,
@@ -257,7 +259,32 @@
             ]
           },
           null,
-          null,
+          {
+            "background": "res://art/backgrounds/ch00/campetto.webp",
+            "actors": [
+              {
+                "character": "sami",
+                "pose": "smile",
+                "x": 0.19,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "nico",
+                "pose": "happy",
+                "x": 0.81,
+                "active": false,
+                "scale": 0.94
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.5,
+                "active": true,
+                "scale": 1
+              }
+            ]
+          },
           {
             "background": "res://art/backgrounds/ch00/campetto.webp",
             "actors": [
@@ -337,7 +364,13 @@
             ]
           },
           null,
+          null,
           null
+        ],
+        "choice_panel": 4,
+        "reply_panels": [
+          4,
+          4
         ]
       },
       {
@@ -347,56 +380,56 @@
         "lines": [
           [
             "SAMI",
-            "Cos'è?"
+            "Ti scrive il procuratore?"
           ],
           [
             "GRISE",
-            "Sembra una convocazione."
+            "Peggio, credo. Una convocazione."
           ],
           [
             "NICO",
-            "Per cosa?"
+            "Dove ti vogliono?"
           ],
           [
             "GRISE",
-            "Non lo so."
+            "Non c'è neanche scritto il nome di una squadra."
           ],
           [
             "SAMI",
-            "Fammela vedere."
+            "Aspetta, fammi leggere. Questa è interessante."
           ],
           [
             "FUORI CAMPO",
-            "Nico legge il messaggio."
+            "Nico si sporge verso lo schermo e scorre il messaggio."
           ],
           [
             "NICO",
-            "«Un programma riservato agli attaccanti». Bella questa. Quanto ti chiedono?"
+            "Programma riservato agli attaccanti... Scommetto che alla prossima pagina ti chiedono l'IBAN."
           ],
           [
             "GRISE",
-            "Niente. Vogliono che mi presenti all'ingresso."
+            "No. Dicono soltanto che devo presentarmi all'ingresso. E che il posto è già assegnato."
           ],
           [
             "SAMI",
-            "Magari hanno davvero visto come giochi."
+            "O è una truffa fatta bene, oppure qualcuno ti ha visto giocare sul serio."
           ],
           [
             "NICO",
-            "Se diventi famoso, ricordati chi ti faceva i passaggi."
+            "Se vai in televisione, comunque, la metà dei tuoi gol ha il mio copyright."
           ],
           [
             "FUORI CAMPO",
-            "Una navetta attende fuori dal campo. Grise prende la borsa e si avvicina al cancello."
+            "Una navetta aspetta oltre il cancello. Grise si carica la borsa in spalla."
           ]
         ],
         "choices": [
-          "Voglio vedere quanto valgo davvero.",
-          "Voglio incontrare qualcuno più forte di me."
+          "Voglio scoprire quanto valgo davvero.",
+          "Voglio giocare contro uno che mi renda la vita impossibile."
         ],
         "reply": [
-          "Grise si mette la borsa in spalla. È il momento di scoprire quanto vale davvero.",
-          "Grise si mette la borsa in spalla. Vuole capire fin dove può arrivare."
+          "Se qualcuno ha studiato il mio gioco, tanto vale scoprire che cosa ha visto.",
+          "Se fuori da qui esiste un attaccante più forte, voglio affrontarlo."
         ],
         "background": "res://art/ch00/05_convocazione.webp",
         "insert": "res://art/ch00/07_decisione.webp",
@@ -438,15 +471,6 @@
           6,
           6,
           7
-        ],
-        "choice_panel": 7,
-        "reply_panels": [
-          8,
-          8
-        ],
-        "recall": [
-          "Quel tiro mancato mi è rimasto in testa.",
-          "La notifica è arrivata proprio quando stavo per chiudere il video."
         ],
         "vn": [
           {
@@ -685,6 +709,15 @@
             ]
           },
           null
+        ],
+        "choice_panel": 7,
+        "reply_panels": [
+          8,
+          8
+        ],
+        "recall": [
+          "Quel pallone sul sinistro non mi era andato giù.",
+          "Stavo per chiudere il video. A quanto pare la serata è appena iniziata."
         ]
       },
       {
@@ -694,94 +727,96 @@
         "lines": [
           [
             "FUORI CAMPO",
-            "Le porte metalliche della struttura si aprono. Davanti a Grise, un'enorme sala."
+            "Le porte metalliche scorrono. La sala dall'altra parte è molto più grande di quanto Grise si aspettasse."
           ],
           [
             "FUORI CAMPO",
-            "Sul monitor appare Jinpachi Ego."
+            "Un volto compare sul monitor. Non sembra particolarmente impressionato dal nuovo arrivato."
           ],
           [
             "EGO",
-            "Marco. Numero nove. Sette gol in una partita."
+            "Marco Griselda. Candidato nove. 191 gol in 38 partite. Quindici volte MVP. Ti ho trovato, finalmente."
           ],
           [
             "GRISE",
-            "Vedo che ti sei informato."
+            "C'è anche quell'89 di overall. Già che ci siamo, facciamo le cose per bene."
           ],
           [
             "EGO",
-            "Ho visto anche gli avversari. Nessuno di loro aveva la velocità necessaria per chiuderti lo spazio."
-          ],
-          [
-            "EGO",
-            "Nessuno ti ha costretto a calciare con il piede debole."
+            "5,03 gol a partita, il 63,2% di vittorie. Bel profilo. Eppure hai perso dodici volte."
           ],
           [
             "FUORI CAMPO",
-            "Ego mostra il fermo immagine dell'occasione sbagliata."
+            "Ho guardato anche quelle."
           ],
           [
             "EGO",
-            "Questa è l'unica azione della tua partita che mi interessa."
+            "Quando ti chiudono il destro, la tua pericolosità diminuisce. Non è un dettaglio, se giochi da punta."
+          ],
+          [
+            "FUORI CAMPO",
+            "Ego ferma il video. È la stessa occasione che Grise ha rivisto in panchina."
+          ],
+          [
+            "EGO",
+            "Di tutta la partita, questo è il fotogramma che mi interessa."
           ],
           [
             "GRISE",
-            "Ho sbagliato un gol. Capita."
+            "Un errore su otto occasioni. Non mi sembra una tragedia."
           ],
           [
             "EGO",
-            "Certo. Ma non hai sbagliato il tiro. Hai rinunciato a tirare."
+            "Non hai sbagliato un tiro, Marco. Hai deciso di non tirare. È una differenza enorme."
           ],
           [
             "FUORI CAMPO",
-            "Silenzio."
+            "Per la prima volta, Grise non trova una risposta immediata."
           ],
           [
             "EGO",
-            "Voglio scoprire se sei un attaccante che segna quando può..."
+            "Segnare quando tutto va come vuoi è il mestiere di una punta."
           ],
           [
             "EGO",
-            "...oppure uno che riesce a segnare anche quando gli altri decidono che non deve farlo."
+            "Segnare quando chi ti marca ti costringe a fare ciò che detesti: quello è il motivo per cui sei qui."
           ],
           [
             "FUORI CAMPO",
-            "Isagi si avvicina."
+            "Un ragazzo si avvicina mentre Grise continua a fissare il fermo immagine."
           ],
           [
             "ISAGI",
-            "Sei nuovo? Io sono Yoichi Isagi."
+            "Yoichi Isagi. A giudicare dalla faccia, Ego ti ha già fatto il discorso di benvenuto."
           ],
           [
             "GRISE",
-            "Marco. Ma chiamami Grise."
+            "Marco. Grise, per tutti quelli che non mi stanno facendo un colloquio di lavoro."
           ],
           [
             "FUORI CAMPO",
-            "Rin passa accanto ai due."
+            "Rin passa accanto a loro senza rallentare."
           ],
           [
             "RIN",
-            "Avete intenzione di presentarvi per tutta la notte?"
+            "Avete finito con le pubbliche relazioni? Vorrei cominciare."
           ],
           [
             "EGO",
-            "Bene. Entrate nella gabbia."
+            "Ottimo. Entrate nella gabbia. Le presentazioni sono finite."
+          ],
+          [
+            "FUORI CAMPO",
+            "Le porte si chiudono alle loro spalle. Il pallone è immobile. Il segnale sta per partire."
           ]
         ],
-        "choices": [
-          "Chiedo il pallone.",
-          "Cerco una sponda.",
-          "Aspetto il primo errore."
-        ],
-        "reply": [
-          "Il pallone ti aspetta sul dischetto. Le porte si chiudono. Parte la sirena.",
-          "Dal fondo una voce chiama il tuo nome. Hai una sponda. Parte la sirena.",
-          "La palla rimbalza contro la rete. Hai un solo corridoio libero. Parte la sirena."
-        ],
+        "choices": [],
+        "reply": [],
         "background": "res://art/ch00/09_ingresso.webp",
         "insert": "res://art/ch00/15_gabbia.webp",
         "portrait": [
+          "",
+          "",
           "",
           "",
           "",
@@ -808,6 +843,7 @@
           8,
           0,
           8,
+          -1,
           8,
           -1,
           8,
@@ -821,7 +857,8 @@
           0,
           -1,
           -1,
-          8
+          8,
+          -1
         ],
         "panels": [
           9,
@@ -829,6 +866,7 @@
           10,
           10,
           10,
+          10,
           11,
           11,
           11,
@@ -837,17 +875,12 @@
           12,
           12,
           12,
+          13,
           13,
           13,
           13,
           14,
           14,
-          15
-        ],
-        "choice_panel": 15,
-        "reply_panels": [
-          15,
-          15,
           15
         ],
         "vn": [
@@ -913,6 +946,7 @@
               }
             ]
           },
+          null,
           {
             "background": "res://art/backgrounds/ch00/sala.webp",
             "actors": [
@@ -1134,8 +1168,11 @@
                 "scale": 0.94
               }
             ]
-          }
-        ]
+          },
+          null
+        ],
+        "choice_panel": 15,
+        "reply_panels": []
       }
     ],
     "quest": null,
@@ -1149,49 +1186,54 @@
     "reward": "Lettura delle corsie",
     "scenes": [
       {
+        "name": "Entrance Exam",
         "bg": "gabbia",
         "art": "sirena",
         "lines": [
           [
             "FUORI CAMPO",
-            "La gabbia. Le porte si chiudono alle spalle di Grise, Isagi e Rin. La sirena sopra i tre varchi annuncia la prova."
-          ],
-          [
-            "EGO",
-            "Qui non mi interessa quanti gol avete segnato nella vostra vita. Voglio vedere cosa fate quando avete pochi secondi per decidere."
-          ],
-          [
-            "GRISE",
-            "Quindi basta essere più veloci?"
-          ],
-          [
-            "ISAGI",
-            "Non necessariamente. Guarda Rin."
+            "Le porte della gabbia si chiudono. Grise, Isagi e Rin si dispongono davanti ai tre varchi."
           ],
           [
             "FUORI CAMPO",
-            "Rin osserva le posizioni degli avversari."
+            "Una sirena scandisce l'attesa."
+          ],
+          [
+            "EGO",
+            "Qui il tempo che vi serve per pensare è tempo regalato all'avversario. Voglio vedere cosa ne fate."
+          ],
+          [
+            "GRISE",
+            "Quindi, se parto prima degli altri, ho già vinto?"
           ],
           [
             "ISAGI",
-            "Non aspetta che si apra uno spazio. Si muove prima, perché sa dove si aprirà."
+            "Non è così semplice. Guarda Rin, un attimo."
+          ],
+          [
+            "FUORI CAMPO",
+            "Rin studia le posizioni senza muovere un piede."
+          ],
+          [
+            "ISAGI",
+            "Non guarda dov'è lo spazio adesso. Guarda dove finiranno gli altri fra un secondo."
           ],
           [
             "RIN",
-            "Se hai tempo di spiegarglielo, Isagi, sei già in ritardo."
+            "Isagi, se continui a fare il commentatore, ci toccherà aspettarti."
+          ],
+          [
+            "FUORI CAMPO",
+            "Grise smette di guardare soltanto il pallone. Adesso quell’attesa gli sembra molto meno innocente."
           ]
         ],
-        "choices": [
-          "Sfido Rin direttamente.",
-          "Studio i suoi movimenti."
-        ],
-        "reply": [
-          "Grise si mette sulla stessa linea di Rin. Vuole capire se riesce a sorprenderlo.",
-          "Grise resta un passo indietro e osserva lo sguardo di Rin, prima ancora che si muova."
-        ],
+        "choices": [],
+        "reply": [],
         "background": "res://art/bg/gabbia.webp",
         "insert": "res://art/cg/sirena.webp",
         "portrait": [
+          "",
+          "",
           "",
           "",
           "",
@@ -1202,24 +1244,28 @@
         ],
         "faces": [
           -1,
+          -1,
           8,
           1,
           -1,
           -1,
           -1,
+          -1,
           -1
         ],
-        "name": "Entrance Exam",
         "panels": [
           1,
           1,
           1,
           1,
+          1,
+          2,
           2,
           2,
           2
         ],
         "vn": [
+          null,
           null,
           {
             "background": "res://art/backgrounds/ch01/gabbia.webp",
@@ -1391,58 +1437,61 @@
                 "scale": 0.76
               }
             ]
-          }
+          },
+          null
         ],
         "choice_panel": 2,
-        "reply_panels": [
-          2,
-          2
-        ]
+        "reply_panels": []
       },
       {
+        "name": "Una differenza evidente",
         "bg": "spogliatoi",
         "art": "nastro_blu",
         "lines": [
           [
             "FUORI CAMPO",
-            "Dopo la prova a vuoto, Grise riprende fiato. Rin è immobile."
+            "Finita la prova a vuoto, Grise si piega sulle ginocchia. Rin sembra non aver nemmeno iniziato."
           ],
           [
             "GRISE",
-            "Sei sempre così simpatico?"
+            "Sei così anche quando vinci o oggi mi stai facendo un trattamento speciale?"
           ],
           [
             "RIN",
-            "Solo quando qualcuno mi fa perdere tempo."
+            "Quando vinco, di solito non devo spiegare perché."
           ],
           [
             "GRISE",
-            "Vedremo quando avrò il pallone."
+            "Aspetta che mi arrivi un pallone decente."
           ],
           [
             "RIN",
-            "È proprio questo il tuo problema. Continui a pensare a cosa farai quando avrai la palla. Io ho già deciso come togliertela."
+            "È lì che ti frego. Tu stai aspettando la palla. Io sto già scegliendo da che parte te la porto via."
           ],
           [
             "FUORI CAMPO",
-            "Isagi osserva Grise."
+            "Isagi osserva le posizioni, poi si rivolge a Grise."
           ],
           [
             "ISAGI",
-            "Non provare a batterlo nella cosa in cui è più forte. Costringilo a reagire a te."
+            "Non rincorrerlo. Costringilo a cambiare programma. Se gioca alle tue condizioni, anche lui deve improvvisare."
           ],
           [
             "RIN",
-            "Ho lasciato del nastro nello spogliatoio. Se lo usi, riportalo in dormitorio."
+            "Ah, e se ti serve il nastro nello spogliatoio, prendilo pure. Ma rimettilo a posto."
+          ],
+          [
+            "FUORI CAMPO",
+            "Non sono il magazziniere."
           ]
         ],
         "choices": [
-          "Gli lancio una sfida.",
-          "Gli prometto di restituire il nastro."
+          "La prossima volta ti faccio correre io.",
+          "Il nastro te lo riporto, tranquillo."
         ],
         "reply": [
-          "Grise: «Vediamo chi anticipa l'altro alla prossima sirena.» Rin accenna un sorriso.",
-          "Grise annuisce. Il rotolo blu lo aspetta nello spogliatoio."
+          "Grise: «Vediamo chi anticipa chi alla prossima sirena.» Rin alza appena un angolo della bocca.",
+          "Il rotolo blu è nello spogliatoio. Grise si ripromette di riportarlo in dormitorio."
         ],
         "background": "res://art/bg/spogliatoi.webp",
         "insert": "res://art/cg/nastro_blu.webp",
@@ -1454,11 +1503,8 @@
           "",
           "",
           "",
+          "",
           ""
-        ],
-        "recall": [
-          "Voglio costringere Rin a inseguirmi, non il contrario.",
-          "Rin guarda il varco prima che si apra. Devo ricordarmelo."
         ],
         "faces": [
           -1,
@@ -1468,10 +1514,11 @@
           -1,
           -1,
           -1,
+          -1,
           -1
         ],
-        "name": "Una differenza evidente",
         "panels": [
+          2,
           2,
           2,
           2,
@@ -1611,7 +1658,8 @@
                 "scale": 0.98
               }
             ]
-          }
+          },
+          null
         ],
         "choice_panel": 2,
         "reply_panels": [
@@ -1620,37 +1668,37 @@
         ]
       },
       {
+        "name": "La prima selezione",
         "bg": "gabbia",
         "art": "primo_varco",
         "lines": [
           [
             "EGO",
-            "Avete tre varchi da superare. Il tempo è limitato. Decidete come utilizzarlo."
+            "Tre varchi. Non vi avviso quando arriva quello utile. Se vedete un'apertura, sfruttatela."
           ],
           [
             "GRISE",
-            "Mi basta un'apertura."
+            "Me ne basta una fatta bene."
           ],
           [
             "EGO",
-            "Allora dimostramelo."
+            "Bene. Voglio vedere quanto vale quel «bene»."
           ],
           [
             "FUORI CAMPO",
-            "Il segnale di partenza si accende. Grise studia i tre varchi."
+            "Il segnale si accende. Per un istante Grise guarda Rin, poi torna ai varchi."
+          ],
+          [
+            "FUORI CAMPO",
+            "La sirena dà il via alla prova."
           ]
         ],
-        "choices": [
-          "Parto appena si apre un varco.",
-          "Seguo il ritmo degli altri."
-        ],
-        "reply": [
-          "Grise si prepara a scattare al primo varco libero.",
-          "Grise osserva Isagi e Rin. Questa volta cercherà di anticipare il ritmo."
-        ],
+        "choices": [],
+        "reply": [],
         "background": "res://art/bg/gabbia.webp",
         "insert": "res://art/cg/primo_varco.webp",
         "portrait": [
+          "",
           "",
           "",
           "",
@@ -1660,10 +1708,11 @@
           8,
           1,
           8,
+          -1,
           -1
         ],
-        "name": "La prima selezione",
         "panels": [
+          1,
           1,
           1,
           1,
@@ -1772,31 +1821,29 @@
               }
             ]
           },
+          null,
           null
         ],
         "choice_panel": 1,
-        "reply_panels": [
-          1,
-          1
-        ]
+        "reply_panels": []
       }
     ],
     "quest": [
       3,
       0,
       "Il rotolo blu",
-      "Prendi il nastro di Rin dalla panca. Portalo in dormitorio.",
-      "Sul comodino trovi un messaggio di Rin. «Il nove sa mantenere la parola.»"
+      "Recupera il rotolo di Rin dalla panca e riportalo in dormitorio.",
+      "Sul comodino c'è un messaggio di Rin: «Almeno sai rispettare una consegna.»"
     ],
     "post": [
-      "Rin  /  Almeno non sei completamente inutile.",
-      "Isagi  /  Hai aspettato di vedere lo spazio libero. Quando l'hai visto, era già troppo tardi."
+      "Rin  /  Non male. Quasi mi è toccato accelerare.",
+      "Isagi  /  Hai reagito al varco anziché anticiparlo. Te ne sei accorto? La prossima volta guarda un battito prima."
     ],
     "post_vn": {
       "win": [
         {
           "speaker": "RIN",
-          "text": "Almeno non sei completamente inutile.",
+          "text": "Non male. Quasi mi è toccato accelerare.",
           "background": "res://art/backgrounds/ch01/attesa.webp",
           "actors": [
             {
@@ -1821,68 +1868,12 @@
               "scale": 0.98
             }
           ]
-        },
-        {
-          "speaker": "GRISE",
-          "text": "È un complimento?",
-          "background": "res://art/backgrounds/ch01/attesa.webp",
-          "actors": [
-            {
-              "character": "rin",
-              "pose": "cold",
-              "x": 0.8,
-              "active": false,
-              "scale": 0.94
-            },
-            {
-              "character": "isagi",
-              "pose": "smile",
-              "x": 0.2,
-              "active": false,
-              "scale": 0.91
-            },
-            {
-              "character": "grise",
-              "pose": "provocative",
-              "x": 0.5,
-              "active": true,
-              "scale": 0.98
-            }
-          ]
-        },
-        {
-          "speaker": "RIN",
-          "text": "No.",
-          "background": "res://art/backgrounds/ch01/attesa.webp",
-          "actors": [
-            {
-              "character": "rin",
-              "pose": "cold",
-              "x": 0.8,
-              "active": true,
-              "scale": 0.94
-            },
-            {
-              "character": "isagi",
-              "pose": "neutral",
-              "x": 0.2,
-              "active": false,
-              "scale": 0.91
-            },
-            {
-              "character": "grise",
-              "pose": "smile",
-              "x": 0.5,
-              "active": false,
-              "scale": 0.98
-            }
-          ]
         }
       ],
       "loss": [
         {
           "speaker": "ISAGI",
-          "text": "Hai aspettato di vedere lo spazio libero. Quando l'hai visto, era già troppo tardi.",
+          "text": "Hai reagito al varco anziché anticiparlo. Te ne sei accorto? La prossima volta guarda un battito prima.",
           "background": "res://art/backgrounds/ch01/gabbia.webp",
           "actors": [
             {
@@ -1915,42 +1906,6 @@
               "scale": 0.76
             }
           ]
-        },
-        {
-          "speaker": "EGO",
-          "text": "Riprova. Ma questa volta cambia qualcosa.",
-          "background": "res://art/backgrounds/ch01/gabbia.webp",
-          "actors": [
-            {
-              "character": "ego",
-              "pose": "commanding",
-              "x": 0.5,
-              "active": true,
-              "scale": 0.9,
-              "monitor": true
-            },
-            {
-              "character": "isagi",
-              "pose": "neutral",
-              "x": 0.19,
-              "active": false,
-              "scale": 0.75
-            },
-            {
-              "character": "rin",
-              "pose": "focused",
-              "x": 0.81,
-              "active": false,
-              "scale": 0.78
-            },
-            {
-              "character": "grise",
-              "pose": "determined",
-              "x": 0.5,
-              "active": false,
-              "scale": 0.76
-            }
-          ]
         }
       ]
     }
@@ -1963,53 +1918,54 @@
     "reward": "Intesa di reparto",
     "scenes": [
       {
+        "name": "L'analisi di Ego",
         "bg": "sala_video",
         "art": "fermo_immagine",
         "lines": [
           [
             "FUORI CAMPO",
-            "Sala video. Sul monitor scorrono le azioni di Grise e le traiettorie dei difensori."
+            "Nella sala video scorrono gli stessi pochi secondi da tre angolazioni diverse."
           ],
           [
             "EGO",
-            "Tutti possiedono qualcosa che li distingue dagli altri. Isagi legge il campo. Rin controlla la partita."
+            "Isagi riconosce le geometrie della partita. Rin riesce a imporle. Tu hai qualcosa che loro non possiedono nella stessa misura."
           ],
           [
             "EGO",
-            "Tu, Grise, possiedi una buona capacità di finalizzazione."
+            "191 gol e 7,16 di media su 406 voti. Non è un incidente. Hai un destro che, nelle condizioni giuste, fa il suo lavoro."
           ],
           [
             "GRISE",
-            "Buona?"
+            "Fa il suo lavoro? Tutto qui?"
           ],
           [
             "EGO",
-            "Ti aspettavi che dicessi straordinaria?"
+            "Vuoi anche una coppa di partecipazione?"
           ],
           [
             "GRISE",
-            "Almeno eccellente."
+            "No, quella ce l'ho già da quando avevo dieci anni."
           ],
           [
             "EGO",
-            "Un'arma ha valore soltanto se puoi utilizzarla contro chi conosce la sua esistenza."
+            "Il tiro non è il problema. È il prezzo che paghi per arrivare al tiro: un controllo, una rincorsa, un difensore che ha già capito."
           ],
           [
             "FUORI CAMPO",
-            "Grise rivede il movimento del difensore: gli chiude il lato destro prima ancora che riceva."
+            "Sul monitor Grise riceve. Il marcatore gli chiude il destro un attimo prima."
           ],
           [
             "EGO",
-            "Finché possono prevederti, possono controllarti."
+            "Se il tuo avversario conosce il finale, non gli serve neppure guardare il resto dell'azione."
           ]
         ],
         "choices": [
-          "Punto sulla potenza.",
-          "Miglioro lo smarcamento."
+          "Allora gli cambio il finale.",
+          "Hai ragione. Gli sto facendo leggere il gioco in anticipo."
         ],
         "reply": [
-          "Grise vuole trovare lo spazio per sfruttare il suo tiro più potente.",
-          "Grise decide di muoversi prima della ricezione, per diventare meno prevedibile."
+          "Ego: «Bene. Spero che la prossima volta il finale lo scopra quando è troppo tardi.»",
+          "Ego: «Ammetterlo è un inizio. Ma non assegno punti per l’autocritica.»"
         ],
         "background": "res://art/bg/sala_video.webp",
         "insert": "res://art/cg/fermo_immagine.webp",
@@ -2035,7 +1991,6 @@
           -1,
           8
         ],
-        "name": "L'analisi di Ego",
         "panels": [
           1,
           1,
@@ -2240,62 +2195,61 @@
         ]
       },
       {
+        "name": "Isagi e il terzo uomo",
         "bg": "campo",
         "art": "triangolo",
         "lines": [
           [
             "ISAGI",
-            "Prova a immaginare questa situazione. Io ho il pallone, tu sei marcato. Cosa fai?"
+            "Facciamo una prova. Ho la palla, tu hai un uomo addosso. Dove vai?"
           ],
           [
             "GRISE",
-            "Vengo incontro."
+            "Mi avvicino, gliela chiedo sui piedi."
           ],
           [
             "ISAGI",
-            "E il difensore viene con te. Hai ricevuto il pallone, ma sei ancora marcato."
+            "E lui ti segue. Ti ho passato la palla, ma non ti ho dato un'occasione."
           ],
           [
             "GRISE",
-            "Quindi?"
+            "Allora mandamela direttamente in porta, già che ci sei."
           ],
           [
             "ISAGI",
-            "Non devi necessariamente liberarti per ricevere il primo passaggio. Devi liberarti per ricevere quello successivo."
+            "Guarda. Non è al primo passaggio che devi sparire. È mentre il pallone va al terzo uomo."
           ],
           [
             "FUORI CAMPO",
-            "Isagi dispone tre borracce come riferimenti sul campo, poi sposta il pallone verso Bachira. Si apre un triangolo."
+            "Isagi sistema tre borracce sul campo. Spostando il pallone verso Bachira, libera la linea opposta."
           ],
           [
             "BACHIRA",
-            "Ah, interessante! Quindi dobbiamo far ballare quei due?"
+            "Ah, quindi facciamo ballare il difensore e Grise entra quando perde il ritmo. Mi piace."
           ],
           [
             "ISAGI",
-            "Esatto. Grise, quando Bachira riceve, tu devi essere già in movimento."
+            "Quando Bachira riceve, il tuo primo passo deve essere già alle tue spalle."
           ],
           [
             "GRISE",
-            "E se invece Bachira tira?"
+            "E se a Bachira viene voglia di tirare?"
           ],
           [
             "BACHIRA",
-            "Allora ti toccherà ammirare il mio gol!"
+            "Allora cerca di fare una bella esultanza. La mia è già pronta."
           ],
           [
             "FUORI CAMPO",
-            "Grise si smarca senza aspettare la palla. La triangolazione apre una nuova corsia."
+            "Grise prova il movimento. Per la prima volta, arriva nello spazio senza che qualcuno debba aspettarlo."
+          ],
+          [
+            "FUORI CAMPO",
+            "Isagi e Bachira tornano in posizione. Quel varco, per Grise, non è più invisibile."
           ]
         ],
-        "choices": [
-          "Chiedo il passaggio diretto.",
-          "Costruisco una triangolazione."
-        ],
-        "reply": [
-          "Grise si prepara a ricevere e concludere prima che il difensore recuperi.",
-          "Isagi indica la seconda linea di passaggio. Bachira è già pronto a servire Grise."
-        ],
+        "choices": [],
+        "reply": [],
         "background": "res://art/bg/campo.webp",
         "insert": "res://art/cg/triangolo.webp",
         "portrait": [
@@ -2309,11 +2263,8 @@
           "",
           "",
           "",
+          "",
           ""
-        ],
-        "recall": [
-          "Se riesco a trovare mezzo metro, potrò usare tutta la mia potenza.",
-          "Il movimento prima del passaggio è la mia occasione."
         ],
         "faces": [
           -1,
@@ -2326,10 +2277,11 @@
           -1,
           1,
           -1,
+          -1,
           -1
         ],
-        "name": "Isagi e il terzo uomo",
         "panels": [
+          1,
           1,
           1,
           1,
@@ -2578,62 +2530,64 @@
               }
             ]
           },
+          null,
           null
         ],
         "choice_panel": 1,
-        "reply_panels": [
-          1,
-          1
+        "reply_panels": [],
+        "recall": [
+          "Se voglio cambiare il finale che il difensore si aspetta, è qui che devo cominciare.",
+          "Ego ha ragione su una cosa: devo smettere di annunciare la mia giocata."
         ]
       },
       {
+        "name": "Il 3 contro 3",
         "bg": "arena",
         "art": "tre_contro_tre",
         "lines": [
           [
             "FUORI CAMPO",
-            "TEAM GRISE: Grise, Isagi, Bachira. TEAM RIN: Rin, Barou, Nagi. Le squadre entrano in campo."
+            "Team Grise: Grise, Isagi e Bachira. Dall'altra parte Rin, Barou e Nagi."
           ],
           [
             "BAROU",
-            "Non aspettatevi che vi passi la palla."
+            "Il pallone passa da me. Chi vuole segnare se lo venga a prendere."
           ],
           [
             "NAGI",
-            "Che fatica. Possiamo finire in fretta?"
+            "Ma proprio tre contro tre dovevamo fare? Sembrava una giornata tranquilla."
           ],
           [
             "RIN",
-            "Fate quello che volete. Basta che non mi intralciate."
+            "Fate pure conversazione. Cercate solo di non chiudermi le linee di tiro."
           ],
           [
             "BACHIRA",
-            "Bella squadra. Sembra che si odino tutti."
+            "Che bel clima. Se litighiamo anche noi possiamo organizzare un sei contro zero."
           ],
           [
             "ISAGI",
-            "Non sottovalutarli. Ognuno di loro può segnare da solo."
+            "Non farti ingannare. A questi basta una sola disattenzione per chiudere l'azione."
           ],
           [
             "GRISE",
-            "Allora facciamo in modo che debbano preoccuparsi anche di noi."
+            "Allora gli togliamo il tempo di litigare. Yoichi, quando mi perdo di vista, cerca il varco."
           ],
           [
             "FUORI CAMPO",
-            "Sei azioni decisive, tra attacco e difesa. Grise osserva gli spazi e si prepara al primo turno."
+            "La squadra prende posizione. Grise fissa i tre avversari e cerca il tempo giusto per la prima combinazione."
+          ],
+          [
+            "FUORI CAMPO",
+            "Il fischio spegne le ultime provocazioni. La partita può cominciare."
           ]
         ],
-        "choices": [
-          "Attacco io il primo palo.",
-          "Attaccalo tu. Io arrivo dietro."
-        ],
-        "reply": [
-          "Isagi si allarga per trascinare il marcatore e liberare Grise.",
-          "Grise lascia il primo palo a Isagi e cerca la seconda linea."
-        ],
+        "choices": [],
+        "reply": [],
         "background": "res://art/bg/arena.webp",
         "insert": "res://art/cg/tre_contro_tre.webp",
         "portrait": [
+          "",
           "",
           "",
           "",
@@ -2651,10 +2605,11 @@
           -1,
           -1,
           1,
+          -1,
           -1
         ],
-        "name": "Il 3 contro 3",
         "panels": [
+          2,
           2,
           2,
           2,
@@ -2822,31 +2777,29 @@
               }
             ]
           },
+          null,
           null
         ],
         "choice_panel": 2,
-        "reply_panels": [
-          2,
-          2
-        ]
+        "reply_panels": []
       }
     ],
     "quest": [
       4,
       5,
       "Il terzo uomo",
-      "Recupera lo schema delle tre borracce. Ripetilo sul campo.",
-      "Isagi aggiunge una freccia verso il secondo palo. Avete una variante."
+      "Recupera lo schema delle tre borracce e portalo al campo. Prova a riconoscere il secondo passaggio.",
+      "Isagi aggiunge una freccia verso il secondo palo. «Ora vediamo se capiscono anche questa.»"
     ],
     "post": [
-      "Isagi  /  Il movimento senza palla ha fatto la differenza.",
-      "Rin  /  Hai un buon tiro. Peccato che non sia riuscito a utilizzarlo quando contava."
+      "Isagi  /  Stavolta il tuo movimento mi ha obbligato a cambiare la lettura. È proprio quello che volevo.",
+      "Rin  /  Il tiro c'è. Peccato che mi hai avvisato con mezzo secondo d'anticipo."
     ],
     "post_vn": {
       "win": [
         {
           "speaker": "ISAGI",
-          "text": "Il momento decisivo è stato quando hai continuato a correre senza pallone. Rin aveva già perso la tua posizione.",
+          "text": "Stavolta il tuo movimento mi ha obbligato a cambiare la lettura. È proprio quello che volevo.",
           "background": "res://art/backgrounds/ch02/campo.webp",
           "actors": [
             {
@@ -2871,40 +2824,12 @@
               "scale": 1
             }
           ]
-        },
-        {
-          "speaker": "GRISE",
-          "text": "E quando se n'è accorto, era troppo tardi.",
-          "background": "res://art/backgrounds/ch02/campo.webp",
-          "actors": [
-            {
-              "character": "isagi",
-              "pose": "smile",
-              "x": 0.19,
-              "active": false,
-              "scale": 0.94
-            },
-            {
-              "character": "bachira",
-              "pose": "happy",
-              "x": 0.81,
-              "active": false,
-              "scale": 0.94
-            },
-            {
-              "character": "grise",
-              "pose": "confident",
-              "x": 0.5,
-              "active": true,
-              "scale": 1
-            }
-          ]
         }
       ],
       "loss": [
         {
           "speaker": "RIN",
-          "text": "Hai un buon tiro. Peccato che non sia riuscito a utilizzarlo quando contava.",
+          "text": "Il tiro c'è. Peccato che mi hai avvisato con mezzo secondo d'anticipo.",
           "background": "res://art/backgrounds/ch02/campo.webp",
           "actors": [
             {
@@ -2929,90 +2854,34 @@
               "scale": 0.96
             }
           ]
-        },
-        {
-          "speaker": "ISAGI",
-          "text": "Adesso sappiamo esattamente cosa dobbiamo migliorare.",
-          "background": "res://art/backgrounds/ch02/campo.webp",
-          "actors": [
-            {
-              "character": "isagi",
-              "pose": "determined",
-              "x": 0.19,
-              "active": true,
-              "scale": 0.94
-            },
-            {
-              "character": "bachira",
-              "pose": "neutral",
-              "x": 0.81,
-              "active": false,
-              "scale": 0.94
-            },
-            {
-              "character": "grise",
-              "pose": "thinking",
-              "x": 0.5,
-              "active": false,
-              "scale": 1
-            }
-          ]
         }
       ],
       "draw": [
         {
-          "speaker": "ISAGI",
-          "text": "Non siamo riusciti a creare il vantaggio decisivo. Dobbiamo leggere meglio il prossimo spazio.",
+          "speaker": "RIN",
+          "text": "Il tiro c'è. Peccato che mi hai avvisato con mezzo secondo d'anticipo.",
           "background": "res://art/backgrounds/ch02/campo.webp",
           "actors": [
             {
-              "character": "isagi",
-              "pose": "thinking",
+              "character": "rin",
+              "pose": "provocative",
               "x": 0.19,
               "active": true,
               "scale": 0.94
             },
             {
-              "character": "bachira",
+              "character": "nagi",
               "pose": "neutral",
-              "x": 0.81,
+              "x": 0.5,
               "active": false,
-              "scale": 0.94
+              "scale": 0.92
             },
             {
               "character": "grise",
               "pose": "thinking",
-              "x": 0.5,
-              "active": false,
-              "scale": 1
-            }
-          ]
-        },
-        {
-          "speaker": "GRISE",
-          "text": "La prossima occasione la voglio trovare prima che arrivi il pallone.",
-          "background": "res://art/backgrounds/ch02/campo.webp",
-          "actors": [
-            {
-              "character": "isagi",
-              "pose": "focused",
-              "x": 0.19,
-              "active": false,
-              "scale": 0.94
-            },
-            {
-              "character": "bachira",
-              "pose": "neutral",
               "x": 0.81,
               "active": false,
-              "scale": 0.94
-            },
-            {
-              "character": "grise",
-              "pose": "determined",
-              "x": 0.5,
-              "active": true,
-              "scale": 1
+              "scale": 0.96
             }
           ]
         }
@@ -3027,49 +2896,50 @@
     "reward": "Piede debole +5",
     "scenes": [
       {
+        "name": "Il piede debole",
         "bg": "palestra",
         "art": "scarpa_sinistra",
         "lines": [
           [
             "FUORI CAMPO",
-            "Grise ricorda l'occasione persa al campetto: aveva spazio sul sinistro e aveva rinunciato a tirare."
+            "Quel pallone sul sinistro torna in mente a Grise. La rincorsa verso il destro, lo spazio chiuso, il tiro mai partito."
           ],
           [
             "RIN",
-            "Ancora."
+            "Di nuovo."
           ],
           [
             "GRISE",
-            "Non avevi niente di meglio da fare oggi?"
+            "Ma non avevi un'altra persona da tormentare, oggi?"
           ],
           [
             "RIN",
-            "Mi interessa capire quanto tempo ti serve per imparare una cosa elementare."
+            "Quella che ho davanti continua a offrirsi volontaria."
           ],
           [
             "GRISE",
-            "Con il destro quella palla entra."
+            "Con il destro da lì la metto dentro."
           ],
           [
             "RIN",
-            "E allora perché pensi che un difensore dovrebbe concederti il destro?"
+            "Fantastico. Ora convincici anche a lasciarti girare la palla sul destro."
           ],
           [
             "GRISE",
-            "Fammi un altro passaggio."
+            "Rimettimela. Stavolta non la sposto."
           ],
           [
             "RIN",
-            "Il tuo avversario non è obbligato a rispettare le tue preferenze."
+            "Finalmente. La difesa non legge il modulo in cui hai dichiarato il tuo piede preferito."
           ]
         ],
         "choices": [
-          "Insisto con il sinistro.",
-          "Accorcio il tempo di preparazione."
+          "Grazie, mister simpatia. Adesso rimettimela.",
+          "Hai ragione. Continua a servirmela finché non ci riesco."
         ],
         "reply": [
-          "Grise si prepara a calciare sul piede debole senza cambiare appoggio.",
-          "Grise riduce la rincorsa per preparare prima la conclusione."
+          "Rin: «Se ti avanza il fiato per fare battute, ti avanza anche quello per riprovare.»",
+          "Rin: «Finalmente una richiesta sensata.» Riprende il pallone."
         ],
         "background": "res://art/bg/palestra.webp",
         "insert": "res://art/cg/scarpa_sinistra.webp",
@@ -3093,7 +2963,6 @@
           1,
           -1
         ],
-        "name": "Il piede debole",
         "panels": [
           1,
           1,
@@ -3247,62 +3116,61 @@
         ]
       },
       {
+        "name": "La formula del gol",
         "bg": "sala_video",
         "art": "sette_cm",
         "lines": [
           [
             "FUORI CAMPO",
-            "Anri confronta due situazioni: tiro immediato e controllo prima della conclusione."
+            "Anri apre due riprese della stessa occasione: un tiro immediato e uno dopo il controllo."
           ],
           [
             "ANRI",
-            "Il tuo tiro è sufficientemente potente. Il problema è il tempo che impieghi per prepararlo."
+            "Il pallone parte forte in entrambi i casi. Ma qui hai aggiunto un movimento che ti costa l'intera occasione."
           ],
           [
             "GRISE",
-            "Quanto?"
+            "Quanto tempo ho perso?"
           ],
           [
             "ANRI",
-            "Abbastanza perché un difensore recuperi la posizione."
+            "Meno di un secondo. Abbastanza per trasformare un gol probabile in un tiro contro due uomini."
           ],
           [
             "ISAGI",
-            "Per questo utilizzo il tiro diretto. Se controllo il pallone, regalo all'avversario un'altra possibilità di fermarmi."
+            "Il mio tiro diretto nasce da questo. Non posso regalare un controllo a ogni difensore che incontro."
           ],
           [
             "GRISE",
-            "Quindi devo rinunciare alla potenza?"
+            "Quindi devo imparare a tirare con meno rincorsa?"
           ],
           [
             "ISAGI",
-            "No. Devi utilizzarla senza annunciare a tutti quello che stai per fare."
+            "A leggere prima, soprattutto. Non preparare il tiro quando arriva la palla: preparalo mentre sta arrivando."
           ],
           [
             "FUORI CAMPO",
-            "Sul monitor, il portiere ha più spazio per intervenire quando il tiro viene ritardato."
+            "Sul monitor il portiere chiude la traiettoria nell'intervallo tra il controllo e il tiro."
           ],
           [
             "GRISE",
-            "Un movimento in meno."
+            "Se tolgo quel tocco, lui non riesce a piantare il piede."
           ],
           [
             "ISAGI",
-            "Esatto. E un'opportunità in più."
+            "Esatto. La forza la tieni. È lui che deve rinunciare al tempo."
           ],
           [
             "ANRI",
-            "Se vuoi rivedere la tua prova, recupera il filmato in palestra e portamelo in sala video."
+            "Se vuoi rivedere il tuo appoggio sul sinistro, recupera quella registrazione in palestra. La confrontiamo qui."
+          ],
+          [
+            "FUORI CAMPO",
+            "Anri salva il fermo immagine. Grise rimane un istante a fissare il dettaglio del piede d’appoggio."
           ]
         ],
-        "choices": [
-          "Preparo il tiro prima di ricevere.",
-          "Studio il movimento del portiere."
-        ],
-        "reply": [
-          "Grise osserva la posizione del piede d'appoggio e anticipa la preparazione.",
-          "Grise cerca il momento in cui il portiere lascia libero un lato."
-        ],
+        "choices": [],
+        "reply": [],
         "background": "res://art/bg/sala_video.webp",
         "insert": "res://art/cg/sette_cm.webp",
         "portrait": [
@@ -3316,11 +3184,8 @@
           "",
           "",
           "",
+          "",
           ""
-        ],
-        "recall": [
-          "Devo dare al difensore un motivo per temere anche il mio sinistro.",
-          "Ridurre la preparazione mi regala un istante in più."
         ],
         "faces": [
           -1,
@@ -3333,10 +3198,11 @@
           -1,
           1,
           -1,
+          -1,
           -1
         ],
-        "name": "La formula del gol",
         "panels": [
+          2,
           2,
           2,
           2,
@@ -3585,54 +3451,56 @@
                 "scale": 1
               }
             ]
-          }
+          },
+          null
         ],
         "choice_panel": 2,
-        "reply_panels": [
-          2,
-          2
+        "reply_panels": [],
+        "recall": [
+          "Rin è insopportabile. Il problema è che, anche stavolta, ha ragione.",
+          "Non mi interessa quante volte devo riprovare. Voglio arrivare al punto in cui non ci penso più."
         ]
       },
       {
+        "name": "Blue Lock Man",
         "bg": "campo",
         "art": "guanto",
         "lines": [
           [
             "EGO",
-            "Il portiere conosce le tue abitudini. Non puoi sorprenderlo ripetendo ciò che hai sempre fatto."
+            "Il portiere ha già studiato il tuo destro. Ogni volta che ripeti la stessa preparazione gli confermi di aver studiato bene."
           ],
           [
             "GRISE",
-            "Allora gli darò qualcosa di nuovo da studiare."
+            "Ottimo. È ora di fargli buttare gli appunti."
           ],
           [
             "EGO",
-            "Prima supera il difensore con quattro cambi di lato. Poi affronta Blue Lock Man."
+            "Prima cambia lato, quattro volte. Poi attacca Blue Lock Man senza regalargli il tempo di sistemarsi."
           ],
           [
             "ISAGI",
-            "Quando vedi il guanto muoversi può essere già tardi. Scegli prima il tuo spazio."
+            "Occhio al momento in cui carichi. Se aspetti la parata per decidere dove calciare, hai già perso."
           ],
           [
             "GRISE",
-            "Questa volta so cosa voglio provare."
+            "Vediamo se oggi si ricorda che ho due piedi."
           ],
           [
             "EGO",
-            "Dimostralo sul campo."
+            "Risparmiami il pronostico. Mi interessa il risultato."
+          ],
+          [
+            "FUORI CAMPO",
+            "Il primo segnale si accende. Grise prende fiato e si prepara alla prova."
           ]
         ],
-        "choices": [
-          "Alleno il sinistro.",
-          "Cerco il tempo del tiro."
-        ],
-        "reply": [
-          "Grise sceglie di lavorare sul piede debole prima della prova.",
-          "Grise si concentra sulla velocità con cui prepara il tiro."
-        ],
+        "choices": [],
+        "reply": [],
         "background": "res://art/bg/campo.webp",
         "insert": "res://art/cg/guanto.webp",
         "portrait": [
+          "",
           "",
           "",
           "",
@@ -3646,10 +3514,11 @@
           8,
           -1,
           1,
-          8
+          8,
+          -1
         ],
-        "name": "Blue Lock Man",
         "panels": [
+          2,
           2,
           2,
           2,
@@ -3819,31 +3688,29 @@
                 "scale": 0.98
               }
             ]
-          }
+          },
+          null
         ],
         "choice_panel": 2,
-        "reply_panels": [
-          2,
-          2
-        ]
+        "reply_panels": []
       }
     ],
     "quest": [
       1,
       4,
       "Sette centimetri",
-      "Porta la ripresa del sinistro ad Anri in sala video.",
-      "Sul fermo immagine il piede d’appoggio ora punta in porta."
+      "Porta ad Anri la ripresa del sinistro. Confrontate la preparazione in sala video.",
+      "Sul fermo immagine, il piede d'appoggio punta finalmente verso la porta."
     ],
     "post": [
-      "Ego  /  Il tuo avversario ha un motivo in più per dubitare.",
-      "Ego  /  Rivedi la preparazione e cerca un'altra apertura."
+      "Ego  /  Adesso il difensore non può più considerare innocuo quel lato. È un progresso reale.",
+      "Ego  /  Hai cercato la soluzione quando l'occasione era già scaduta. Rivedi il momento della preparazione."
     ],
     "post_vn": {
       "win": [
         {
           "speaker": "EGO",
-          "text": "Non mi interessa che tu diventi ambidestro in una notte.",
+          "text": "Adesso il difensore non può più considerare innocuo quel lato. È un progresso reale.",
           "background": "res://art/backgrounds/ch00/sala.webp",
           "actors": [
             {
@@ -3869,70 +3736,12 @@
               "scale": 0.98
             }
           ]
-        },
-        {
-          "speaker": "EGO",
-          "text": "Mi interessa che la prossima volta il difensore abbia un motivo per dubitare.",
-          "background": "res://art/backgrounds/ch00/sala.webp",
-          "actors": [
-            {
-              "character": "ego",
-              "pose": "analytical",
-              "x": 0.5,
-              "active": true,
-              "scale": 0.94,
-              "monitor": true
-            },
-            {
-              "character": "isagi",
-              "pose": "smile",
-              "x": 0.79,
-              "active": false,
-              "scale": 0.93
-            },
-            {
-              "character": "grise",
-              "pose": "determined",
-              "x": 0.21,
-              "active": false,
-              "scale": 0.98
-            }
-          ]
-        },
-        {
-          "speaker": "GRISE",
-          "text": "Non dovrà più dare per scontato che tirerò col destro.",
-          "background": "res://art/backgrounds/ch00/sala.webp",
-          "actors": [
-            {
-              "character": "ego",
-              "pose": "neutral",
-              "x": 0.5,
-              "active": false,
-              "scale": 0.94,
-              "monitor": true
-            },
-            {
-              "character": "isagi",
-              "pose": "smile",
-              "x": 0.79,
-              "active": false,
-              "scale": 0.93
-            },
-            {
-              "character": "grise",
-              "pose": "confident",
-              "x": 0.21,
-              "active": true,
-              "scale": 0.98
-            }
-          ]
         }
       ],
       "loss": [
         {
           "speaker": "EGO",
-          "text": "Non sei obbligato a tirare più forte. Devi scegliere meglio quando e dove tirare.",
+          "text": "Hai cercato la soluzione quando l'occasione era già scaduta. Rivedi il momento della preparazione.",
           "background": "res://art/backgrounds/ch00/sala.webp",
           "actors": [
             {
@@ -3958,35 +3767,6 @@
               "scale": 0.98
             }
           ]
-        },
-        {
-          "speaker": "ISAGI",
-          "text": "Riproviamo. Cerca un'altra apertura prima di preparare il tiro.",
-          "background": "res://art/backgrounds/ch00/sala.webp",
-          "actors": [
-            {
-              "character": "ego",
-              "pose": "neutral",
-              "x": 0.5,
-              "active": false,
-              "scale": 0.94,
-              "monitor": true
-            },
-            {
-              "character": "isagi",
-              "pose": "speaking",
-              "x": 0.79,
-              "active": true,
-              "scale": 0.93
-            },
-            {
-              "character": "grise",
-              "pose": "determined",
-              "x": 0.21,
-              "active": false,
-              "scale": 0.98
-            }
-          ]
         }
       ]
     }
@@ -3999,57 +3779,58 @@
     "reward": "Movimento cieco",
     "scenes": [
       {
+        "name": "Due attaccanti, un obiettivo",
         "bg": "dormitorio",
         "art": "schema_mano",
         "lines": [
           [
             "FUORI CAMPO",
-            "Dormitorio, notte. Isagi e Grise osservano uno schema tattico disegnato su una lavagna."
+            "Dormitorio, notte. Grise e Isagi hanno riempito la lavagna di frecce. Quasi tutte finiscono davanti alla porta."
           ],
           [
             "GRISE",
-            "C'è una cosa che non capisco. Ego continua a parlare di egoismo, poi ci chiede di giocare insieme."
+            "Spiegami una cosa. Ego ci ripete che dobbiamo pensare a noi stessi e poi ci mette in coppia."
           ],
           [
             "ISAGI",
-            "Non è una contraddizione."
+            "Perché ha senso."
           ],
           [
             "GRISE",
-            "Spiegami."
+            "Per chi? Per quello che tira o per quello che gli deve passare la palla?"
           ],
           [
             "ISAGI",
-            "Io voglio segnare. Tu vuoi segnare. Se collaborare con te aumenta le mie possibilità, lo faccio."
+            "Per entrambi, finché vogliamo qualcosa che l'altro può aiutarci a ottenere."
           ],
           [
             "ISAGI",
-            "Ma quando vedrò un'occasione migliore, non ti aspetterò."
+            "Ma se vedo la porta aperta, non ti passo il pallone per cortesia."
           ],
           [
             "GRISE",
-            "Almeno sei sincero."
+            "Meno male. Pensavo che mi avresti fatto il discorso sull'amicizia."
           ],
           [
             "ISAGI",
-            "Mi aspetto lo stesso da te."
+            "E non mi offendo se fai lo stesso. Basta che tu faccia gol."
           ],
           [
             "GRISE",
-            "Affare fatto."
+            "Affare fatto. Se invece la mandi fuori, te lo ricordo fino a domani."
           ],
           [
             "FUORI CAMPO",
-            "Grise copia la freccia sulla lavagna: potrà portare lo schema al campo per provare una seconda combinazione."
+            "Grise ricopia l'ultima freccia. C'è ancora una variante che nessuno dei due ha provato."
           ]
         ],
         "choices": [
-          "Divento il finalizzatore.",
-          "Creo un'occasione per sorprendere Isagi."
+          "Quasi quasi mi fido di te, Yoichi.",
+          "Non abituarti ad avermi sempre dalla tua parte."
         ],
         "reply": [
-          "Grise si prepara a ricevere nello spazio libero e concludere.",
-          "Grise studia un movimento che costringa anche Isagi a cambiare lettura."
+          "Isagi: «Quasi? Da parte tua è praticamente una dichiarazione d’amore.»",
+          "Isagi: «Tranquillo. Prima o poi dovremo giocarci il posto.»"
         ],
         "background": "res://art/bg/dormitorio.webp",
         "insert": "res://art/cg/schema_mano.webp",
@@ -4077,7 +3858,6 @@
           1,
           -1
         ],
-        "name": "Due attaccanti, un obiettivo",
         "panels": [
           1,
           1,
@@ -4253,58 +4033,57 @@
         ]
       },
       {
+        "name": "Il punto cieco",
         "bg": "campo",
         "art": "cambio_passo",
         "lines": [
           [
             "FUORI CAMPO",
-            "Un avversario guarda il pallone mentre Grise si sposta alle sue spalle."
+            "Il difensore segue la palla con la testa. Grise si sposta verso la sua spalla opposta."
           ],
           [
             "ISAGI",
-            "Guarda la sua testa. Sta seguendo me."
+            "Vedi dove sta guardando? Sta controllando me, non te."
           ],
           [
             "GRISE",
-            "Quindi non mi vede."
+            "Finalmente un po' di privacy."
           ],
           [
             "ISAGI",
-            "Per adesso. Appena mi giro verso di te, capirà dove voglio passare."
+            "Per tre, forse quattro passi. Se ti cerco con gli occhi, gli regalo la tua posizione."
           ],
           [
             "GRISE",
-            "Allora non guardarmi."
+            "Allora guardami il meno possibile. Credo che ci riuscirai."
           ],
           [
             "FUORI CAMPO",
-            "Isagi sorride."
+            "Isagi abbassa lo sguardo sul pallone e sorride appena."
           ],
           [
             "ISAGI",
-            "Finalmente cominciamo a capirci."
+            "Ti fidi abbastanza da partire senza sapere quando passerò?"
           ],
           [
             "FUORI CAMPO",
-            "Grise cambia direzione e riceve nello spazio libero."
+            "Grise cambia direzione e arriva nel varco proprio mentre la palla attraversa la linea."
           ],
           [
             "ISAGI",
-            "(Tra sé) Se riesce a finalizzare da lì, posso utilizzare il suo movimento per distruggere la linea difensiva."
+            "Se riesce a concludere da lì, posso obbligare il difensore a scegliere quale dei due perde di vista."
           ],
           [
             "GRISE  /  PENSIERO",
-            "Se Isagi riesce a vedere quello spazio, posso arrivarci prima ancora che parta il passaggio."
+            "Se lui riesce a farmela arrivare senza guardarmi, io posso costringerlo a passare prima del previsto."
+          ],
+          [
+            "FUORI CAMPO",
+            "Isagi e Grise ripetono la combinazione. Stavolta non serve che si dicano quando partire."
           ]
         ],
-        "choices": [
-          "Taglio appena il difensore si gira.",
-          "Aspetto il segnale di Isagi."
-        ],
-        "reply": [
-          "Grise parte dalla spalla cieca del difensore.",
-          "Isagi indica la corsia libera e Grise anticipa il passaggio."
-        ],
+        "choices": [],
+        "reply": [],
         "background": "res://art/bg/campo.webp",
         "insert": "res://art/cg/cambio_passo.webp",
         "portrait": [
@@ -4317,11 +4096,8 @@
           "",
           "",
           "",
+          "",
           ""
-        ],
-        "recall": [
-          "Mi preparo a finalizzare prima che il marcatore mi ritrovi.",
-          "Voglio creare uno spazio che Isagi non si aspetta."
         ],
         "faces": [
           -1,
@@ -4333,10 +4109,11 @@
           -1,
           -1,
           -1,
+          -1,
           -1
         ],
-        "name": "Il punto cieco",
         "panels": [
+          2,
           2,
           2,
           2,
@@ -4426,31 +4203,13 @@
               }
             ]
           },
+          null,
           {
             "background": "res://art/backgrounds/ch02/campo.webp",
             "actors": [
               {
                 "character": "isagi",
                 "pose": "smile",
-                "x": 0.28,
-                "active": true,
-                "scale": 0.94
-              },
-              {
-                "character": "grise",
-                "pose": "smile",
-                "x": 0.72,
-                "active": false,
-                "scale": 1
-              }
-            ]
-          },
-          {
-            "background": "res://art/backgrounds/ch02/campo.webp",
-            "actors": [
-              {
-                "character": "isagi",
-                "pose": "speaking",
                 "x": 0.28,
                 "active": true,
                 "scale": 0.94
@@ -4502,54 +4261,56 @@
                 "scale": 1
               }
             ]
-          }
+          },
+          null
         ],
         "choice_panel": 2,
-        "reply_panels": [
-          2,
-          2
+        "reply_panels": [],
+        "recall": [
+          "Fidarsi di Isagi non significa rinunciare al proprio gol.",
+          "Per adesso vogliamo la stessa cosa. Tanto vale approfittarne."
         ]
       },
       {
+        "name": "La sfida",
         "bg": "arena",
         "art": "punto_cieco",
         "lines": [
           [
             "FUORI CAMPO",
-            "Grise e Isagi sono pronti a mettere in pratica la combinazione."
+            "Grise e Isagi tornano in posizione. Questa volta il difensore sa già che cosa hanno provato."
           ],
           [
             "EGO",
-            "Due giocatori intelligenti non producono necessariamente una buona coppia."
+            "Due giocatori capaci di leggere il campo possono finire a pestarsi i piedi."
           ],
           [
             "EGO",
-            "Voglio vedere se siete capaci di generare qualcosa che nessuno dei due riuscirebbe a creare da solo."
+            "Non voglio due buone giocate consecutive. Voglio una giocata che non esisterebbe senza l'altro."
           ],
           [
             "ISAGI",
-            "Cerchiamo il momento in cui il difensore deve scegliere chi seguire."
+            "Dobbiamo ottenere un istante in cui il marcatore non può coprirci entrambi."
           ],
           [
             "GRISE",
-            "E chiunque scelga, ha perso."
+            "Se resta con te, segno io. Se viene con me, mi devi almeno un assist morale."
           ],
           [
             "EGO",
-            "Prima seguite il segnale TAGLIA nella prova di smarcamento. Poi due passaggi e un gol nel due contro due."
+            "Vediamo se riconoscete quell'istante quando il ritmo cambia e i varchi si chiudono."
+          ],
+          [
+            "FUORI CAMPO",
+            "Il segnale parte. I due si scambiano un’occhiata: è il momento di dimostrarlo."
           ]
         ],
-        "choices": [
-          "Cambio direzione all'ultimo.",
-          "Ti lascio il primo passaggio."
-        ],
-        "reply": [
-          "Grise prepara il taglio dalla spalla cieca.",
-          "Isagi prende l'iniziativa e Grise si prepara a scattare."
-        ],
+        "choices": [],
+        "reply": [],
         "background": "res://art/bg/arena.webp",
         "insert": "res://art/cg/punto_cieco.webp",
         "portrait": [
+          "",
           "",
           "",
           "",
@@ -4563,10 +4324,11 @@
           8,
           -1,
           1,
-          8
+          8,
+          -1
         ],
-        "name": "La sfida",
         "panels": [
+          3,
           3,
           3,
           3,
@@ -4710,13 +4472,11 @@
                 "scale": 0.98
               }
             ]
-          }
+          },
+          null
         ],
         "choice_panel": 3,
-        "reply_panels": [
-          3,
-          3
-        ]
+        "reply_panels": []
       }
     ],
     "quest": [
@@ -4724,17 +4484,17 @@
       5,
       "Il segnale",
       "Copia la freccia sulla lavagna e portala al campo.",
-      "La freccia ora parte dal lato opposto. È pronta la seconda combinazione."
+      "La freccia parte dal lato opposto. Isagi ha già immaginato una seconda variante."
     ],
     "post": [
-      "Isagi  /  Avevi capito dove avrei messo il pallone.",
-      "Isagi  /  Cambiamo il segnale e riproviamo."
+      "Isagi  /  Pensavo di averti letto. Poi sei partito prima di me. È stato interessante.",
+      "Isagi  /  Non cambiamo tutto. Cambiamo il segnale e vediamo dove si apre la possibilità."
     ],
     "post_vn": {
       "win": [
         {
           "speaker": "ISAGI",
-          "text": "Avevi capito dove avrei messo il pallone.",
+          "text": "Pensavo di averti letto. Poi sei partito prima di me. È stato interessante.",
           "background": "res://art/backgrounds/ch02/campo.webp",
           "actors": [
             {
@@ -4750,56 +4510,6 @@
               "x": 0.72,
               "active": false,
               "scale": 1
-            }
-          ]
-        },
-        {
-          "speaker": "GRISE",
-          "text": "E tu avevi capito dove sarei andato.",
-          "background": "res://art/backgrounds/ch02/campo.webp",
-          "actors": [
-            {
-              "character": "isagi",
-              "pose": "smile",
-              "x": 0.28,
-              "active": false,
-              "scale": 0.94
-            },
-            {
-              "character": "grise",
-              "pose": "confident",
-              "x": 0.72,
-              "active": true,
-              "scale": 1
-            }
-          ]
-        },
-        {
-          "speaker": "EGO",
-          "text": "Una reazione chimica. Finalmente qualcosa di interessante.",
-          "background": "res://art/backgrounds/ch00/sala.webp",
-          "actors": [
-            {
-              "character": "ego",
-              "pose": "smug",
-              "x": 0.5,
-              "active": true,
-              "scale": 0.94,
-              "monitor": true
-            },
-            {
-              "character": "isagi",
-              "pose": "smile",
-              "x": 0.79,
-              "active": false,
-              "scale": 0.93
-            },
-            {
-              "character": "grise",
-              "pose": "smile",
-              "x": 0.21,
-              "active": false,
-              "scale": 0.98
             }
           ]
         }
@@ -4807,7 +4517,7 @@
       "loss": [
         {
           "speaker": "ISAGI",
-          "text": "Il difensore ha letto il nostro movimento prima del passaggio. Dobbiamo cambiare il segnale.",
+          "text": "Non cambiamo tutto. Cambiamo il segnale e vediamo dove si apre la possibilità.",
           "background": "res://art/backgrounds/ch02/campo.webp",
           "actors": [
             {
@@ -4820,27 +4530,6 @@
             {
               "character": "grise",
               "pose": "thinking",
-              "x": 0.72,
-              "active": false,
-              "scale": 1
-            }
-          ]
-        },
-        {
-          "speaker": "ISAGI",
-          "text": "Io attiro il marcatore. Tu taglia dalla sua spalla cieca appena guarda il pallone.",
-          "background": "res://art/backgrounds/ch02/campo.webp",
-          "actors": [
-            {
-              "character": "isagi",
-              "pose": "speaking",
-              "x": 0.28,
-              "active": true,
-              "scale": 0.94
-            },
-            {
-              "character": "grise",
-              "pose": "determined",
               "x": 0.72,
               "active": false,
               "scale": 1
@@ -4864,58 +4553,63 @@
         "lines": [
           [
             "FUORI CAMPO",
-            "Dall’esterno arriva il rumore del pubblico."
+            "Dal tunnel arriva un boato che fa vibrare le porte."
           ],
           [
             "GRISE",
-            "Si sente parecchio."
+            "Porca miseria. Dal televisore sembrava facesse meno rumore."
           ],
           [
             "ISAGI",
-            "Sei nervoso?"
+            "Ansia?"
           ],
           [
             "GRISE",
-            "Un po’. Non è esattamente il campetto del sabato."
+            "Un po'. Di solito le urla vengono da uno che protesta per un fallo laterale."
           ],
           [
             "ISAGI",
-            "Neanche per me."
+            "Sì. Qui mi sa che il pubblico non ci perdona neanche quello."
+          ],
+          [
+            "ISAGI",
+            "Sulle tribune ci sono gli osservatori dei club. Ognuno compila un dossier su chi scende in campo stasera."
           ],
           [
             "FUORI CAMPO",
-            "Rin si sistema i parastinchi."
+            "Rin stringe l'ultimo parastinco e si alza."
           ],
           [
             "RIN",
-            "Quando inizi a giocare, il pubblico sparisce."
+            "Alla prima azione smetti di sentirli. Se non succede, stai guardando dalla parte sbagliata."
           ],
           [
             "GRISE",
-            "E se sbaglio davanti a tutta quella gente?"
+            "E se sbaglio il primo pallone?"
           ],
           [
             "RIN",
-            "Allora sbagli davanti a tutta quella gente. Non vedo perché dovrebbe cambiarti qualcosa."
+            "Allora te ne arriva un secondo. O preferisci uscire prima del riscaldamento?"
           ],
           [
             "FUORI CAMPO",
-            "Isagi si alza."
+            "Isagi si alza, inspira e si sistema la maglia."
           ],
           [
             "ISAGI",
-            "Abbiamo già affrontato situazioni più difficili di questa. Solo che nessuno stava guardando."
+            "Ricordati quante volte abbiamo pensato di non farcela qui dentro. La partita non cambia solo perché qualcuno ha comprato il biglietto."
           ]
         ],
         "choices": [
-          "Affronto la pressione.",
-          "Mi concentro sulla squadra."
+          "Mi sa che da qui in poi il pubblico sarà il problema minore.",
+          "Ci sono. Un pallone alla volta."
         ],
         "reply": [
-          "Grise si concentra sul primo pallone.",
-          "Grise prende fiato accanto ai compagni."
+          "Isagi sorride. «Esatto. E non abbiamo bisogno di risolverla tutta al primo minuto.»",
+          "Rin si incammina verso l’uscita. «Allora smettila di pensarci e vieni.»"
         ],
         "portrait": [
+          "",
           "",
           "",
           "",
@@ -4939,9 +4633,11 @@
           -1,
           -1,
           -1,
+          -1,
           -1
         ],
         "panels": [
+          1,
           1,
           1,
           1,
@@ -5064,6 +4760,33 @@
               }
             ]
           },
+          {
+            "background": "res://art/backgrounds/ch05/tunnel.webp",
+            "fallback": "tunnel",
+            "actors": [
+              {
+                "character": "isagi",
+                "pose": "speaking",
+                "x": 0.2,
+                "active": true,
+                "scale": 0.91
+              },
+              {
+                "character": "grise",
+                "pose": "thinking",
+                "x": 0.5,
+                "active": false,
+                "scale": 1
+              },
+              {
+                "character": "rin",
+                "pose": "cold",
+                "x": 0.8,
+                "active": false,
+                "scale": 0.96
+              }
+            ]
+          },
           null,
           {
             "background": "res://art/backgrounds/ch05/tunnel.webp",
@@ -5146,33 +4869,7 @@
               }
             ]
           },
-          {
-            "background": "res://art/backgrounds/ch05/tunnel.webp",
-            "fallback": "tunnel",
-            "actors": [
-              {
-                "character": "isagi",
-                "pose": "determined",
-                "x": 0.2,
-                "active": true,
-                "scale": 0.91
-              },
-              {
-                "character": "grise",
-                "pose": "thinking",
-                "x": 0.5,
-                "active": false,
-                "scale": 1
-              },
-              {
-                "character": "rin",
-                "pose": "cold",
-                "x": 0.8,
-                "active": false,
-                "scale": 0.96
-              }
-            ]
-          },
+          null,
           {
             "background": "res://art/backgrounds/ch05/tunnel.webp",
             "fallback": "tunnel",
@@ -5214,38 +4911,42 @@
         "lines": [
           [
             "EGO",
-            "Finora avete giocato per superare una selezione. Oggi siete osservati da persone che vogliono capire quanto valete fuori da questa struttura."
+            "Fino a ieri vi osservavo io. Oggi c'è gente che può decidere se il vostro nome vale un contratto."
           ],
           [
             "ANRI",
-            "I vostri movimenti, le decisioni e la capacità di reagire agli errori saranno analizzati."
+            "Gli osservatori dei club registreranno anche ciò che fate lontano dalla palla: le scelte, i recuperi, quello che succede dopo un errore. Tutto finisce nel dossier che leggeranno prima di decidere."
           ],
           [
             "EGO",
-            "Il risultato conta. Ma se per ottenerlo sparite dalla partita, nessuno si ricorderà di voi."
+            "Non confondete una vittoria della squadra con una prova del vostro valore."
           ],
           [
             "FUORI CAMPO",
-            "Grise guarda il terreno di gioco."
+            "Potete anche vincere senza lasciare traccia."
+          ],
+          [
+            "FUORI CAMPO",
+            "Grise guarda l'erba illuminata oltre il tunnel."
           ],
           [
             "GRISE",
-            "Quindi non basta vincere."
+            "Quindi devo fare la differenza, non soltanto essere dalla parte giusta del tabellone."
           ],
           [
             "EGO",
-            "Esatto. Devi essere uno dei motivi per cui la tua squadra vince."
+            "Esatto. Fate in modo che, domani, il vostro nome entri nella discussione."
+          ],
+          [
+            "FUORI CAMPO",
+            "Grise si avvia verso la luce del campo. Il rumore del pubblico cresce a ogni passo."
           ]
         ],
-        "choices": [
-          "Mi assumo il rischio offensivo.",
-          "Cerco inizialmente di controllare la partita."
-        ],
-        "reply": [
-          "Grise si prepara a incidere nelle azioni offensive.",
-          "Grise si prepara a leggere le prime azioni e a mantenere il controllo."
-        ],
+        "choices": [],
+        "reply": [],
         "portrait": [
+          "",
+          "",
           "",
           "",
           "",
@@ -5259,9 +4960,13 @@
           -1,
           -1,
           -1,
+          -1,
+          -1,
           -1
         ],
         "panels": [
+          2,
+          2,
           2,
           2,
           2,
@@ -5354,40 +5059,8 @@
               }
             ]
           },
-          {
-            "background": "res://art/backgrounds/ch05/stadio.webp",
-            "fallback": "stadio",
-            "actors": [
-              {
-                "character": "bachira",
-                "pose": "happy",
-                "x": 0.13,
-                "active": false,
-                "scale": 0.84
-              },
-              {
-                "character": "isagi",
-                "pose": "focused",
-                "x": 0.37,
-                "active": false,
-                "scale": 0.94
-              },
-              {
-                "character": "grise",
-                "pose": "thinking",
-                "x": 0.62,
-                "active": true,
-                "scale": 1
-              },
-              {
-                "character": "rin",
-                "pose": "cold",
-                "x": 0.86,
-                "active": false,
-                "scale": 0.92
-              }
-            ]
-          },
+          null,
+          null,
           {
             "background": "res://art/backgrounds/ch05/controllo.webp",
             "fallback": "sala_video",
@@ -5443,16 +5116,14 @@
                 "scale": 0.98
               }
             ]
-          }
+          },
+          null
         ],
         "choice_panel": 2,
-        "reply_panels": [
-          2,
-          2
-        ],
+        "reply_panels": [],
         "recall": [
-          "Mi concentro sul primo pallone, anche davanti a tutto lo stadio.",
-          "Mi fido dei compagni per entrare nella partita."
+          "Forse il pubblico è davvero il problema minore. Isagi sembra pensarla allo stesso modo.",
+          "Un pallone alla volta. Non devo vincere la partita prima del fischio."
         ]
       },
       {
@@ -5462,34 +5133,33 @@
         "lines": [
           [
             "FUORI CAMPO",
-            "Campo illuminato, tribune gremite e giocatori schierati."
+            "Le squadre prendono posizione davanti alle tribune. Il rumore si abbassa per il fischio."
           ],
           [
             "BACHIRA",
-            "Finalmente qualcuno che può applaudire le mie giocate."
+            "Oh, guarda quanta gente. Sarebbe un peccato non farle vedere qualcosa di bello."
           ],
           [
             "ISAGI",
-            "Grise, ricordati il secondo palo."
+            "Grise. Se mi seguono sul primo palo, sai dove andare."
           ],
           [
             "GRISE",
-            "Se riesci a mettermela, non serve ricordarmelo."
+            "Se me la metti bene, ti faccio fare una bella figura."
           ],
           [
             "RIN",
-            "Parlate meno. Comincia la partita."
+            "Fischio. Tutti e due, concentratevi."
+          ],
+          [
+            "FUORI CAMPO",
+            "I giocatori prendono posizione. Il boato delle tribune accompagna l’inizio della partita."
           ]
         ],
-        "choices": [
-          "Attacco il secondo palo.",
-          "Leggo il primo movimento."
-        ],
-        "reply": [
-          "Grise si prepara a scattare verso la porta.",
-          "Grise osserva le posizioni prima del calcio d’inizio."
-        ],
+        "choices": [],
+        "reply": [],
         "portrait": [
+          "",
           "",
           "",
           "",
@@ -5501,9 +5171,11 @@
           -1,
           -1,
           -1,
+          -1,
           -1
         ],
         "panels": [
+          3,
           3,
           3,
           3,
@@ -5647,31 +5319,29 @@
                 "scale": 0.92
               }
             ]
-          }
+          },
+          null
         ],
         "choice_panel": 3,
-        "reply_panels": [
-          3,
-          3
-        ]
+        "reply_panels": []
       }
     ],
     "quest": [
       3,
       6,
       "Una voce sola",
-      "Recupera il numero di maglia e portalo nel tunnel.",
-      "La voce dello stadio pronuncia il tuo nome. Per la prima volta non guardi il tabellone."
+      "Recupera il numero della maglia e portalo nel tunnel.",
+      "Dagli altoparlanti arriva il nome di Grise. Per un momento il rumore diventa soltanto una voce."
     ],
     "post": [
-      "Il nome di Grise entra nel rapporto degli osservatori.",
-      "Gli osservatori valutano le azioni effettivamente disputate."
+      "Gli osservatori hanno segnato il nome del numero nove. Non soltanto il risultato della squadra.",
+      "Il dossier riporta le azioni disputate e la risposta alla pressione. Nessun errore viene cancellato dal tabellone."
     ],
     "post_vn": {
       "win": [
         {
           "speaker": "FUORI CAMPO",
-          "text": "Il nome di Grise appare tra i giocatori più interessanti della selezione.",
+          "text": "Gli osservatori hanno segnato il nome del numero nove. Non soltanto il risultato della squadra.",
           "background": "res://art/backgrounds/ch05/stadio.webp",
           "fallback": "stadio",
           "actors": [
@@ -5704,34 +5374,42 @@
               "scale": 0.92
             }
           ]
-        },
+        }
+      ],
+      "loss": [
         {
-          "speaker": "EGO",
-          "text": "Hai appena scoperto la differenza tra giocare bene e lasciare un’impressione. Adesso vediamo chi è disposto a investire su di te.",
-          "background": "res://art/backgrounds/ch05/controllo.webp",
-          "fallback": "sala_video",
+          "speaker": "FUORI CAMPO",
+          "text": "Il dossier riporta le azioni disputate e la risposta alla pressione. Nessun errore viene cancellato dal tabellone.",
+          "background": "res://art/backgrounds/ch05/stadio.webp",
+          "fallback": "stadio",
           "actors": [
             {
-              "character": "ego",
-              "pose": "analytical",
-              "x": 0.5,
-              "active": true,
-              "scale": 0.94,
-              "monitor": true
+              "character": "bachira",
+              "pose": "happy",
+              "x": 0.13,
+              "active": false,
+              "scale": 0.84
             },
             {
-              "character": "anri",
-              "pose": "neutral",
-              "x": 0.79,
+              "character": "isagi",
+              "pose": "focused",
+              "x": 0.37,
               "active": false,
-              "scale": 0.91
+              "scale": 0.94
             },
             {
               "character": "grise",
-              "pose": "focused",
-              "x": 0.21,
+              "pose": "thinking",
+              "x": 0.62,
+              "active": true,
+              "scale": 1
+            },
+            {
+              "character": "rin",
+              "pose": "cold",
+              "x": 0.86,
               "active": false,
-              "scale": 0.98
+              "scale": 0.92
             }
           ]
         }
@@ -5739,7 +5417,7 @@
       "draw": [
         {
           "speaker": "FUORI CAMPO",
-          "text": "Gli osservatori registrano il pareggio e valutano le singole azioni di Grise.",
+          "text": "Il dossier riporta le azioni disputate e la risposta alla pressione. Nessun errore viene cancellato dal tabellone.",
           "background": "res://art/backgrounds/ch05/stadio.webp",
           "fallback": "stadio",
           "actors": [
@@ -5770,104 +5448,6 @@
               "x": 0.86,
               "active": false,
               "scale": 0.92
-            }
-          ]
-        },
-        {
-          "speaker": "EGO",
-          "text": "Hai appena scoperto la differenza tra giocare bene e lasciare un’impressione. Adesso vediamo chi è disposto a investire su di te.",
-          "background": "res://art/backgrounds/ch05/controllo.webp",
-          "fallback": "sala_video",
-          "actors": [
-            {
-              "character": "ego",
-              "pose": "analytical",
-              "x": 0.5,
-              "active": true,
-              "scale": 0.94,
-              "monitor": true
-            },
-            {
-              "character": "anri",
-              "pose": "neutral",
-              "x": 0.79,
-              "active": false,
-              "scale": 0.91
-            },
-            {
-              "character": "grise",
-              "pose": "focused",
-              "x": 0.21,
-              "active": false,
-              "scale": 0.98
-            }
-          ]
-        }
-      ],
-      "loss": [
-        {
-          "speaker": "FUORI CAMPO",
-          "text": "Gli osservatori valutano le singole azioni di Grise, senza cambiare il risultato della partita.",
-          "background": "res://art/backgrounds/ch05/stadio.webp",
-          "fallback": "stadio",
-          "actors": [
-            {
-              "character": "bachira",
-              "pose": "happy",
-              "x": 0.13,
-              "active": false,
-              "scale": 0.84
-            },
-            {
-              "character": "isagi",
-              "pose": "focused",
-              "x": 0.37,
-              "active": false,
-              "scale": 0.94
-            },
-            {
-              "character": "grise",
-              "pose": "thinking",
-              "x": 0.62,
-              "active": true,
-              "scale": 1
-            },
-            {
-              "character": "rin",
-              "pose": "cold",
-              "x": 0.86,
-              "active": false,
-              "scale": 0.92
-            }
-          ]
-        },
-        {
-          "speaker": "EGO",
-          "text": "Hai appena scoperto la differenza tra giocare bene e lasciare un’impressione. Adesso vediamo chi è disposto a investire su di te.",
-          "background": "res://art/backgrounds/ch05/controllo.webp",
-          "fallback": "sala_video",
-          "actors": [
-            {
-              "character": "ego",
-              "pose": "analytical",
-              "x": 0.5,
-              "active": true,
-              "scale": 0.94,
-              "monitor": true
-            },
-            {
-              "character": "anri",
-              "pose": "neutral",
-              "x": 0.79,
-              "active": false,
-              "scale": 0.91
-            },
-            {
-              "character": "grise",
-              "pose": "focused",
-              "x": 0.21,
-              "active": false,
-              "scale": 0.98
             }
           ]
         }
@@ -5882,50 +5462,50 @@
     "reward": "Offerta di ingaggio",
     "scenes": [
       {
+        "name": "Le cinque filosofie",
         "bg": "sala_video",
         "lines": [
           [
             "EGO",
-            "Cinque ambienti. Cinque interpretazioni del calcio."
+            "Cinque club. E cinque modi completamente diversi di capire se siete degli attaccanti o soltanto delle persone con una maglia."
           ],
           [
             "EGO",
-            "La tua scelta determinerà quale parte di te verrà maggiormente alla prova."
+            "La scelta non vi renderà migliori da sola. Deciderà chi avrà il compito di mettervi in discussione."
           ],
           [
             "ANRI",
-            "Bastard München premia la razionalità. Manshine City punta sullo sviluppo fisico."
+            "Al Bastard München ogni gesto deve avere una ragione. Al Manshine City il corpo è costruito intorno all'idea di gioco."
           ],
           [
             "ANRI",
-            "FC Barcha punta sulla creatività, Ubers sulla tattica. A Paris X Gen i talenti si sfidano."
+            "Il Barcha cerca l'imprevisto. Ubers costruisce ogni occasione. Paris X Gen mette i talenti uno contro l'altro."
           ],
           [
             "GRISE",
-            "E quale pensi sia il migliore per me?"
+            "Tu, se fossi al mio posto, dove andresti?"
           ],
           [
             "EGO",
-            "Non ho intenzione di scegliere al posto tuo."
+            "Sono esattamente nel posto in cui si fanno domande del genere, Grise. Non in quello in cui si danno risposte comode."
           ],
           [
             "GRISE",
-            "Comodo."
+            "Ottimo. Servizio di orientamento impeccabile."
           ],
           [
             "EGO",
-            "Se vuoi una carriera in cui qualcun altro prenda tutte le decisioni, hai sbagliato struttura."
+            "Chi ha bisogno che gli scelgano la strada, poi non dovrebbe lamentarsi della destinazione."
+          ],
+          [
+            "FUORI CAMPO",
+            "Grise osserva i cinque schermi. Questa volta non cerca una risposta da Ego: vuole trovarla da solo."
           ]
         ],
-        "choices": [
-          "Mi fido della mia potenza.",
-          "Scelgo la lettura del campo."
-        ],
-        "reply": [
-          "Il mio destro costringe il portiere ad arretrare. Voglio capire come sfruttarlo.",
-          "Prima di guardare la porta, conto le maglie davanti a me."
-        ],
+        "choices": [],
+        "reply": [],
         "portrait": [
+          "",
           "",
           "",
           "",
@@ -5943,10 +5523,11 @@
           1,
           8,
           1,
-          8
+          8,
+          -1
         ],
-        "name": "Le cinque filosofie",
         "shots": [
+          1,
           1,
           1,
           1,
@@ -5958,68 +5539,69 @@
         ]
       },
       {
+        "name": "Michael Kaiser",
         "bg": "campo",
         "lines": [
           [
             "KAISER",
-            "Quindi tu saresti la novità di cui parlano."
+            "Ah. Finalmente conosco il famoso Grise."
           ],
           [
             "GRISE",
-            "Dipende da chi ne parla."
+            "Famoso? Mi sa che hai letto il gruppo sbagliato."
           ],
           [
             "KAISER",
-            "Isagi, soprattutto. Dice che hai un tiro interessante."
+            "Isagi continua a parlarmi di un nove da cinque gol a partita. Ha trovato un altro motivo per farsi venire il mal di testa."
           ],
           [
             "GRISE",
-            "Vuoi provarlo?"
+            "Mettiti in porta e scopri se ne vale la pena."
           ],
           [
             "KAISER",
-            "Che entusiasmo."
+            "Che bel coraggio. Vediamo se ti rimane."
           ],
           [
             "FUORI CAMPO",
-            "La rete si gonfia. Grise sta ancora cercando di seguire il movimento della gamba."
+            "Il pallone parte. La rete si gonfia prima che Grise riesca a ricostruire il movimento di Kaiser."
           ],
           [
             "KAISER",
-            "Vedi, il problema dei giocatori con un buon tiro è che spesso credono di essere speciali."
+            "Molti attaccanti hanno imparato a calciare forte. Alcuni, purtroppo, hanno concluso che questo li renda irresistibili."
           ],
           [
             "GRISE",
-            "E tu invece?"
+            "E a te chi ha detto che lo sei?"
           ],
           [
             "KAISER",
-            "Io non ho bisogno di crederci."
+            "Nessuno. Non ho bisogno del loro parere."
           ],
           [
             "ISAGI",
-            "Quello è il Kaiser Impact. La velocità con cui muove la gamba durante il tiro è assurda."
+            "Il Kaiser Impact. Guarda il fermo immagine: quando il portiere inizia a spostarsi, il pallone è già partito."
           ],
           [
             "GRISE",
-            "Bene."
+            "Ah. Adesso capisco."
           ],
           [
             "ISAGI",
-            "Bene?"
+            "Ti aspettavi una cosa del genere?"
           ],
           [
             "GRISE",
-            "Finalmente ho visto qualcosa che non so ancora fare."
+            "No. Ed è la prima volta oggi che sono contento di non aver capito come diavolo ha fatto."
           ]
         ],
         "choices": [
-          "Studio il suo tiro.",
-          "Guardo quando si libera."
+          "Quel tiro è assurdo. Glielo riconosco.",
+          "Adesso ho ancora più voglia di trovarmelo davanti."
         ],
         "reply": [
-          "Prima che il portiere sposti il peso, Kaiser ha già calciato.",
-          "Isagi ferma il video. Il varco dura un solo passo."
+          "Isagi: «Riconoscere quanto è forte non significa accettare di restare dietro.»",
+          "Isagi sorride. «Bene. A quanto pare non sono l’unico a cui dà fastidio.»"
         ],
         "portrait": [
           "",
@@ -6035,10 +5617,6 @@
           "",
           "",
           ""
-        ],
-        "recall": [
-          "La mia potenza conta solo se riesco a usarla in tempo.",
-          "Ho visto lo spazio. Ora devo arrivarci prima."
         ],
         "faces": [
           -1,
@@ -6055,7 +5633,6 @@
           -1,
           1
         ],
-        "name": "Michael Kaiser",
         "shots": [
           2,
           2,
@@ -6073,47 +5650,48 @@
         ]
       },
       {
+        "name": "L’ultima prova",
         "bg": "arena",
         "lines": [
           [
             "KAISER",
-            "Dimmi, piccolo egoista. Qual è la tua arma?"
+            "Allora, Grise. Cosa dovrei temere, quando ti troverò davanti?"
           ],
           [
             "GRISE",
-            "Segnare."
+            "Il fatto che non avrò nessun interesse a guardarti mentre segni."
           ],
           [
             "KAISER",
-            "Risposta banale."
+            "Una risposta molto elegante. Peccato che non sia un'arma."
           ],
           [
             "GRISE",
-            "Allora giudica il risultato, non la risposta."
+            "Allora ne riparliamo alla fine del provino."
           ],
           [
             "NOEL NOA",
-            "Non cercare di riprodurre il tiro di Kaiser. Non possiedi le sue caratteristiche."
+            "Grise, lascia stare il suo tiro. Se insegui un movimento che nasce da caratteristiche che non hai, stai scartando le tue."
           ],
           [
             "GRISE",
-            "Quindi cosa dovrei fare?"
+            "E con quello che ho, invece?"
           ],
           [
             "NOEL NOA",
-            "Dimostrare che le tue sono sufficienti."
+            "Costruisci una soluzione che funzioni anche quando Kaiser sa perfettamente che sta arrivando."
           ],
           [
             "GRISE  /  PENSIERO",
-            "La gabbia. Il sinistro. Il movimento senza palla. La sponda di Isagi."
+            "La gabbia. Il sinistro. I movimenti di Rin. Lo spazio che Isagi aveva visto prima di me."
           ],
           [
             "GRISE  /  PENSIERO",
-            "Non devo diventare Kaiser. Devo trovare un modo per segnare che sia soltanto mio."
+            "Non devo vincere una gara di Kaiser Impact. Mi serve un'occasione in cui il mio tiro sia la scelta che nessuno riesce più a impedire."
           ],
           [
             "EGO",
-            "Scegli il club per il tuo provino."
+            "Decidi dove vuoi metterlo alla prova. I cinque club stanno aspettando."
           ]
         ],
         "choices": [
@@ -6124,11 +5702,11 @@
           "Paris X Gen"
         ],
         "reply": [
-          "Hai scelto Bastard München. Il tuo prossimo colloquio riguarda efficienza e conclusione.",
-          "Manshine City ti aspetta. Il Master vuole trasformare il fisico in un vantaggio.",
-          "FC Barcha apre la porta. Dovrai spiegare come rendere imprevedibile il tuo gesto.",
-          "Ubers ti aspetta in sala video. Porta un piano, non solo il destro.",
-          "Paris X Gen ti chiama. Dimostra come guadagnare il primo metro."
+          "Bastard München. Noa ti aspetta. Ogni tentativo dovrà avere una ragione.",
+          "Manshine City. Chris Prince vuole sapere quanto puoi migliorare il tuo primo passo.",
+          "FC Barcha. Lavinho vuole capire se sai cambiare idea mentre stai già giocando.",
+          "Ubers. Snuffy ti aspetta in sala video. Porta un piano, non soltanto il destro.",
+          "Paris X Gen. Loki ti aspetta. Il primo metro dirà molto del tuo provino."
         ],
         "portrait": [
           "",
@@ -6154,7 +5732,6 @@
           1,
           8
         ],
-        "name": "L’ultima prova",
         "shots": [
           5,
           5,
@@ -6173,12 +5750,12 @@
       4,
       7,
       "Ultima ripresa",
-      "Prendi la registrazione e consegnala in arena prima del provino.",
-      "Gli osservatori hanno visto anche il movimento prima del tocco."
+      "Recupera la registrazione e consegnala in arena prima del provino.",
+      "Ora gli osservatori hanno anche la sequenza che precede la ricezione, non soltanto il tiro."
     ],
     "post": [
-      "Kaiser  /  Interessante. Almeno adesso non dovrò ricordarmi il tuo numero.",
-      "Grise  /  Ho riconosciuto lo spazio troppo tardi. Ora so dove guardare."
+      "Kaiser  /  Grise, giusto? Interessante. Almeno ora vale la pena ricordarsi il nome.",
+      "Grise  /  Ho riconosciuto troppo tardi l'istante utile. La prossima volta saprò dove guardare."
     ]
   },
   {
@@ -6189,53 +5766,54 @@
     "reward": "Contratto firmato",
     "scenes": [
       {
+        "name": "Il video",
         "bg": "ufficio",
         "art": "foglio",
         "lines": [
           [
             "FUORI CAMPO",
-            "Resta accesa una sola lampada. La punta della penna ha lasciato una piccola macchia sul foglio."
+            "Una lampada è rimasta accesa nell'ufficio. Sul contratto c'è una piccola macchia di inchiostro."
           ],
           [
             "EGO",
-            "Marco. Prima di leggere l’offerta guarda l’ultima pagina."
+            "Marco. Le condizioni economiche possono aspettare. Apri l'ultima pagina."
           ],
           [
             "GRISE",
-            "È il tabellino del sabato."
+            "Ma questo è il referto della partita di sabato."
           ],
           [
             "EGO",
-            "Hai contato i gol?"
+            "Quanti gol?"
           ],
           [
             "GRISE",
-            "Sei. Sul quarto tiro c’era una deviazione."
+            "Sette. Uno è autogol: l'ho tirato addosso a un difensore, sul quarto tiro."
           ],
           [
             "EGO",
-            "Ascolta l’audio fino alla fine."
+            "Riascolta gli ultimi due secondi."
           ],
           [
             "FUORI CAMPO",
-            "Oltre il rumore della rete si sente una risata. Poi qualcuno urla «Sette!»."
+            "Dopo la rete si sente una risata. Poi, da fuori campo, una voce urla: «Sette!»."
           ],
           [
             "GRISE  /  PENSIERO",
-            "Avevo sempre chiuso il video prima di quel punto."
+            "Avevo riguardato quel video venti volte, e non ero mai rimasto ad ascoltarlo fino in fondo."
           ],
           [
             "EGO",
-            "Vuoi vedere il replay?"
+            "Lo vuoi rivedere?"
           ]
         ],
         "choices": [
-          "Sì, un’ultima volta.",
-          "No, mi tengo l’audio."
+          "Sì. Un'ultima volta, poi basta.",
+          "No. Stavolta mi tengo l'audio."
         ],
         "reply": [
-          "Il pallone tocca il difensore. Stava già entrando.",
-          "La risata mi riporta al freddo della panchina e alle maglie bagnate."
+          "Il pallone sfiora il difensore. Stava già andando nello specchio. Sullo sfondo, qualcuno insiste: sette.",
+          "La risata mi riporta subito alla panchina fredda, alle borse e a quel gruppo di idioti."
         ],
         "background": "res://art/bg/ufficio.webp",
         "insert": "res://art/cg/foglio.webp",
@@ -6260,72 +5838,110 @@
           -1,
           2,
           8
-        ]
+        ],
+        "club_at": 8,
+        "club_lines": {
+          "munchen": [
+            [
+              "EGO",
+              "Noel Noa ha già letto il referto. Per lui il dato è uno solo: il momento in cui hai scelto di calciare."
+            ]
+          ],
+          "manshine": [
+            [
+              "EGO",
+              "Chris Prince ha già letto il referto. Dice che nel video il tuo primo passo è l'unica cosa ancora da sistemare."
+            ]
+          ],
+          "barcha": [
+            [
+              "EGO",
+              "Lavinho ha già visto il video. Dice che il settimo gol è l'unico in cui il difensore non sapeva cosa aspettarsi."
+            ]
+          ],
+          "ubers": [
+            [
+              "EGO",
+              "Marc Snuffy ha già annotato il referto. Dice che prima di ogni gol c'è un passaggio che nessuno ha mai contato."
+            ]
+          ],
+          "paris": [
+            [
+              "EGO",
+              "Julian Loki ha già guardato il video. Dice che nell'ultimo gol sei arrivato sul pallone un battito prima di tutti."
+            ]
+          ]
+        }
       },
       {
+        "name": "Una batteria all'1%",
         "bg": "spogliatoi",
         "art": "armadietto",
         "lines": [
           [
             "FUORI CAMPO",
-            "Apro l’armadietto per riprendere il telefono. La batteria è all’uno per cento."
+            "Grise apre l'armadietto. Sul telefono, in fondo allo schermo, resiste un miserabile uno per cento."
           ],
           [
             "GRISE",
-            "Tutto questo tempo e nessuno mi ha dato un caricatore."
+            "Mi avete fatto affrontare Kaiser e non siete riusciti a procurarmi un caricatore."
           ],
           [
             "ISAGI",
-            "Hai ancora una chiamata, giusto?"
+            "Hai ancora qualcuno da sentire, no?"
           ],
           [
             "GRISE",
-            "Sì. Se tiene la batteria."
+            "Se non si spegne prima. Io e questo telefono abbiamo lo stesso livello di resistenza."
           ],
           [
             "ISAGI",
-            "Che cosa dirai?"
+            "Hai già pensato a cosa raccontare?"
           ],
           [
             "GRISE  /  PENSIERO",
-            "Nella chat ci sono quarantasei messaggi e un sondaggio per il campo."
+            "Quarantasei messaggi. Ventidue sulla prenotazione del campo, almeno dieci completamente inutili."
           ],
           [
             "GRISE  /  PENSIERO",
-            "Cinque conferme. Manca una punta."
+            "Cinque conferme. A quanto pare gli manca ancora una punta."
           ],
           [
             "GRISE",
-            "Prima voglio sapere chi porta il pallone."
+            "Aspetta, prima devo capire chi porta il pallone. È il vero problema."
           ],
           [
             "ISAGI",
-            "Allora hai già deciso dove giochi sabato."
+            "Allora non serve chiederti cosa farai sabato prossimo."
           ],
           [
             "FUORI CAMPO",
-            "Sul telefono compare il simbolo rosso della batteria. Trovo un cavo sul fondo della borsa."
+            "Compare l'avviso di batteria scarica. Grise fruga nella borsa e trova un cavo."
           ],
           [
             "GRISE  /  PENSIERO",
-            "Avevo preparato un messaggio lunghissimo sul viaggio. Lo cancello."
-          ],
-          [
-            "GRISE",
-            "Bastano due parole."
+            "Avevo in mente di scrivergli tutto. Il viaggio, i gol, il contratto."
           ],
           [
             "FUORI CAMPO",
-            "Scrivo «Ci sono». Tengo il pollice sopra la freccia di invio."
+            "Rileggo la chat e cancello."
+          ],
+          [
+            "GRISE",
+            "No. Facciamo senza conferenza stampa."
+          ],
+          [
+            "FUORI CAMPO",
+            "Sul display, due parole e il pollice fermo sul tasto di invio: «Ci sono»."
           ]
         ],
         "choices": [
-          "Prenoto il campo.",
-          "Confermo subito la presenza."
+          "Prenoto il campo prima che lo faccia qualcun altro.",
+          "Invio subito: «Ci sono»."
         ],
         "reply": [
-          "Prenotazione confermata. Stesso campo, stessa ora.",
-          "Premo invio. La batteria si spegne prima della seconda spunta."
+          "Prenotazione confermata. Stesso campo, stesso orario. La logistica resta il vero boss finale.",
+          "Il messaggio parte. Lo schermo si spegne prima della seconda spunta."
         ],
         "background": "res://art/bg/spogliatoi.webp",
         "insert": "res://art/cg/armadietto.webp",
@@ -6337,18 +5953,14 @@
           "res://art/portraits/isagi_focus.webp",
           "",
           "",
-          "res://art/portraits/grise_neutral.webp",
+          "",
           "res://art/portraits/isagi_neutral.webp",
+          "",
           "",
           "",
           "",
           ""
         ],
-        "recall": [
-          "Ho rivisto il tiro fino alla fine. Ora posso chiudere il video.",
-          "Ho tenuto l’audio. Sabato voglio sentire quelle voci dal vivo."
-        ],
-        "added_at": 9,
         "faces": [
           -1,
           2,
@@ -6361,54 +5973,93 @@
           -1,
           -1,
           2,
+          -1,
           2,
           -1
-        ]
+        ],
+        "recall": [
+          "Ho guardato quel tiro fino alla fine. Adesso posso davvero chiudere il video.",
+          "Ho conservato l'audio. Sabato quelle voci voglio sentirle dal vivo."
+        ],
+        "club_at": 10,
+        "club_lines": {
+          "munchen": [
+            [
+              "FUORI CAMPO",
+              "Prima dell'avviso di batteria arriva un messaggio di Noel Noa: «Sabato scegli il momento. Il resto è rumore.»"
+            ]
+          ],
+          "manshine": [
+            [
+              "FUORI CAMPO",
+              "Prima dell'avviso di batteria arriva un messaggio di Chris Prince: «Dormi, mangia e sabato parti in equilibrio. Il primo metro è tuo.»"
+            ]
+          ],
+          "barcha": [
+            [
+              "FUORI CAMPO",
+              "Prima dell'avviso di batteria arriva un messaggio di Lavinho: «Sabato inventa qualcosa. Non dirmi cosa: sorprendi anche me.»"
+            ]
+          ],
+          "ubers": [
+            [
+              "FUORI CAMPO",
+              "Prima dell'avviso di batteria arriva un messaggio di Marc Snuffy: «Prima di sabato scrivi due soluzioni. Quella che serve è la seconda.»"
+            ]
+          ],
+          "paris": [
+            [
+              "FUORI CAMPO",
+              "Prima dell'avviso di batteria arriva un messaggio di Julian Loki: «Sabato arriva prima del pallone. Il resto lo vedo da lì.»"
+            ]
+          ]
+        }
       },
       {
+        "name": "La firma",
         "bg": "ufficio",
         "art": "firma",
         "lines": [
           [
             "EGO",
-            "Il club ha lasciato uno spazio libero sotto il tuo nome."
+            "Sotto il tuo nome è rimasto uno spazio libero."
           ],
           [
             "GRISE",
-            "Manca il numero?"
+            "Non avevamo già scelto un numero?"
           ],
           [
             "EGO",
-            "Quello era già sulla busta quando sei salito sulla navetta."
+            "Il nove era sulla convocazione. Quello che vuoi lasciare sul foglio dipende da te."
           ],
           [
             "FUORI CAMPO",
-            "Sul bordo del foglio qualcuno ha disegnato un sette a matita."
+            "Sul margine, accanto al contratto, qualcuno ha scarabocchiato un sette a matita."
           ],
           [
             "GRISE  /  PENSIERO",
-            "Penso a tutte le volte che mi hanno aspettato mentre cercavo un pallone oltre la recinzione."
+            "Ripenso a quando ci toccava scavalcare la recinzione perché avevo spedito il pallone fuori dal campo. E nessuno mi chiedeva di smettere di tirare."
           ],
           [
             "GRISE  /  PENSIERO",
-            "Penso alla prossima volta che lo riceverò sul sinistro."
+            "Sabato, se mi arriva di nuovo sul sinistro, non la sposto."
           ],
           [
             "GRISE",
-            "Ora posso firmare."
+            "Passami quella penna."
           ],
           [
             "EGO",
-            "A chi dedichi la firma?"
+            "Ultima formalità, Marco. A chi dedichi la firma?"
           ]
         ],
         "choices": [
-          "Alla squadra.",
-          "A chi ha tenuto il conto."
+          "A quelli che mi hanno sempre passato la palla.",
+          "A quelli che ancora discutono su quanti gol ho fatto."
         ],
         "reply": [
-          "Isagi appoggia una penna sul tavolo. «Allora lascia un posto anche a noi.»",
-          "Sul contratto, accanto al numero sette, qualcuno ha disegnato un punto interrogativo."
+          "Isagi appoggia la penna sul tavolo. «Allora, se un sabato vi manca qualcuno, fammi un fischio.»",
+          "Sul contratto, accanto al sette, qualcuno ha aggiunto un punto interrogativo. La discussione non è ancora chiusa."
         ],
         "background": "res://art/bg/ufficio.webp",
         "insert": "res://art/cg/firma.webp",
@@ -6431,7 +6082,47 @@
           2,
           2,
           8
-        ]
+        ],
+        "club_at": 7,
+        "club_lines": {
+          "munchen": [
+            [
+              "EGO",
+              "Bastard München ti vuole con una clausola sola: ogni tiro deve avere una ragione. Non è poco, Marco."
+            ]
+          ],
+          "manshine": [
+            [
+              "EGO",
+              "Manshine City mette il tuo nome accanto a un piano di lavoro: primo passo e sinistro. Niente scorciatoie."
+            ]
+          ],
+          "barcha": [
+            [
+              "EGO",
+              "FC Barcha ha lasciato in fondo al foglio una riga in bianco: «Sorprendici». Per ora è tutta la clausola."
+            ]
+          ],
+          "ubers": [
+            [
+              "EGO",
+              "Ubers allega due fogli di schemi. Il secondo, dice Snuffy, lo leggerai solo quando servirà."
+            ]
+          ],
+          "paris": [
+            [
+              "EGO",
+              "Paris X Gen ha scritto un solo numero sul foglio: quanti metri guadagni prima del pallone. Il resto lo scoprirete insieme."
+            ]
+          ]
+        },
+        "club_reply": {
+          "munchen": "Dal corridoio, Noel Noa annota la prima riga del tuo fascicolo: «Ogni tiro con una ragione.»",
+          "manshine": "Dal corridoio, Chris Prince fa un cenno: l'allenamento di lunedì parte dal primo metro.",
+          "barcha": "Dal corridoio, Lavinho ride: «Adesso sì che non so come finisce.»",
+          "ubers": "Dal corridoio, Marc Snuffy chiude il quaderno: la seconda soluzione è già scritta.",
+          "paris": "Dal corridoio, Julian Loki guarda l'orologio: «Sabato, un battito prima.»"
+        }
       }
     ],
     "quest": null,

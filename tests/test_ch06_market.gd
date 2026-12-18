@@ -34,10 +34,10 @@ func to_result(club:int,won:bool):
 	a.route()
 	for part in 2:
 		a.skip_lines()
-		a.choose(0)
+		if not a.current_scene().choices.is_empty(): a.choose(0)
 		a.next_line()
 	a.skip_lines()
-	a.choose(club)
+	if not a.current_scene().choices.is_empty(): a.choose(club)
 	a.next_line()
 	a.choose_master(0)
 	a.complete_master()

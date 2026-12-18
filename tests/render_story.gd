@@ -26,7 +26,7 @@ func run():
 	a.rhythm_continue()
 	for scene_id in 3:
 		a.skip_lines()
-		a.choose(1)
+		if not a.current_scene().choices.is_empty(): a.choose(1)
 		a.next_line()
 	await shot("03_block")
 	a.visit(1)

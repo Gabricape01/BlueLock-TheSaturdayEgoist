@@ -39,15 +39,16 @@ func run():
 			else:
 				check(a.layer.get_node("DialoguePicture").texture.resource_path==a.Art.CH04_PANELS[int(c.panels[n])-1],"narrative panel")
 			a.next_line()
-		var snapshot:Dictionary=a.state.duplicate(true)
-		for pick in c.choices.size():
-			a.state=snapshot.duplicate(true)
-			a.choose(pick)
-			check(a.line_label.text==c.reply[pick],"reply")
-			a.resume("auto")
-			check(a.line_label.text==c.reply[pick],"saved choice")
-		a.next_line()
-	check(count==21 and a.page=="brief","21 layered beats and trial briefing")
+		if not c.choices.is_empty():
+			var snapshot:Dictionary=a.state.duplicate(true)
+			for pick in c.choices.size():
+				a.state=snapshot.duplicate(true)
+				a.choose(pick)
+				check(a.line_label.text==c.reply[pick],"reply")
+				a.resume("auto")
+				check(a.line_label.text==c.reply[pick],"saved choice")
+			a.next_line()
+	check(count==20 and a.page=="brief","20 layered beats and trial briefing")
 	var snapshot:Dictionary=a.state.duplicate(true)
 	a.rhythm_level=0
 	check(a.story_level()==1,"from chapter 04 no Facile")
@@ -75,11 +76,11 @@ func run():
 	a.read_chapter(4)
 	for i in 3:
 		a.skip_lines()
-		a.choose(0)
+		if not a.current_scene().choices.is_empty(): a.choose(0)
 		a.next_line()
 	check(a.read_slot("auto")==before,"archive does not overwrite active save")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(a.prefix+"auto.json"))
 	a.queue_free()
 	await create_timer(0.25).timeout
-	if errors==0: print("PASS chapter 04: 21 layered beats, two outcome branches, archive and pair-drill handoff")
+	if errors==0: print("PASS chapter 04: 20 layered beats, two outcome branches, archive and pair-drill handoff")
 	quit(1 if errors else 0)

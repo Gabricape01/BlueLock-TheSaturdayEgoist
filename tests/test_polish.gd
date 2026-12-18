@@ -28,6 +28,7 @@ func run():
 		var sc=a.current_scene()
 		a.state.line=sc.lines.size()-4
 		a.state.erase("script_revision")
+		a.state.erase("story_revision")
 		if i==0: a.state.erase("chapter0_revision")
 		if i==1: a.state.erase("chapter1_revision")
 		if i==2: a.state.erase("chapter2_revision")
@@ -39,12 +40,18 @@ func run():
 		file.store_string(JSON.stringify(a.state))
 		file.close()
 		a.resume("auto")
-		check(a.state.line==(0 if i<=6 else sc.lines.size()),"legacy save migration %d"%i)
-		if i<=6: a.skip_lines()
+		check(a.state.line==0 and a.state.stage=="talk","legacy save migration %d"%i)
 		for pick in 2:
 			a.state.flags["decision_%d_0"%i]=pick
-			a.choose(0)
-			check(a.layer.get_node("Recall").text.ends_with(sc.recall[pick]),"memory %d %d"%[i,pick])
+			if not sc.has("recall"): continue
+			a.state.part=1
+			a.state.line=0
+			a.state.stage="talk"
+			a.dialogue()
+			check(a.layer.get_node("Recall").text.ends_with(sc.recall[pick]),"memory opens the scene %d %d"%[i,pick])
+			if not sc.choices.is_empty():
+				a.choose(0)
+				check(a.layer.get_node("Recall").text.ends_with(sc.recall[pick]),"memory %d %d"%[i,pick])
 	check(faces.size()==9,"all portraits used")
 	a.state.ch=5
 	a.state.wins=3
