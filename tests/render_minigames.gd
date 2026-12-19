@@ -73,6 +73,22 @@ func run():
 		if n.late: covered = n; break
 	play_until(r, covered.t - r.scroll_at(covered.t) * 0.5)
 	await shot("11_rhythm_covered_column")
+	# V9.15 extra tracks: menu, leaderboard and the hardest one at World Class
+	a.rhythm_pick = a.RHYTHM_CHARTS.find("x4_ego_assoluto")
+	a.minigames()
+	await shot("18_extra_menu")
+	a.rhythm_board(a.rhythm_pick, 1)
+	await shot("19_extra_board")
+	a.rhythm_level = 3
+	a.start_minigame("rhythm", "x4_ego_assoluto")
+	r = a.minigame
+	r.set_process(false)
+	r.use_audio = false
+	r.preview_left = 0.0
+	if r.player != null: r.player.stop()
+	play_until(r, r.phases[3].t + 6.0)
+	await shot("20_extra_ego_assoluto_world_class")
+	a.rhythm_level = 1
 	a.start_minigame("qte", "ch05_decisivo")
 	var q = a.minigame
 	q.set_process(false)

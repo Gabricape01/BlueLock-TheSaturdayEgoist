@@ -66,6 +66,10 @@ def next_side(rng, mode, prev, k, avoid):
         want = rng.choice([c for c in range(COLS) if abs(c - prev) >= 2])
     elif mode == "jack":  # same column twice, then away
         want = prev if k % 3 == 1 else rng.choice([c for c in range(COLS) if c != prev])
+    elif mode == "roll":  # 0 1 2 3 0 1 2 3 (or backwards): a fast sweep
+        want = [0, 1, 2, 3][k % 4] if (k // 8) % 2 == 0 else [3, 2, 1, 0][k % 4]
+    elif mode == "alt":  # left half, right half in turn: the two thumbs alternate
+        want = rng.choice((0, 1) if k % 2 == 0 else (2, 3))
     else:
         want = rng.choice([c for c in range(COLS) if c != prev])
     same_ok = mode in ("stair", "jack")
@@ -494,6 +498,51 @@ STORY = [
    {"step": 0.5, "name": "Il settimo", "intro": "Tutto insieme. Chiudi con il tiro.", "series": 3, "make": p_finale([S((53, 53), M(slide=0.05, double=0.06), RIN), S((53, 53), M(charge=0.06, foul=0.9), RIN), S((53, 53), M(jump=0.08, double=0.06), RIN)], 3), "mark": True}]},
 ]
 
+# Extra tracks (V9.15): outside the story, in Minigiochi > Ritmo and in the
+# leaderboard. Harder than the story: two rows per beat from the first phase,
+# faster songs and boards, longer series. Only quick tap combinations: single
+# tiles and doubles (never more than two at once), no long notes, slides,
+# jumps, covered columns or fouls.
+FAST = ("roll", "alt", "trill", "zig", "wide", "jack", "free", "stair")
+EXTRA = [
+ {"id": "x1_contropiede", "seed": 901, "chapter": 8, "extra": True, "title": "Extra 1 · Contropiede", "place": "campo", "tint": "2fd6ff",
+  "rival": "barou", "rival_pose": "arrogant", "bpm": 132, "scroll": 1.0, "scroll_end": 0.78, "duel_label": "Ripartenza",
+  "subtitle": "Livello extra. Ripartenza a tutta: due tessere per battito dall'inizio.", "win_text": "Contropiede chiuso", "lose_text": "Ti hanno ripreso",
+  "challenge": {"type": "combo", "value": 80}, "egoist": 0.14, "world": 0.14,
+  "phases": [
+   {"step": 0.5, "name": "Ripartenza", "intro": "Due tessere per battito da subito. Serie da 40.", "series": 2, "make": S((40, 42), contours=("roll", "alt", "trill", "zig"))},
+   {"step": 0.5, "name": "Doppio", "intro": "Doppie veloci: due colonne insieme, mai più di due.", "series": 2, "make": S((42, 44), M(double=0.12), FAST)},
+   {"step": 0.5, "name": "Spazio", "intro": "Salti larghi tra le colonne.", "series": 2, "make": S((42, 45), M(double=0.08), ("wide", "zig", "alt", "free"))},
+   {"step": 0.5, "name": "Porta", "intro": "Serie da 45. Chiudi con il tiro.", "series": 2, "make": p_finale([S((44, 45), M(double=0.1), FAST), S((45, 45), M(double=0.12), FAST)], 2)}]},
+ {"id": "x2_tiki_taka", "seed": 902, "chapter": 8, "extra": True, "title": "Extra 2 · Tiki-taka", "place": "palestra", "tint": "7dff5f",
+  "rival": "bachira", "rival_pose": "playful", "bpm": 138, "scroll": 0.98, "scroll_end": 0.76, "duel_label": "Uno-due",
+  "subtitle": "Livello extra. Passaggi di prima: trilli, ripetute e doppie.", "win_text": "Palla mai persa", "lose_text": "Bachira ti ha rubato palla",
+  "challenge": {"type": "perfect", "value": 0.7}, "egoist": 0.15, "world": 0.15,
+  "phases": [
+   {"step": 0.5, "name": "Di prima", "intro": "Trilli tra due colonne: alterna i pollici.", "series": 2, "make": S((42, 44), contours=("trill", "alt", "roll"))},
+   {"step": 0.5, "name": "Ripetute", "intro": "La stessa colonna due volte di fila, poi via.", "series": 2, "make": S((44, 46), M(double=0.08), ("jack", "trill", "alt", "zig"))},
+   {"step": 0.5, "name": "Triangoli", "intro": "Doppie e trilli insieme.", "series": 2, "make": S((45, 47), M(double=0.14), FAST)},
+   {"step": 0.5, "name": "Tiki-taka", "intro": "Serie da 48. Chiudi con il tiro.", "series": 2, "make": p_finale([S((46, 48), M(double=0.12), FAST), S((48, 48), M(double=0.12), ("jack", "trill", "wide", "roll"))], 2)}]},
+ {"id": "x3_raffica", "seed": 903, "chapter": 8, "extra": True, "title": "Extra 3 · Raffica", "place": "arena", "tint": "ff5f3a",
+  "rival": "kaiser", "rival_pose": "neutral", "bpm": 144, "scroll": 0.95, "scroll_end": 0.74, "duel_label": "Raffica",
+  "subtitle": "Livello extra. Kaiser tira a raffica: serie da 48-52.", "win_text": "Raffica respinta", "lose_text": "Kaiser ride",
+  "challenge": {"type": "combo", "value": 100}, "egoist": 0.16, "world": 0.16,
+  "phases": [
+   {"step": 0.5, "name": "Impact", "intro": "Spazzate da una parte all'altra.", "series": 2, "make": S((46, 48), contours=("roll", "stair", "zig", "alt"))},
+   {"step": 0.5, "name": "Doppio", "intro": "Doppie fitte, anche lontane.", "series": 2, "make": S((48, 50), M(double=0.15), FAST)},
+   {"step": 0.5, "name": "Kaiser", "intro": "Kaiser ti ruba la combo se sbagli.", "series": 2, "make": S((48, 50), M(double=0.1), FAST), "boss": True},
+   {"step": 0.5, "name": "Raffica", "intro": "Serie da 52. Chiudi con il tiro.", "series": 2, "make": p_finale([S((50, 52), M(double=0.14), FAST), S((52, 52), M(double=0.12), FAST)], 2), "boss": True}]},
+ {"id": "x4_ego_assoluto", "seed": 904, "chapter": 8, "extra": True, "title": "Extra 4 · Ego assoluto", "place": "stadio", "tint": "ffd23f",
+  "rival": "rin", "rival_pose": "cold", "bpm": 150, "scroll": 0.92, "scroll_end": 0.72, "duel_label": "Ego",
+  "subtitle": "Livello extra, il più difficile. Tutto veloce, serie da 52-56.", "win_text": "Ego assoluto", "lose_text": "Non ancora",
+  "challenge": {"type": "no_miss"}, "egoist": 0.17, "world": 0.17,
+  "phases": [
+   {"step": 0.5, "name": "Visione", "intro": "Serie da 52: ogni riga è diversa.", "series": 2, "make": S((52, 53), M(double=0.08), FAST)},
+   {"step": 0.5, "name": "Doppio", "intro": "Doppie a raffica: due pollici, mai di più.", "series": 2, "make": S((52, 54), M(double=0.16), FAST)},
+   {"step": 0.5, "name": "Rin", "intro": "Rin ti ruba la combo se sbagli.", "series": 2, "make": S((53, 55), M(double=0.12), ("wide", "jack", "zig", "free", "roll")), "boss": True},
+   {"step": 0.5, "name": "Ego", "intro": "Serie da 56. Chiudi con il tiro.", "series": 3, "make": p_finale([S((54, 56), M(double=0.14), FAST), S((54, 56), M(double=0.12), FAST), S((56, 56), M(double=0.16), FAST)], 3), "boss": True}]},
+]
+
 def series_stats(notes, lv):
     sub = [x for x in notes if x.get("min", 0) <= lv and "series" in x]
     sizes = {}
@@ -503,7 +552,7 @@ def series_stats(notes, lv):
 
 def write_chart(spec, music):
     notes, phases, end, bosses = build(spec)
-    data = {k: v for k, v in spec.items() if k not in ("phases", "seed", "music", "egoist", "world")}
+    data = {k: v for k, v in spec.items() if k not in ("phases", "seed", "music", "egoist", "world", "boss")}
     data["music"] = "res://story/minigames/music/%s.ogg" % spec["id"]
     stars_lv = calibrate(notes, spec)
     data.update({"lead_in": 2.0, "offset": 0.0, "row": ROW, "stars_by": "score", "stars": stars_lv[1], "stars_lv": stars_lv, "columns": COLS, "phases": phases, "boss": bosses, "notes": notes})
@@ -528,6 +577,6 @@ if __name__ == "__main__":
     only = [a for a in sys.argv[1:] if not a.startswith("--")]
     music = "--no-music" not in sys.argv
     os.makedirs(MUSIC, exist_ok=True)
-    for spec in CHARTS + STORY:
+    for spec in CHARTS + STORY + EXTRA:
         if only and spec["id"] not in only: continue
         write_chart(spec, music)

@@ -13,7 +13,10 @@ const FIELD = preload("res://gameplay/Training.tscn")
 const RHYTHM = preload("res://story/minigames/rhythm.gd")
 const QTE = preload("res://story/minigames/qte.gd")
 const RHYTHM_MATCH = preload("res://story/minigames/rhythm_match.gd")
-const RHYTHM_CHARTS = ["ch00_replay","ch01_varchi","ch02_terzo_uomo","ch03_cambi","ch04_punto_cieco","ch05_tunnel","ch06_munchen","ch06_manshine","ch06_barcha","ch06_ubers","ch06_paris","ch06_kaiser","ch07_settimo"]
+const RHYTHM_CHARTS = ["ch00_replay","ch01_varchi","ch02_terzo_uomo","ch03_cambi","ch04_punto_cieco","ch05_tunnel","ch06_munchen","ch06_manshine","ch06_barcha","ch06_ubers","ch06_paris","ch06_kaiser","ch07_settimo","x1_contropiede","x2_tiki_taka","x3_raffica","x4_ego_assoluto"]
+# Extra tracks (V9.15): outside the story, always open in Minigiochi > Ritmo and
+# in the leaderboard. Faster, only quick tap combinations (max two at once).
+const RHYTHM_EXTRA = ["x1_contropiede","x2_tiki_taka","x3_raffica","x4_ego_assoluto"]
 const QTE_PACKS = ["ch00_replay","ch02_terzo_uomo","ch04_punto_cieco","ch05_decisivo","ch06_kaiser"]
 const HERO = preload("res://assets/ui/grise.svg")
 const MENU_ART = preload("res://art/menu/sfondo_menu.webp")
@@ -586,7 +589,9 @@ func minigames():
 	var earned:=0
 	for id in RHYTHM_CHARTS: earned+=minigame_best(id)
 	var record:=board_best(pick_id,rhythm_level)
-	txt("Traccia %d di %d   ·   record %s"%[rhythm_pick+1,RHYTHM_CHARTS.size(),RHYTHM.format_points(record) if record>0 else "—"],472,378,334,36,15,PALE)
+	var where:="Traccia %d di %d"%[rhythm_pick+1,RHYTHM_CHARTS.size()-RHYTHM_EXTRA.size()]
+	if pick_id in RHYTHM_EXTRA: where="EXTRA %d di %d"%[RHYTHM_EXTRA.find(pick_id)+1,RHYTHM_EXTRA.size()]
+	txt("%s   ·   record %s"%[where,RHYTHM.format_points(record) if record>0 else "—"],472,378,334,36,15,GOLD if pick_id in RHYTHM_EXTRA else PALE)
 	btn("Classifica   %d/%d ★"%[earned,RHYTHM_CHARTS.size()*3],472,418,334,rhythm_board.bind(rhythm_pick,rhythm_level)).name="RhythmBoard"
 	btn("Livello   "+RHYTHM.LEVEL_NAMES[rhythm_level],472,482,334,cycle_rhythm_level).name="RhythmLevel"
 	txt(["Più tempo, meno note, 8 errori concessi.","5 errori di fila = duello perso.","Finestre strette, note più fitte.","Note velocissime, 3 errori di fila."][rhythm_level],472,540,334,36,15,PALE)
@@ -622,16 +627,18 @@ func rhythm_board(pick:int=-1,level:int=-1):
 	var sum:=txt("%d / %d ★"%[earned,RHYTHM_CHARTS.size()*3],820,24,270,44,24,GOLD)
 	sum.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	# Track list: best score at the selected level beside each title.
+	var dy:=mini(44,floori(580.0/RHYTHM_CHARTS.size()))
 	for i in RHYTHM_CHARTS.size():
 		var id:String=RHYTHM_CHARTS[i]
 		var title:=str(minigame_data("rhythm",id).get("title","?")).replace("Cap. ","")
-		var b:=btn(title,48,100+i*44,420,rhythm_board.bind(i,level),i==pick)
-		b.size.y=40
+		var b:=btn(title,48,100+i*dy,420,rhythm_board.bind(i,level),i==pick)
+		b.size.y=dy-4
 		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size",15)
+		b.add_theme_font_size_override("font_size",15 if dy>=40 else 13)
 		b.name="BoardTrack%d"%i
+		if id in RHYTHM_EXTRA: b.add_theme_color_override("font_color",GOLD)
 		var best:=board_best(id,level)
-		var right:=txt(RHYTHM.format_points(best) if best>0 else "—",300,100+i*44,152,40,15,GOLD if best>0 else Color("6d7d92"))
+		var right:=txt(RHYTHM.format_points(best) if best>0 else "—",300,100+i*dy,152,dy-4,15 if dy>=40 else 13,GOLD if best>0 else Color("6d7d92"))
 		right.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	var id:String=RHYTHM_CHARTS[pick]
 	var data:=minigame_data("rhythm",id)

@@ -48,6 +48,45 @@ func next_tap(r, after: float) -> Dictionary:
 
 const STORY_IDS := ["ch00_replay", "ch02_terzo_uomo", "ch04_punto_cieco", "ch06_munchen", "ch06_manshine", "ch06_barcha", "ch06_ubers", "ch06_paris", "ch06_kaiser", "ch07_settimo"]
 
+const EXTRA_IDS := ["x1_contropiede", "x2_tiki_taka", "x3_raffica", "x4_ego_assoluto"]
+
+func normale_rate(data: Dictionary) -> float:
+	var last: float = 0.0
+	for raw in data.notes: last = maxf(last, float(raw.b) + float(raw.get("len", 0.0)))
+	var probe = make(data, 1)
+	var rate: float = probe.notes.size() / (last * 60.0 / float(data.bpm))
+	probe.free()
+	return rate
+
+# V9.15 extra tracks: outside the story, harder and faster than every story
+# track, only quick tap combinations, never more than two tiles at once.
+func extra_tests() -> void:
+	var story_max := 0.0
+	for id in CHARTS + STORY_IDS: story_max = maxf(story_max, normale_rate(chart(id)))
+	var prev_rate := 0.0
+	for id in EXTRA_IDS:
+		var data := chart(id)
+		check(data.get("extra", false) and ResourceLoader.exists(str(data.get("music", ""))) and data.get("stars_lv", []).size() == 4, id + ": extra track with its own music and stars per level")
+		var plain := true
+		var rows := {}
+		for raw in data.notes:
+			if not str(raw.type) in ["tap", "double", "shot"] or raw.get("late", false) or raw.get("jump", false) or raw.has("len"): plain = false
+			var key := "%.3f" % float(raw.b)
+			rows[key] = int(rows.get(key, 0)) + 1
+		check(plain, id + ": only taps and doubles (no slides, long notes, jumps, fouls or covered columns)")
+		check(rows.values().all(func(c): return c <= 2), id + ": never more than two tiles at once")
+		check(data.music != chart("ch07_settimo").music and float(data.bpm) > float(chart("ch07_settimo").bpm), id + ": own song, faster than chapter 07")
+		var rate := normale_rate(data)
+		check(rate > story_max and rate > prev_rate and rate <= 5.5, id + " Normale %.2f notes/s: faster than the story (%.2f), still human" % [rate, story_max])
+		prev_rate = rate
+		for lvl in 4:
+			var r = RHYTHM.new()
+			r.setup(data, false, 0.0, lvl)
+			check(float(data.scroll_end) * RHYTHM.SCROLL_K[lvl] >= RHYTHM.MIN_SCROLL and float(data.scroll_end) < float(chart("ch07_settimo").scroll_end), id + " board faster than chapter 07, never past the readable limit at level %d" % lvl)
+			perfect(r)
+			check(r.done and r.star_count() == 3 and not r.knocked, id + " perfect run at level %d" % lvl)
+			r.free()
+
 func charge_tests() -> void:
 	# Charged shot: press starts the charge, the release is what is judged.
 	var r = make(chart("ch05_tunnel"))
@@ -423,6 +462,7 @@ func rhythm_tests() -> void:
 			if raw.type == "foul": fouls += 1
 	check(fouls > 0, "fouls stay as the do-not-touch note")
 	r.free()
+	extra_tests()
 	charge_tests()
 	slide_tests()
 	timing_tests()
@@ -652,8 +692,10 @@ func menu_tests() -> void:
 	a.shift_rhythm_pick(-1)
 	check(a.layer.find_child("RhythmTrack", true, false).text.contains("replay"), "track selector reaches chapter 00")
 	a.shift_rhythm_pick(-1)
-	check(a.layer.find_child("RhythmTrack", true, false).text.contains("settimo"), "track selector wraps to chapter 07")
-	a.shift_rhythm_pick(2)
+	check(a.layer.find_child("RhythmTrack", true, false).text.contains("Ego assoluto"), "track selector wraps to the last extra track")
+	a.shift_rhythm_pick(-4)
+	check(a.layer.find_child("RhythmTrack", true, false).text.contains("settimo"), "chapter 07 comes before the extra tracks")
+	a.shift_rhythm_pick(6)
 	for id in CHARTS:
 		a.start_minigame("rhythm", id)
 		check(a.page == "minigame" and is_instance_valid(a.minigame) and a.minigame.is_inside_tree(), "rhythm %s opens" % id)
@@ -684,7 +726,9 @@ func menu_tests() -> void:
 	check(a.page == "minigames" and a.layer.find_child("RhythmPlay", true, false).text.contains("★★★"), "exit returns to the menu with stars")
 	check(root.content_scale_size == Vector2i(1280, 720), "leaving the rhythm turns the game back to landscape")
 	a.rhythm_board(3, 1)
-	check(a.page == "rhythm_board" and a.layer.find_child("BoardRank0", true, false) != null and a.layer.find_child("BoardTrack12", true, false) != null, "leaderboard lists 13 tracks and the run just played")
+	check(a.page == "rhythm_board" and a.layer.find_child("BoardRank0", true, false) != null and a.layer.find_child("BoardTrack16", true, false) != null, "leaderboard lists 13 story tracks + 4 extra and the run just played")
+	var last_row: Control = a.layer.find_child("BoardTrack16", true, false)
+	check(last_row.position.y + last_row.size.y <= 700.0, "the 17 tracks fit the leaderboard")
 	check(a.board_best("ch03_cambi", 1) > 0 and a.layer.find_child("BoardLevel3", true, false) != null, "leaderboard reads the saved scores per level")
 	a.rhythm_board(3, 2)
 	check(a.layer.find_child("BoardRank0", true, false) == null, "empty level shows no runs")

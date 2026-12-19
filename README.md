@@ -2,6 +2,9 @@
 **Versione in sviluppo: V9.9.3 — storia tutta a Ritmo; V9.9.0 — minigiochi nella storia; V9.7.4 — scouting, asta e sfida conclusiva del capitolo 06; base V9.7.3 — Capitolo 06 Neo Egoist League. Baseline verificata: V9.6.1 ([CI #258](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49755603077)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape (il Ritmo gira in verticale) e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
 
+## V9.15.0 · Ritmo: 4 livelli extra
+In Minigiochi → Ritmo, dopo il cap. 07, quattro brani EXTRA sempre disponibili (Contropiede, Tiki-taka, Raffica, Ego assoluto): più veloci della storia, solo tessere singole e doppie, mai più di due dita. Stelle e classifica come gli altri brani.
+
 ## V9.14.0 · Serie più lunghe, PERFETTO sul bordo basso
 Serie 1,5 volte più lunghe in tutti i brani, stessa velocità. **Tocca quando il bordo basso della tessera arriva sulla linea**: PERFETTO. Un attimo prima, o in ritardo finché la linea non arriva a metà tessera: BUONO. Oltre: MANCATO.
 
