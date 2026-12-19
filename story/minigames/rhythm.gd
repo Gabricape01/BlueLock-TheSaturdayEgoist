@@ -1742,12 +1742,37 @@ func paint_slide(n: Dictionary, bottom: float, live: bool) -> void:
 	if not live: return
 	paint_held_fill(n, low, c0)
 	if n.moved: paint_held_fill(n, high, c1)
-	var turn := low.position.y
+	# the two tiles are ONE note: a slanted bridge joins them and a trail runs
+	# through both, bending at the turn, so it is clear where the thumb goes
+	var w := minf(n.ts - n.t, n.t + n.len - n.ts) * 0.6
+	var y0 := y_time(n.ts - w)
+	var y1 := y_time(n.ts + w)
+	var x0: float = LANE_X[n.side]
+	var x1: float = LANE_X[n.to]
+	var half := LANE_HALF * 0.62
+	var bridge := PackedVector2Array([Vector2(x0 - half, y0), Vector2(x0 + half, y0), Vector2(x1 + half, y1), Vector2(x1 - half, y1)])
+	if maxf(y0, y1) > LANE_TOP:
+		var clipped := Geometry2D.intersect_polygons(bridge, PackedVector2Array([Vector2(0, LANE_TOP), Vector2(W, LANE_TOP), Vector2(W, H), Vector2(0, H)]))
+		for poly in clipped:
+			canvas.draw_colored_polygon(poly, Color(VIOLET.lerp(Color.WHITE, 0.15), 0.95))
+	var now := t - latency
+	var from: float = maxf(n.t, now) if n.state == "holding" else n.t
+	var pts := PackedVector2Array()
+	for k in 25:
+		var time := lerpf(from, n.t + n.len, float(k) / 24.0)
+		var yy := y_time(time)
+		if yy < LANE_TOP: break
+		var kx := smoothstep(n.ts - w, n.ts + w, time)
+		pts.append(Vector2(lerpf(x0, x1, kx), minf(yy, H)))
+	if pts.size() >= 2:
+		canvas.draw_polyline(pts, Color(INK, 0.7), 16.0)
+		canvas.draw_polyline(pts, Color.WHITE, 8.0)
+	var turn := y_time(n.ts)
 	if turn > LANE_TOP + 20.0:
 		var dir := 1.0 if n.to > n.side else -1.0
-		var mid := (LANE_X[n.side] + LANE_X[n.to]) * 0.5
-		var a := 30.0
-		canvas.draw_colored_polygon(PackedVector2Array([Vector2(mid + dir * a, turn), Vector2(mid - dir * a * 0.6, turn - a), Vector2(mid - dir * a * 0.6, turn + a)]), Color.WHITE)
+		var mid := (x0 + x1) * 0.5
+		var a := 34.0
+		canvas.draw_colored_polygon(PackedVector2Array([Vector2(mid + dir * a, turn), Vector2(mid - dir * a * 0.6, turn - a), Vector2(mid - dir * a * 0.6, turn + a)]), GOLD)
 	if n.state == "holding" and not n.moved:
 		var ready: bool = (t - latency) >= n.ts - SLIDE_EARLY
 		canvas.draw_string(font, Vector2(LANE_X[n.to] - LANE_HALF, hit_y - 24), "SCIVOLA QUI" if ready else "TIENI", HORIZONTAL_ALIGNMENT_CENTER, LANE_HALF * 2.0, 22, GREEN if ready else GOLD)
