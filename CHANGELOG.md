@@ -1,5 +1,16 @@
 # Changelog
 
+## V9.15.0 · Ritmo: 4 livelli extra
+
+Richiesta di Gabri dopo V9.14: 3-4 livelli fuori dalla storia, più difficili e più veloci, senza scatti, solo combinazioni veloci di tasti, mai più di 2 tasti insieme.
+- **4 brani extra** in Minigiochi → Ritmo (dopo il cap. 07, frecce ◀ ▶) e in Classifica, **sempre disponibili** (non serve finire la storia), in oro, "EXTRA n di 4": Extra 1 · Contropiede (132 BPM, Barou), Extra 2 · Tiki-taka (138, Bachira), Extra 3 · Raffica (144, Kaiser ruba la combo), Extra 4 · Ego assoluto (150, Rin ruba la combo). Non cambiano storia né salvataggi.
+- **Solo tessere singole e doppie** (più il tiro finale a due colonne): niente scatti, tenute, tiri caricati, muri, colonne coperte o falli. Mai più di 2 tessere nella stessa riga (controllato da test).
+- **Più veloci della storia**: due tessere per battito dalla prima fase, tavola più rapida (Normale da 1,0→0,78 s di corsia a 0,92→0,72 s; cap. 07 1,1→0,8), mai sotto il limite di leggibilità 0,62 s. Densità a Normale 4,3 / 4,6 / 4,8 / 5,3 tessere/s (storia max 3,3); World Class fino a ~6,1. Serie da 40-45 (Extra 1) fino a 52-56 (Extra 4), ~60-88 note con i doppi di Egoist/World Class. Nuove figure: "roll" (spazzata 0-1-2-3) e "alt" (metà sinistra / metà destra, i pollici si alternano). Durata 90-115 s.
+- Stelle a punteggio, sfida per la ★3 e classifica come gli altri brani. Timing invariato (PERFETTO sul bordo basso), tessere attaccate.
+- **Musiche nuove** (generate, una per brano): dark electro, funk-pop con clave, electro rock frigio, orchestrale epico. Non ascoltate da me.
+- Classifica: righe più basse quando i brani sono più di 13, così 17 entrano nello schermo.
+Test headless in locale (Godot 4.6): test_minigames 311 PASS (nuovi controlli extra), test_adventure 98, test_story_rhythm 62, test_rhythm_match 69, test_hero 100, test_polish 34; render minigiochi 20 catture (3 nuove: menu, classifica, Extra 4 World Class). Brani storia rigenerati identici. Nessuna prova su dispositivo.
+
 ## V9.14.0 · Serie più lunghe, PERFETTO sul bordo basso
 
 Prova di Gabri su V9.13.0: velocità giusta, servono combo più lunghe e un timing diverso.
