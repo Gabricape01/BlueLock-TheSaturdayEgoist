@@ -735,12 +735,13 @@ func play_endless_from_board():
 	start_endless()
 	endless_from_board=true
 
-# Two-player duel (V9.17): one phone in landscape, half screen each, same
+# Two-player duel (V9.17.1): one phone in portrait, split in a bottom and a
+# top half (the top one turned 180°), same
 # extra track (tap and doubles only); more points at the end wins.
 func duel_menu():
 	remove_minigame()
 	screen("duel_menu","DUELLO 2 GIOCATORI")
-	var rules:=["Telefono in orizzontale: GIOCATORE 1 a sinistra, GIOCATORE 2 a destra.","Quattro colonne a testa, stesse tessere per tutti e due, solo tocchi.","Nessuno viene eliminato: a fine brano vince chi ha più punti."]
+	var rules:=["Telefono in verticale sul tavolo, uno di fronte all'altro: GIOCATORE 1 la metà in basso, GIOCATORE 2 la metà in alto.","Quattro colonne a testa, le tessere scendono verso di te. Stesse tessere per tutti e due, solo tocchi.","Nessuno viene eliminato: a fine brano vince chi ha più punti."]
 	for i in rules.size(): txt(rules[i],64,100+i*34,1150,32,19,Color.WHITE if i<2 else GOLD)
 	for i in RHYTHM_EXTRA.size():
 		var data:=minigame_data("rhythm",RHYTHM_EXTRA[i])

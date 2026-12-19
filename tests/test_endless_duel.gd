@@ -201,7 +201,9 @@ func duel_tests() -> void:
 			if v > 2: ok = false
 		r.free()
 		check(ok, "duel: %s is tap/double only (final shot = double), two thumbs per player" % id)
-	check(DUEL.slot_of(10.0) == [0, 0] and DUEL.slot_of(630.0) == [0, 3] and DUEL.slot_of(650.0) == [1, 0] and DUEL.slot_of(1279.0) == [1, 3], "duel: left half player 1, right half player 2, four columns each")
+	check(DUEL.slot_of(Vector2(10, 1270)) == [0, 0] and DUEL.slot_of(Vector2(710, 1000)) == [0, 3], "duel: bottom half is player 1, four columns left to right")
+	check(DUEL.slot_of(Vector2(710, 10)) == [1, 0] and DUEL.slot_of(Vector2(10, 300)) == [1, 3], "duel: top half is player 2, board turned 180° (columns mirrored)")
+	check(DUEL.slot_of(Vector2(360, 640)).is_empty() and DUEL.slot_of(Vector2(360, 600)).is_empty(), "duel: the score strips around the middle line are not columns")
 	var d = DUEL.new()
 	d.setup(chart("x1_contropiede"), 0.0)
 	var won := [-2]

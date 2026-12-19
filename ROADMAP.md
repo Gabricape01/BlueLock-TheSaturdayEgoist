@@ -3,6 +3,9 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.17.1 · Duello diviso sopra/sotto (sviluppata, CI da verificare)
+Duello in verticale: metà in basso giocatore 1, metà in alto capovolta giocatore 2 (uno di fronte all'altro). Gate: test_endless_duel 43 PASS, catture duello 720×1280. Da fare: prova su Android con due persone.
+
 ## V9.17.0 · Ritmo: Infinito e Duello (sviluppata, CI da verificare)
 Modalità Infinita (tessere generate senza fine, velocità sempre crescente, livelli ogni 32 battiti, primo errore = fine, classifica 10 corse con nome, musica in loop) e Duello a schermo diviso per 2 giocatori sui 4 brani extra. Gate: test_endless_duel (endless 12 minuti senza errori, max 2 tessere per riga, ≤6,7 tessere/s, velocità monotona, classifica, duello vincitore/pareggio, menu), test_minigames 261, 25 catture minigiochi. Da fare: prova su Android (tocchi di due giocatori insieme, loop musicale a orecchio, taratura curva di velocità).
 
