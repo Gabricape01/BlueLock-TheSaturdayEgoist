@@ -51,13 +51,18 @@ func run():
 	root.add_child(a)
 	a.slow=true
 	var before:Dictionary=a.state.duplicate(true)
-	var grise_index:int=Sprites.roster().find("grise")
-	a.sprite_gallery(grise_index,0,true,0)
-	var stage:Control=a.layer.get_node("SpriteStage")
+	var bg_file:="res://art/backgrounds/ch00/sala.webp"
+	var group:=func(pose:String)->Array: return [{"character":"isagi","pose":"neutral","x":0.20,"scale":0.96,"active":false},{"character":"grise","pose":pose,"x":0.50,"scale":1.0,"active":true},{"character":"bachira","pose":"neutral","x":0.80,"scale":0.96,"active":false}]
+	var holder:=Control.new()
+	a.layer.add_child(holder)
+	Sprites.compose(holder,load(bg_file),Rect2(40,98,1200,520),group.call("focused"))
+	var stage:Control=holder.get_node("SpriteStage")
 	check(stage.get_child_count()==4,"three sprites and a background")
 	var bg:Texture2D=stage.get_node("StageBackground").texture
-	a.sprite_gallery(grise_index,Sprites.poses("grise").find("speaking"),true,0)
-	stage=a.layer.get_node("SpriteStage")
+	holder.remove_child(stage)
+	stage.free()
+	Sprites.compose(holder,load(bg_file),Rect2(40,98,1200,520),group.call("speaking"))
+	stage=holder.get_node("SpriteStage")
 	check(stage.get_node("Sprite_grise").texture.region==Sprites.texture("grise","speaking").region,"pose switches")
 	check(stage.get_node("StageBackground").texture.resource_path==bg.resource_path,"same background resource")
 	check(a.state==before,"no campaign changes")
