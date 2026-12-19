@@ -35,7 +35,7 @@ jobs:
           test "$(find assets/audio -name '*.wav' | wc -l)" -eq 26
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.16.0-Original-Audio-Samples
+          name: V9.17.0-Original-Audio-Samples
           path: assets/audio/*.wav
           retention-days: 7
           if-no-files-found: error
@@ -59,7 +59,7 @@ jobs:
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/import.log; then exit 1; fi
       - name: Campaign save, routing and playable pair drill
         run: |
-          for test in test_adventure test_story_content test_story_script test_visual test_immersion test_polish test_ch00 test_ch01 test_ch02 test_ch03 test_ch04 test_ch05 test_ch06 test_ch06_market test_sprite_library test_minigames test_story_rhythm; do
+          for test in test_adventure test_story_content test_story_script test_visual test_immersion test_polish test_ch00 test_ch01 test_ch02 test_ch03 test_ch04 test_ch05 test_ch06 test_ch06_market test_sprite_library test_minigames test_story_rhythm test_endless_duel; do
             timeout 90s godot --headless --path . --script tests/$test.gd 2>&1 | tee ci-logs/$test.log
             if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/$test.log; then exit 1; fi
           done
@@ -69,6 +69,7 @@ jobs:
           grep '^PASS minigames: rhythm and menu' ci-logs/test_minigames.log
           test "$(grep -c '^PASS ' ci-logs/test_minigames.log)" -eq 261
           grep '^PASS story rhythm: tracks, levels, gate and Ego abilities' ci-logs/test_story_rhythm.log
+          grep '^PASS rhythm extras: endless and duel' ci-logs/test_endless_duel.log
       - name: Smoke test main scene
         run: |
           godot --headless --path . --quit-after 120 2>&1 | tee ci-logs/smoke.log
@@ -81,7 +82,7 @@ jobs:
           test "$(find ci-story -name '*.png' | wc -l)" -eq 10
       - uses: actions/upload-artifact@v4
         with:
-          name: Adventure-9.16.0-Controlled-Demos
+          name: Adventure-9.17.0-Controlled-Demos
           path: ci-story/*.png
       - name: Capture the 15 representative chapter 00 VN frames in Godot
         run: |
@@ -92,7 +93,7 @@ jobs:
           test "$(find ci-ch00 -name '*.png' | wc -l)" -eq 15
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.16.0-Chapter00-Panel-Screenshots
+          name: V9.17.0-Chapter00-Panel-Screenshots
           path: ci-ch00/
           if-no-files-found: error
           retention-days: 7
@@ -104,7 +105,7 @@ jobs:
           test "$(find ci-ch01 -name '*.png' | wc -l)" -eq 25
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.16.0-Chapter01-Screenshots
+          name: V9.17.0-Chapter01-Screenshots
           path: ci-ch01/
           if-no-files-found: error
           retention-days: 7
@@ -116,7 +117,7 @@ jobs:
           test "$(find ci-ch02 -name '*.png' | wc -l)" -eq 33
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.16.0-Chapter02-Screenshots
+          name: V9.17.0-Chapter02-Screenshots
           path: ci-ch02/
           if-no-files-found: error
           retention-days: 7
@@ -128,7 +129,7 @@ jobs:
           test "$(find ci-ch03 -name '*.png' | wc -l)" -eq 29
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.16.0-Chapter03-Screenshots
+          name: V9.17.0-Chapter03-Screenshots
           path: ci-ch03/
           if-no-files-found: error
           retention-days: 7
@@ -140,7 +141,7 @@ jobs:
           test "$(find ci-ch04 -name '*.png' | wc -l)" -eq 30
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.16.0-Chapter04-Screenshots
+          name: V9.17.0-Chapter04-Screenshots
           path: ci-ch04/
           if-no-files-found: error
           retention-days: 7
@@ -152,7 +153,7 @@ jobs:
           test "$(find ci-ch06 -name '*.png' | wc -l)" -eq 17
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.16.0-Chapter06-Screenshots
+          name: V9.17.0-Chapter06-Screenshots
           path: ci-ch06/
           if-no-files-found: error
           retention-days: 7
@@ -164,15 +165,15 @@ jobs:
           test "$(find ci-ch07 -name '*.png' | wc -l)" -eq 16
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.16.0-Chapter07-Screenshots
+          name: V9.17.0-Chapter07-Screenshots
           path: ci-ch07/
           if-no-files-found: error
           retention-days: 7
-      - name: Capture the 17 minigame controlled frames
+      - name: Capture the 25 minigame controlled frames
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_minigames.gd 2>&1 | tee ci-logs/minigames-render.log
-          grep '^PASS captured 17 minigame screenshots' ci-logs/minigames-render.log
-          test "$(find ci-minigames -name '*.png' | wc -l)" -eq 17
+          grep '^PASS captured 25 minigame screenshots' ci-logs/minigames-render.log
+          test "$(find ci-minigames -name '*.png' | wc -l)" -eq 25
       - uses: actions/upload-artifact@v4
         with:
           name: Minigames-Controlled-Screenshots
@@ -210,11 +211,11 @@ jobs:
       - name: Package complete Godot project including generated audio
         run: |
           mkdir -p ci-build/source
-          { git ls-files; find assets/audio -name '*.wav'; } | sort -u | zip -q ci-build/source/BlueLock-V9.16.0-Adventure-Godot.zip -@
+          { git ls-files; find assets/audio -name '*.wav'; } | sort -u | zip -q ci-build/source/BlueLock-V9.17.0-Adventure-Godot.zip -@
       - uses: actions/upload-artifact@v4
         with:
-          name: BlueLock-V9.16.0-Adventure-Godot-Project
-          path: ci-build/source/BlueLock-V9.16.0-Adventure-Godot.zip
+          name: BlueLock-V9.17.0-Adventure-Godot-Project
+          path: ci-build/source/BlueLock-V9.17.0-Adventure-Godot.zip
           retention-days: 7
           if-no-files-found: error
       - name: Install matching export templates
@@ -239,7 +240,7 @@ jobs:
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/windows.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: TheSaturdayEgoist-V9.16.0-Windows
+          name: TheSaturdayEgoist-V9.17.0-Windows
           path: ci-build/windows/
           if-no-files-found: error
           retention-days: 7
@@ -294,16 +295,16 @@ jobs:
       - name: Export Android release APK
         run: |
           mkdir -p ci-build/android
-          godot --headless --path . --export-release Android "$PWD/ci-build/android/TheSaturdayEgoist-V9.16.0.apk" 2>&1 | tee ci-logs/android.log
-          test -s ci-build/android/TheSaturdayEgoist-V9.16.0.apk
+          godot --headless --path . --export-release Android "$PWD/ci-build/android/TheSaturdayEgoist-V9.17.0.apk" 2>&1 | tee ci-logs/android.log
+          test -s ci-build/android/TheSaturdayEgoist-V9.17.0.apk
           sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           analyzer="$(find "$sdk/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -1)"
           test -x "$analyzer"
-          "$analyzer" manifest version-code ci-build/android/TheSaturdayEgoist-V9.16.0.apk | tee ci-logs/android-version-code.log
-          "$analyzer" manifest version-name ci-build/android/TheSaturdayEgoist-V9.16.0.apk | tee ci-logs/android-version-name.log
+          "$analyzer" manifest version-code ci-build/android/TheSaturdayEgoist-V9.17.0.apk | tee ci-logs/android-version-code.log
+          "$analyzer" manifest version-name ci-build/android/TheSaturdayEgoist-V9.17.0.apk | tee ci-logs/android-version-name.log
           grep -x "$ANDROID_VERSION_CODE" ci-logs/android-version-code.log
-          grep -Fx '9.16.0' ci-logs/android-version-name.log
-          unzip -q ci-build/android/TheSaturdayEgoist-V9.16.0.apk 'assets/*' -d ci-build/check
+          grep -Fx '9.17.0' ci-logs/android-version-name.log
+          unzip -q ci-build/android/TheSaturdayEgoist-V9.17.0.apk 'assets/*' -d ci-build/check
           (cd ci-build/check/assets && zip -qr ../pack.zip .)
           timeout 60s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_adventure.gd" 2>&1 | tee ci-logs/pack-android.log
           grep '^PASS reload final' ci-logs/pack-android.log
@@ -328,17 +329,20 @@ jobs:
           grep '^PASS minigames: rhythm and menu' ci-logs/minigames-pack-android.log
           timeout 90s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_rhythm_match.gd" 2>&1 | tee ci-logs/rhythm-match-pack-android.log
           grep '^PASS rhythm match: actions, goals, counters, Flow, penalties, menu' ci-logs/rhythm-match-pack-android.log
+          timeout 90s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_endless_duel.gd" 2>&1 | tee ci-logs/endless-duel-pack-android.log
+          grep '^PASS rhythm extras: endless and duel' ci-logs/endless-duel-pack-android.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/endless-duel-pack-android.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/ch06-pack-android.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/ch05-pack-android.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/ch01-pack-android.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/ch00-pack-android.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/pack-android.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/android.log; then exit 1; fi
-          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.1/apksigner" verify --verbose ci-build/android/TheSaturdayEgoist-V9.16.0.apk
+          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.1/apksigner" verify --verbose ci-build/android/TheSaturdayEgoist-V9.17.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: TheSaturdayEgoist-V9.16.0-Android
-          path: ci-build/android/TheSaturdayEgoist-V9.16.0.apk
+          name: TheSaturdayEgoist-V9.17.0-Android
+          path: ci-build/android/TheSaturdayEgoist-V9.17.0.apk
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v4

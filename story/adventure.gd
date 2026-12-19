@@ -11,6 +11,8 @@ const NEL = preload("res://story/nel_clubs.json")
 const MARKET = preload("res://story/nel_market.gd")
 const RHYTHM = preload("res://story/minigames/rhythm.gd")
 const RHYTHM_MATCH = preload("res://story/minigames/rhythm_match.gd")
+const RHYTHM_ENDLESS = preload("res://story/minigames/rhythm_endless.gd")
+const RHYTHM_DUEL = preload("res://story/minigames/rhythm_duel.gd")
 const RHYTHM_CHARTS = ["ch00_replay","ch01_varchi","ch02_terzo_uomo","ch03_cambi","ch04_punto_cieco","ch05_tunnel","ch06_munchen","ch06_manshine","ch06_barcha","ch06_ubers","ch06_paris","ch06_kaiser","ch07_settimo","x1_contropiede","x2_tiki_taka","x3_raffica","x4_ego_assoluto"]
 # Extra tracks (V9.15): outside the story, always open in Minigiochi > Ritmo and
 # in the leaderboard. Faster, only quick tap combinations (max two at once).
@@ -143,7 +145,7 @@ func screen(id:String,heading:String):
 
 # Menu pages share the title-screen voice: ink page, focus lines converging
 # behind the content, one slanted title block. Story pages keep their header.
-const MENU_PAGES=["settings","minigames","match_menu","extras","confirm","rhythm_board","brief","ego","profile"]
+const MENU_PAGES=["settings","minigames","match_menu","extras","confirm","rhythm_board","brief","ego","profile","endless_board","duel_menu"]
 const PAPER_EDGE=Color(0.9,0.94,1.0,0.82)
 
 func menu_chrome(heading:String):
@@ -498,8 +500,14 @@ func minigames():
 	txt("Quattro colonne in verticale. Tocca le tessere quando arrivano sulla linea.",82,198,720,52,16,PALE)
 	panel(844,140,372,440,CYAN)
 	Art.headline(txt("Partita a ritmo",862,154,340,44,30,CYAN))
-	txt("Il brano è una partita: ogni frase è un'azione, in attacco o in difesa.",862,198,336,52,16,PALE)
-	btn("Gioca le partite",862,262,336,match_menu,true).name="RhythmMatch"
+	txt("Il brano è una partita: ogni frase è un'azione, in attacco o in difesa.",862,196,336,48,15,PALE)
+	btn("Gioca le partite",862,248,336,match_menu,true).name="RhythmMatch"
+	box(862,318,336,2,PAPER_EDGE)
+	Art.headline(txt("Extra",862,326,336,40,26,GOLD))
+	var best_run:=RHYTHM_ENDLESS.best_tiles(prefix+"minigames.cfg")
+	btn("Infinito   ·   record %s"%(str(best_run) if best_run>0 else "—"),862,372,336,start_endless,true).name="Endless"
+	btn("Classifica infinito",862,434,336,endless_board).name="EndlessBoard"
+	btn("Duello 2 giocatori",862,496,336,duel_menu).name="Duel"
 	rhythm_pick=clampi(rhythm_pick,0,RHYTHM_CHARTS.size()-1)
 	var pick_id:String=RHYTHM_CHARTS[rhythm_pick]
 	var pick_data:=minigame_data("rhythm",pick_id)
@@ -666,12 +674,95 @@ func start_minigame(kind:String,id:String):
 	node.finished.connect(func(ok,stars,stats): record_minigame(id,ok,stars,stats))
 	node.exit_requested.connect(minigame_exit.call_deferred)
 	from_board=false
+	endless_from_board=false
 	minigame=node
 	layer.add_child(node)
 
 func minigame_exit():
 	if from_board: rhythm_board(rhythm_pick,rhythm_level)
 	else: minigames()
+
+# Endless Rhythm (V9.17): tiles never end, faster and faster, first mistake ends
+# the run. Records with the player's name in minigames.cfg, section "endless".
+var endless_from_board:=false
+
+func start_endless():
+	endless_from_board=false
+	screen("minigame","MODALITÀ INFINITA")
+	score.silence()
+	var node=RHYTHM_ENDLESS.new()
+	node.board_path=prefix+"minigames.cfg"
+	node.setup_endless(latency_ms)
+	node.name="Minigame"
+	node.exit_requested.connect(endless_exit.call_deferred)
+	minigame=node
+	layer.add_child(node)
+
+func endless_exit():
+	if endless_from_board: endless_board()
+	else: minigames()
+
+func endless_board():
+	remove_minigame()
+	screen("endless_board","CLASSIFICA INFINITO")
+	txt("Solo tessere da toccare, sempre più veloci: al primo errore la corsa finisce. Vince chi fa più tessere.",64,96,1150,40,19,PALE)
+	panel(64,146,1152,470,GOLD)
+	var cols:=[[90,"#"],[150,"Nome"],[480,"Tessere"],[650,"Tempo"],[790,"Livello"],[930,"Velocità"],[1090,"Data"]]
+	for c in cols: txt(c[1],c[0],158,160,30,15,PALE)
+	box(84,190,1112,2,PAPER_EDGE)
+	var runs:=RHYTHM_ENDLESS.load_runs(prefix+"minigames.cfg")
+	if runs.is_empty():
+		Art.headline(txt("Ancora nessuna corsa.",90,240,1000,44,26,Color.WHITE))
+		txt("Gioca la modalità infinita: le 10 corse migliori entrano qui, con il nome di chi le ha fatte.",90,290,1000,60,18,PALE)
+	for k in runs.size():
+		var e:Dictionary=runs[k] if runs[k] is Dictionary else {}
+		var y:=198+k*41
+		var color:=GOLD if k==0 else Color.WHITE
+		if k==0: box(80,y,1120,40,Color(1.0,0.84,0.42,0.1))
+		Art.headline(txt(str(k+1),90,y,50,40,22,color)).name="EndlessRank%d"%k
+		var who:=str(e.get("name",""))
+		txt(who if who!="" else "—",150,y,320,40,20,color).name="EndlessName%d"%k
+		Art.headline(txt(str(int(e.get("tiles",0))),480,y,160,40,22,color))
+		txt(RHYTHM_ENDLESS.time_text(float(e.get("time",0.0))),650,y,130,40,19,Color.WHITE)
+		txt(str(int(e.get("stage",1))),790,y,130,40,19,Color.WHITE)
+		txt("×"+RHYTHM_ENDLESS.speed_text(float(e.get("speed",1.0))),930,y,150,40,19,Color.WHITE)
+		var date:=str(e.get("date",""))
+		txt(date.substr(8,2)+"/"+date.substr(5,2) if date.length()>=10 else date,1090,y,100,40,17,PALE)
+	btn("Gioca infinito",64,640,380,play_endless_from_board,true).name="EndlessPlay"
+	btn("Minigiochi",936,640,280,minigames).name="EndlessBack"
+
+func play_endless_from_board():
+	start_endless()
+	endless_from_board=true
+
+# Two-player duel (V9.17): one phone in landscape, half screen each, same
+# extra track (tap and doubles only); more points at the end wins.
+func duel_menu():
+	remove_minigame()
+	screen("duel_menu","DUELLO 2 GIOCATORI")
+	var rules:=["Telefono in orizzontale: GIOCATORE 1 a sinistra, GIOCATORE 2 a destra.","Quattro colonne a testa, stesse tessere per tutti e due, solo tocchi.","Nessuno viene eliminato: a fine brano vince chi ha più punti."]
+	for i in rules.size(): txt(rules[i],64,100+i*34,1150,32,19,Color.WHITE if i<2 else GOLD)
+	for i in RHYTHM_EXTRA.size():
+		var data:=minigame_data("rhythm",RHYTHM_EXTRA[i])
+		var x:int=64+i*290
+		panel(x,236,272,300,GOLD)
+		Art.headline(txt(str(data.get("title","?")).replace("Extra %d · "%(i+1),""),x+14,250,248,44,24,GOLD))
+		txt("%d BPM"%int(data.get("bpm",0)),x+14,298,248,30,17,PALE)
+		txt(["Il più facile per iniziare.","Botta e risposta veloce.","Righe fitte e doppie.","Il più difficile."][i],x+14,334,248,80,17,PALE)
+		btn("Sfida",x+14,462,244,start_versus.bind(i),i==0).name="Duel%d"%i
+	btn("Minigiochi",936,640,280,minigames).name="DuelBack"
+
+func start_versus(i:int):
+	var data:=minigame_data("rhythm",RHYTHM_EXTRA[clampi(i,0,RHYTHM_EXTRA.size()-1)])
+	if data.is_empty(): return
+	screen("minigame","DUELLO")
+	score.silence()
+	var node=RHYTHM_DUEL.new()
+	node.setup(data,latency_ms)
+	node.name="Minigame"
+	node.exit_requested.connect(duel_menu.call_deferred)
+	minigame=node
+	layer.add_child(node)
 
 func confirm_new():
 	if read_slot("auto").is_empty(): fresh(); return

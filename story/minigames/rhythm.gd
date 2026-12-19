@@ -746,9 +746,8 @@ func advance(dt: float) -> void:
 			meta_left = 0.0
 			end_meta()
 	t += dt
-	if use_audio and player != null and player.playing:
-		var heard := player.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency() - lead_in
-		if absf(heard - t) > 0.03: t = heard
+	var heard := heard_time()
+	if not is_nan(heard) and absf(heard - t) > 0.03: t = heard
 	var now := t - latency
 	for lane in LANES: flash[lane] = maxf(0.0, flash[lane] - dt * 4.0)
 	if flow_time > 0.0:
@@ -793,6 +792,12 @@ func advance(dt: float) -> void:
 	if is_instance_valid(under): under.queue_redraw()
 	if is_instance_valid(cover): cover.queue_redraw()
 	if not done and t >= song_length(): complete()
+
+# Song time the player is hearing now (NAN without audio). The endless mode
+# overrides it to count the loops of its music.
+func heard_time() -> float:
+	if not use_audio or player == null or not player.playing: return NAN
+	return player.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency() - lead_in
 
 func announce(p: int) -> void:
 	style_pills()

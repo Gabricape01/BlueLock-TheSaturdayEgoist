@@ -88,7 +88,42 @@ func run():
 	if r.player != null: r.player.stop()
 	play_until(r, r.phases[3].t + 6.0)
 	await shot("20_extra_ego_assoluto_world_class")
+	# V9.17 endless mode and two-player duel
 	a.rhythm_level = 1
+	a.minigames()
+	await shot("21_menu_endless_duel")
+	a.start_endless()
+	r = a.minigame
+	r.set_process(false)
+	r.use_audio = false
+	if r.player != null: r.player.stop()
+	r.preview_left = 2.4
+	r.cover.queue_redraw()
+	await shot("22_endless_rules")
+	r.preview_left = 0.0
+	play_endless(r, 200.0)
+	await shot("23_endless_stage_speed")
+	var next_tile: Dictionary = {}
+	for n in r.notes:
+		if n.state == "wait" and (next_tile.is_empty() or n.t < next_tile.t): next_tile = n
+	r.advance(next_tile.t + 0.4 - r.t)
+	r.rename_run("Gabri")
+	r.find_child("PlayerName", true, false).text = "Gabri"
+	await shot("24_endless_game_over")
+	a.endless_board()
+	await shot("25_endless_board")
+	a.duel_menu()
+	await shot("26_duel_menu")
+	a.start_versus(1)
+	var d = a.minigame
+	d.set_process(false)
+	d.use_audio = false
+	d.countdown = 0.0
+	if d.player != null: d.player.stop()
+	duel_until(d, 40.0)
+	await shot("27_duel_split_screen")
+	duel_until(d, d.song_length() + 0.5)
+	await shot("28_duel_result")
 	a.start_minigame("rhythm", "ch05_tunnel")
 	r = a.minigame
 	r.set_process(false)
@@ -121,6 +156,40 @@ func play_until(r, time: float, skip: int = 9) -> void:
 		if e[0] > r.t: r.advance(e[0] - r.t)
 		r.play_event(e)
 	if time > r.t and not r.done: r.advance(time - r.t)
+
+# Endless: perfect thumbs up to a time (tiles are generated on the way).
+func play_endless(r, until: float) -> void:
+	while not r.done and r.t < until:
+		var next: Dictionary = {}
+		for n in r.notes:
+			if n.state == "wait" and (next.is_empty() or n.t < next.t): next = n
+		if next.is_empty() or next.t > until:
+			r.advance(until - r.t)
+			return
+		if next.t > r.t: r.advance(next.t - r.t)
+		var lanes: Array = []
+		for n in r.notes:
+			if n.state == "wait" and absf(n.t - next.t) < 0.001: lanes.append(n.side)
+		for lane in lanes: r.press(lane)
+		r.advance(0.02)
+		for lane in lanes: r.release(lane)
+
+# Duel: player 1 plays every tile, player 2 skips one in seven.
+func duel_until(d, until: float) -> void:
+	var k := 0
+	for e in d.players[0].perfect_events():
+		if e[0] > until: break
+		if e[0] < d.t: continue
+		if e[0] > d.t: d.advance(e[0] - d.t)
+		if d.done: return
+		k += 1
+		if int(e[1]) == 0:
+			d.press(0, e[2])
+			if k % 7 != 0: d.press(1, e[2])
+		elif int(e[1]) == 1:
+			d.release(0, e[2])
+			d.release(1, e[2])
+	if until > d.t and not d.done: d.advance(until - d.t)
 
 func shot(title: String):
 	# the rhythm turns the window to portrait, the rest of the game is landscape
