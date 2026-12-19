@@ -1,5 +1,16 @@
 # Changelog
 
+## V9.17.0 · Ritmo: Infinito e Duello a 2 giocatori
+
+Richieste di Gabri: un livello extra infinito (solo tasti da toccare, sempre più veloce, al primo errore perdi, per vedere chi è più bravo) e un duello a metà schermo a testa, in Minigiochi.
+- **Infinito** (`story/minigames/rhythm_endless.gd`, estende rhythm.gd): righe generate 6 s in anticipo da un generatore con seme (casuale in gioco, fisso nei test), solo tessere singole e doppie, mai più di 2 per riga, sulla griglia di mezzo battito a 140 BPM. Velocità continua: corsia = 0,62 + 0,73·e^(−t/150) s (×1,0 all'inizio, ×1,6 a 3 min, ×1,9 a 5 min, mai sotto il limite di leggibilità 0,62 s); posizione integrata, le tessere restano attaccate. Livello ogni 32 battiti (~14 s, banner "LIVELLO n"): 1 una tessera per battito, 2 metà frasi a mezzo battito, 3 doppie (6%→30%), 4 salti tra colonne lontane, 5 trilli, 6+ file di doppie alternate. Massimo misurato ~6,7 tessere/s (Extra 4 a Normale 5,3). Timing di Normale invariato. Primo errore (MANCATO o A VUOTO) = fine corsa. Punteggio = tessere prese (punti come secondo criterio). Le tessere giudicate escono dalla lista: memoria costante.
+- **Classifica Infinito**: 10 corse migliori in minigames.cfg (sezione "endless") con nome, tessere, tempo, livello, velocità, data. Il nome si scrive a fine corsa e resta per la corsa dopo. Schermata "Classifica infinito" dal menu.
+- **Musica in loop**: `tools/minigames/gen_endless.py` taglia 128 battiti (54,86 s) a piena intensità dal preset orchestrale "xinf_infinito" e riporta la coda (riverbero, delay) sull'inizio: nessuno stacco al giro. In gioco l'Ogg gira in loop e l'orologio conta i giri (`heard_time()`, nuovo punto di estensione di rhythm.gd; comportamento dei brani invariato).
+- **Duello 2 giocatori** (`story/minigames/rhythm_duel.gd`): telefono in orizzontale, metà sinistra GIOCATORE 1, metà destra GIOCATORE 2, 4 colonne a testa, un motore Ritmo per giocatore con un solo orologio e una sola musica. Brani: i 4 extra (solo tocchi, max 2 dita a testa) a Normale. Nessuna eliminazione; a fine brano vince chi ha più punti, pareggio se uguali. Schermata finale con vincitore, punti, precisione, combo; Rivincita. Pausa al centro. Tastiera: A S D F / J K L ;.
+- **Menu Minigiochi**: nel riquadro destro, sotto Partita a ritmo, la sezione Extra con Infinito (record), Classifica infinito, Duello 2 giocatori.
+- CI: nuova suite `tests/test_endless_duel.gd` (41 controlli), catture minigiochi 17 → 25.
+Test headless in locale (Godot 4.6): test_endless_duel 41 PASS, test_minigames 261, test_story_rhythm 62, test_rhythm_match 69, test_adventure 100, suite capitoli verdi; 25 catture minigiochi. Musica del loop non ascoltata da me. Nessuna prova su dispositivo.
+
 ## V9.16.0 · App pulita per il regalo
 
 Richiesta di Gabri: togliere ciò che non si usa più (QTE, tiro disegnato, ecc.) e le parti di debug, senza toccare storia e Ritmo.

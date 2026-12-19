@@ -3,6 +3,9 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.17.0 · Ritmo: Infinito e Duello (sviluppata, CI da verificare)
+Modalità Infinita (tessere generate senza fine, velocità sempre crescente, livelli ogni 32 battiti, primo errore = fine, classifica 10 corse con nome, musica in loop) e Duello a schermo diviso per 2 giocatori sui 4 brani extra. Gate: test_endless_duel (endless 12 minuti senza errori, max 2 tessere per riga, ≤6,7 tessere/s, velocità monotona, classifica, duello vincitore/pareggio, menu), test_minigames 261, 25 catture minigiochi. Da fare: prova su Android (tocchi di due giocatori insieme, loop musicale a orecchio, taratura curva di velocità).
+
 ## V9.16.0 · App pulita e build release (sviluppata, CI da verificare)
 Rimossi QTE, Ego Striker/tiro disegnato, Allenamento e motore calcio 3D; menu senza strumenti di debug; export release. Gate: test_minigames 261 PASS, test_story_rhythm 62, test_rhythm_match 69, suite capitoli verdi. Da fare: prova su Android (installazione sopra la V9.15, menu, storia completa). Il backlog Score! Hero / draw-to-pass sotto è chiuso per scelta di Gabri (17/12: tutto a Ritmo).
 

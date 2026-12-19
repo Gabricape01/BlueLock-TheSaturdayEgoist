@@ -1,6 +1,10 @@
 # BLUE LOCK — The Saturday Egoist
-**Versione: V9.16.0 — app ripulita per il regalo: storia a Ritmo, Minigiochi (Ritmo e Partita a ritmo), build release.**  
+**Versione: V9.17.0 — Ritmo: modalità Infinita con classifica e Duello a 2 giocatori in Minigiochi.**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape (il Ritmo gira in verticale) e Windows. Il menu avvia la campagna di otto capitoli oppure i Minigiochi.
+
+## V9.17.0 · Infinito e Duello
+**Minigiochi → Extra → Infinito**: le tessere non finiscono mai. Solo tessere da toccare (singole o doppie, mai più di due dita), stesso timing dei brani a Normale. La tavola accelera sempre (da 1,35 s di corsia verso il limite di 0,62 s, ×1,9 a 5 minuti) e ogni 32 battiti sale il **livello**: righe da mezzo battito, poi doppie, scale, salti tra colonne lontane, trilli, file di doppie. **Al primo errore la corsa finisce** (tessera mancata o tocco a vuoto). Punteggio = tessere prese. Classifica delle 10 corse migliori con il **nome** di chi le ha fatte (si scrive a fine corsa) in **Classifica infinito**. Musica orchestrale in loop da 128 battiti senza stacchi (`python3 tools/minigames/gen_endless.py`).
+**Minigiochi → Extra → Duello 2 giocatori**: telefono in orizzontale, GIOCATORE 1 metà sinistra, GIOCATORE 2 metà destra, quattro colonne a testa. Si sceglie uno dei 4 brani extra (solo tocchi); stesse tessere per tutti e due, nessuno viene eliminato, a fine brano vince chi ha più punti (schermata con vincitore e Rivincita). Windows: giocatore 1 A S D F, giocatore 2 J K L ; o le frecce.
 
 ## V9.16.0 · App pulita, build release
 Tolto tutto ciò che la storia e il Ritmo non usano più: QTE, Ego Striker / tiro disegnato, Allenamento libero e il vecchio motore calcio 3D (engine/, gameplay/, lab/, modelli GLB, relativi test). Tolte le parti di debug dal menu: Test capitoli, Test touch, Libreria sprite. Home: Continua, Nuova partita, Minigiochi, Impostazioni, più Carica e Archivio (rileggi i capitoli sbloccati). Minigiochi: Ritmo (17 brani, classifica, livello) e Partita a ritmo. APK e EXE esportati in **release**, firmati con la stessa chiave di prima: si installano sopra le versioni precedenti. Le sezioni più vecchie qui sotto sono cronologia: parlano anche di modalità ora rimosse.
