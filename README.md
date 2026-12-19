@@ -1,6 +1,9 @@
 # BLUE LOCK — The Saturday Egoist
-**Versione: V9.17.0 — Ritmo: modalità Infinita con classifica e Duello a 2 giocatori in Minigiochi.**  
+**Versione: V9.17.1 — Ritmo: modalità Infinita con classifica e Duello a 2 giocatori (schermo diviso sopra/sotto) in Minigiochi.**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape (il Ritmo gira in verticale) e Windows. Il menu avvia la campagna di otto capitoli oppure i Minigiochi.
+
+## V9.17.1 · Duello sopra/sotto
+Il Duello ora si gioca col **telefono in verticale appoggiato sul tavolo**, i due giocatori uno di fronte all'altro: GIOCATORE 1 ha la metà in basso (le tessere scendono verso di lui), GIOCATORE 2 la metà in alto, capovolta (le tessere scendono verso di lui dall'altra parte). Punteggi e risultato ("HAI VINTO!" / "HAI PERSO") sono scritti dritti per ciascuno. Rivincita e menu sulla linea di mezzo.
 
 ## V9.17.0 · Infinito e Duello
 **Minigiochi → Extra → Infinito**: le tessere non finiscono mai. Solo tessere da toccare (singole o doppie, mai più di due dita), stesso timing dei brani a Normale. La tavola accelera sempre (da 1,35 s di corsia verso il limite di 0,62 s, ×1,9 a 5 minuti) e ogni 32 battiti sale il **livello**: righe da mezzo battito, poi doppie, scale, salti tra colonne lontane, trilli, file di doppie. **Al primo errore la corsa finisce** (tessera mancata o tocco a vuoto). Punteggio = tessere prese. Classifica delle 10 corse migliori con il **nome** di chi le ha fatte (si scrive a fine corsa) in **Classifica infinito**. Musica orchestrale in loop da 128 battiti senza stacchi (`python3 tools/minigames/gen_endless.py`).

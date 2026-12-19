@@ -1,5 +1,14 @@
 # Changelog
 
+## V9.17.1 · Duello diviso sopra/sotto
+
+Correzione di Gabri dopo V9.17.0: lo schermo del Duello va diviso a metà in orizzontale, un giocatore da una parte e uno dall'altra.
+- `rhythm_duel.gd` passa in **verticale** (720×1280, come il Ritmo; più alto sui telefoni lunghi): metà in basso GIOCATORE 1 con la linea di tocco vicino al suo bordo, metà in alto GIOCATORE 2 con la stessa tavola **ruotata di 180°** (le tessere vanno verso il bordo alto). Colonne di G2 specchiate per chi guarda dall'altra parte. Le fasce dei punteggi stanno ai lati della linea di mezzo e non contano come colonne; pausa al centro.
+- Tutti i testi in partita (nome, brano, punti, PERFETTO/BUONO/MANCATO, combo, conto alla rovescia, HAI VINTO / HAI PERSO / PAREGGIO con precisione e combo) sono disegnati dritti per ciascun giocatore. Rivincita e Menu minigiochi in un riquadro sulla linea di mezzo.
+- Menu Duello: spiegazione aggiornata (telefono sul tavolo, uno di fronte all'altro).
+- Logica di gioco, brani, punteggio e Infinito invariati.
+Test headless in locale (Godot 4.6): test_endless_duel 43 PASS (nuovi controlli metà sopra/sotto e colonne specchiate), catture minigiochi 25 (duello ora 720×1280). Nessuna prova su dispositivo.
+
 ## V9.17.0 · Ritmo: Infinito e Duello a 2 giocatori
 
 Richieste di Gabri: un livello extra infinito (solo tasti da toccare, sempre più veloce, al primo errore perdi, per vedere chi è più bravo) e un duello a metà schermo a testa, in Minigiochi.
