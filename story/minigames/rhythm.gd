@@ -1744,42 +1744,27 @@ func paint_slide(n: Dictionary, bottom: float, live: bool) -> void:
 	var c1 := lane_color(n.to)
 	var low := tile_box(LANE_X[n.side], bottom, low_h)
 	var high := tile_box(LANE_X[n.to], bottom - low_h, high_h)
-	draw_tile(low, c0 if live else spent_color(n, c0), live)
-	draw_tile(high, c1 if live else spent_color(n, c1), live)
-	if not live: return
-	paint_held_fill(n, low, c0)
-	if n.moved: paint_held_fill(n, high, c1)
-	# the two tiles are ONE note: a slanted bridge joins them and a trail runs
-	# through both, bending at the turn, so it is clear where the thumb goes
-	var w := minf(n.ts - n.t, n.t + n.len - n.ts) * 0.6
-	var y0 := y_time(n.ts - w)
-	var y1 := y_time(n.ts + w)
+	# One tile of one colour that leans into the next column at the turn
+	# (Gabri's choice "Diagonale"): the shape itself shows where the thumb goes.
+	var col := c0 if live else spent_color(n, c0)
+	var turn := low.position.y
+	var lean := minf(low.size.y, high.size.y) * 0.55
 	var x0: float = LANE_X[n.side]
 	var x1: float = LANE_X[n.to]
-	var half := LANE_HALF * 0.62
-	var bridge := PackedVector2Array([Vector2(x0 - half, y0), Vector2(x0 + half, y0), Vector2(x1 + half, y1), Vector2(x1 - half, y1)])
-	if maxf(y0, y1) > LANE_TOP:
-		var clipped := Geometry2D.intersect_polygons(bridge, PackedVector2Array([Vector2(0, LANE_TOP), Vector2(W, LANE_TOP), Vector2(W, H), Vector2(0, H)]))
-		for poly in clipped:
-			canvas.draw_colored_polygon(poly, Color(VIOLET.lerp(Color.WHITE, 0.15), 0.95))
-	var now := t - latency
-	var from: float = maxf(n.t, now) if n.state == "holding" else n.t
-	var pts := PackedVector2Array()
-	for k in 25:
-		var time := lerpf(from, n.t + n.len, float(k) / 24.0)
-		var yy := y_time(time)
-		if yy < LANE_TOP: break
-		var kx := smoothstep(n.ts - w, n.ts + w, time)
-		pts.append(Vector2(lerpf(x0, x1, kx), minf(yy, H)))
-	if pts.size() >= 2:
-		canvas.draw_polyline(pts, Color(INK, 0.7), 16.0)
-		canvas.draw_polyline(pts, Color.WHITE, 8.0)
-	var turn := y_time(n.ts)
-	if turn > LANE_TOP + 20.0:
-		var dir := 1.0 if n.to > n.side else -1.0
-		var mid := (x0 + x1) * 0.5
-		var a := 34.0
-		canvas.draw_colored_polygon(PackedVector2Array([Vector2(mid + dir * a, turn), Vector2(mid - dir * a * 0.6, turn - a), Vector2(mid - dir * a * 0.6, turn + a)]), GOLD)
+	var low_part := Rect2(low.position.x, turn + lean * 0.5, low.size.x, low.size.y - lean * 0.5)
+	var high_part := Rect2(high.position.x, high.position.y, high.size.x, high.size.y - lean * 0.5)
+	draw_tile(low_part, col, live)
+	draw_tile(high_part, col, live)
+	var band := PackedVector2Array([Vector2(low.position.x, turn + lean * 0.5), Vector2(low.end.x, turn + lean * 0.5), Vector2(high.end.x, turn - lean * 0.5), Vector2(high.position.x, turn - lean * 0.5)])
+	for poly in Geometry2D.intersect_polygons(band, PackedVector2Array([Vector2(0, LANE_TOP), Vector2(W, LANE_TOP), Vector2(W, H), Vector2(0, H)])):
+		canvas.draw_colored_polygon(poly, col)
+	if not live: return
+	paint_held_fill(n, low_part, c0)
+	if n.moved: paint_held_fill(n, high_part, c0)
+	var trail := PackedVector2Array()
+	for pt in [Vector2(x0, low.end.y - 20.0), Vector2(x0, turn + lean * 0.5), Vector2(x1, turn - lean * 0.5), Vector2(x1, high.position.y + 20.0)]:
+		trail.append(Vector2(pt.x, clampf(pt.y, LANE_TOP, H)))
+	canvas.draw_polyline(trail, Color(1, 1, 1, 0.5), 6.0)
 	if n.state == "holding" and not n.moved:
 		var ready: bool = (t - latency) >= n.ts - SLIDE_EARLY
 		canvas.draw_string(font, Vector2(LANE_X[n.to] - LANE_HALF, hit_y - 24), "SCIVOLA QUI" if ready else "TIENI", HORIZONTAL_ALIGNMENT_CENTER, LANE_HALF * 2.0, 22, GREEN if ready else GOLD)
