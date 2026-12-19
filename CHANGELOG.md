@@ -1,5 +1,15 @@
 # Changelog
 
+## V9.14.0 · Serie più lunghe, PERFETTO sul bordo basso
+
+Prova di Gabri su V9.13.0: velocità giusta, servono combo più lunghe e un timing diverso.
+- **Serie 1,5 volte più lunghe** in tutti i 13 brani (velocità invariata): cap. 00 15-18 tessere, cap. 01-02 18-23, cap. 03-05 30-38, provini cap. 06 45-50, Kaiser 48-53, cap. 07 (Rin, sempre il massimo) 50-53; con i doppi di Egoist/World Class si arriva a ~70 note per serie. Brani più lunghi (81-142 s, prima 59-103 s), musiche e 4 partite rigenerate. Testi delle fasi aggiornati ("Serie da …"). Le meccaniche obbligatorie di una serie che non entrano nella loro riga passano alla riga dopo (prima a volte sparivano).
+- **Nuovo timing**: PERFETTO quando il **bordo basso** della tessera è sulla linea (finestra ±85/65/50/40 ms per Facile/Normale/Egoist/World Class). BUONO un po' prima (fino a 160/130/110/90 ms, mai oltre mezza tessera) oppure in ritardo **fino a quando la linea arriva a metà tessera**. Oltre metà tessera: MANCATO. Prima della finestra il tocco non prende la tessera. Prima nota di una serie: anticipo e PERFETTO 1,3 volte più larghi. Tessere lunghe: partono col bordo basso sul battito e finiscono (rilascio, svolta dello scatto) quando il bordo alto o la svolta arriva sulla linea; non vengono più accorciate di mezza riga. Tiro caricato: rilascio con finestra BUONO simmetrica come prima.
+- **Stelle**: soglie ricalcolate dal generatore sui brani nuovi (~35% / 58% / 82% del punteggio perfetto, Normale).
+- Partite a ritmo: un'azione si può chiudere quando una tessera lunga finisce esattamente sulla riga successiva.
+- Test: nuovi controlli su bordo basso, BUONO in anticipo e fino a metà tessera, MANCATO oltre; i controlli "rifiuta un tocco a N ms" ora sono in anticipo (in ritardo vale la regola della metà tessera).
+Test headless in locale (Godot 4.6): test_minigames 257 PASS, test_rhythm_match 69, test_story_rhythm 62, test_adventure 98, test_hero 100 e le altre suite verdi. Musiche non ascoltate da me. Nessuna prova su dispositivo.
+
 ## V9.13.0 · Ritmo più veloce, PERFETTO sulla linea, scatto e musiche
 
 Prova di Gabri su V9.12.0: troppo facile (tutti i livelli al primo colpo con 2 stelle), scatto poco affidabile, bisognava toccare prima della linea, musiche tutte uguali.

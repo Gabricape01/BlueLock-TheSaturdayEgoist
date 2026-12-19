@@ -82,9 +82,13 @@ const RATE := 22050
 const PRESSABLE := ["tap", "hold", "slide", "charge", "double", "shot", "foul"]
 const LONG := ["hold", "slide", "charge"]
 const LEVEL_NAMES := ["Facile", "Normale", "Egoist", "World Class"]
-# Wide windows: touch bands are big and the timing is forgiving.
+# Timing (since V9.14): PERFETTO when the BOTTOM edge of the tile meets the hit
+# line (the beat), within PERFECT_W either side. BUONO a little before (up to
+# GOOD_W early, never more than half a tile) or late until the hit line reaches
+# the middle of the tile. Later than that the tile is MANCATO. GOOD_W is also
+# the window of the charged shot release.
 const PERFECT_W := [0.085, 0.065, 0.05, 0.04]
-const GOOD_W := [0.19, 0.15, 0.12, 0.095]
+const GOOD_W := [0.16, 0.13, 0.11, 0.09]
 const LATE_W := [0.26, 0.21, 0.17, 0.14]
 # Seconds a tile takes from the top of the lane to the hit line, times the
 # chart's "scroll" (start of the song) and "scroll_end" (end of the song): the
@@ -216,13 +220,8 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 			"row": float(raw.get("r", chart.get("row", 1.0))) * spb,
 			"pending": false,
 		})
-	# Long notes sit on the row grid like every other tile: their first row is
-	# centred on the beat, so they end (and slides turn) half a row earlier
-	# than the chart beat. The release and the turn are judged on the grid too.
-	for n in notes:
-		if n.type in LONG:
-			n.len = maxf(n.row * 0.5, n.len - n.row * 0.5)
-			n.ts -= n.row * 0.5
+	# Long notes start on the beat with their bottom edge like every other tile
+	# and end (release, turn) when their top edge / the turn reaches the line.
 	notes.sort_custom(func(a, b): return a.t < b.t)
 	ramp_end = maxf(1.0, notes[-1].t) if not notes.is_empty() else 60.0
 	pair_rows()
@@ -318,12 +317,28 @@ func perfect_window() -> float:
 func late_window() -> float:
 	return LATE_W[level]
 
+# Half of the tile (of its first row for long tiles), in seconds of song.
+func half_tile(n: Dictionary) -> float:
+	var row: float = n.get("row", row_time())
+	return 0.5 * minf(row, float(n.get("dur", row)))
+
+# How early a touch still counts (BUONO): a little, never past half a tile.
 # The first note of a series is a little more forgiving.
 func note_window(n: Dictionary) -> float:
-	return window() * (FIRST_BONUS if n.get("first", false) else 1.0)
+	var w := minf(window(), half_tile(n))
+	return w * (FIRST_BONUS if n.get("first", false) else 1.0)
 
+# How late a touch still counts (BUONO): until the hit line reaches the middle
+# of the tile.
 func note_late(n: Dictionary) -> float:
-	return late_window() * (FIRST_BONUS if n.get("first", false) else 1.0)
+	return maxf(half_tile(n), perfect_window())
+
+func perfect_for(n: Dictionary) -> float:
+	return perfect_window() * (FIRST_BONUS if n.get("first", false) else 1.0)
+
+# Signed timing check: off < 0 early, off > 0 late.
+func in_window(n: Dictionary, off: float) -> bool:
+	return off >= -note_window(n) and off <= note_late(n)
 
 # One column per thumb band: kept for callers written for the old two-thumb game.
 func lane_for(side: int, _time: float) -> int:
@@ -804,7 +819,7 @@ func press(lane: int) -> void:
 	var best: Dictionary = {}
 	for n in notes:
 		if n.side != lane or n.state != "wait" or not n.type in PRESSABLE: continue
-		if absf(n.t - now) <= note_window(n):
+		if in_window(n, now - n.t):
 			best = n
 			break
 	if best.is_empty():
@@ -822,7 +837,7 @@ func press(lane: int) -> void:
 		fail("FALLO!")
 		return
 	var off := absf(best.t - now)
-	best.grade = "perfetto" if off <= perfect_window() * (FIRST_BONUS if best.first else 1.0) else "buono"
+	best.grade = "perfetto" if off <= perfect_for(best) else "buono"
 	feint(lane)
 	if best.type == "hold" or best.type == "slide":
 		best.state = "holding"
@@ -1595,9 +1610,8 @@ func visible_state(n: Dictionary) -> bool:
 
 # Seconds of song a tile covers: one row, or the whole long note. A tile is
 # cut only if the next tile of its column comes sooner (hand-made charts).
-# PERFETTO is in the middle of the tile: the hit line crosses the centre of a
-# tile (of the first row of a long tile) exactly on the beat. "lead" is the
-# part of the tile that is already below the line on the beat.
+# PERFETTO on the bottom edge: the bottom of a tile reaches the hit line
+# exactly on the beat ("lead", the part already below the line, is 0).
 func fit_tiles() -> void:
 	var next := {}
 	for k in range(notes.size() - 1, -1, -1):
@@ -1605,13 +1619,12 @@ func fit_tiles() -> void:
 		var lane: int = n.side
 		var row: float = n.get("row", row_time())
 		var d := row
+		n["lead"] = 0.0
 		if n.type in LONG:
-			n["lead"] = row * 0.5
-			d = maxf(n.len, row * 0.5) + row * 0.5
+			d = maxf(n.len, row)
 		else:
-			if next.has(lane): d = minf(d, 2.0 * (next[lane] - n.t))
+			if next.has(lane): d = minf(d, next[lane] - n.t)
 			d = maxf(d, row * 0.25)
-			n["lead"] = d * 0.5
 		n["dur"] = d
 		next[lane] = n.t - float(n.get("lead", 0.0))
 

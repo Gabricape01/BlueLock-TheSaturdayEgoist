@@ -113,8 +113,9 @@ func build_actions() -> void:
 			k += 1
 		if k >= notes.size(): break
 		var gap: float = notes[k].t - action_end(group)
-		# never cut while a held note is still running into the next one
-		if gap > 0.0 and (group.size() >= MAX_ACTION - 1 or (group.size() >= MIN_ACTION and (group.size() >= TARGET_ACTION or gap >= spb * 1.5))):
+		# never cut while a held note is still running into the next one (a long
+		# note that ends exactly on the next row is over: its top edge is on the line)
+		if gap > -0.01 and (group.size() >= MAX_ACTION - 1 or (group.size() >= MIN_ACTION and (group.size() >= TARGET_ACTION or gap >= spb * 1.5))):
 			add_action(group)
 			group = []
 	if not group.is_empty():
