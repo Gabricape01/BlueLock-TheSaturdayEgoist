@@ -65,7 +65,10 @@ const RESUME_TIME := 3.0
 const HOLD_GRACE := 0.15
 # A slide may be moved a bit before the trail turns and must be moved soon after.
 const SLIDE_EARLY := 0.45
-const SLIDE_GRACE := 0.3
+const SLIDE_GRACE := 0.35
+# A thumb counts as moved into the slide's column this far (px) past its own
+# column centre, towards the target (the column border is at LANE_HALF).
+const SLIDE_PULL := 50.0
 const CYAN := Color("60ecff")
 const PINK := Color("ff6fb0")
 const ORANGE := Color("ff9f43")
@@ -83,9 +86,12 @@ const LEVEL_NAMES := ["Facile", "Normale", "Egoist", "World Class"]
 const PERFECT_W := [0.085, 0.065, 0.05, 0.04]
 const GOOD_W := [0.19, 0.15, 0.12, 0.095]
 const LATE_W := [0.26, 0.21, 0.17, 0.14]
-const SCROLL_K := [1.3, 1.1, 1.0, 0.92]
-# Slowest a lane may get: hardness comes from patterns, not from speed.
-const MIN_SCROLL := 1.45
+# Seconds a tile takes from the top of the lane to the hit line, times the
+# chart's "scroll" (start of the song) and "scroll_end" (end of the song): the
+# board speeds up smoothly while the song goes on, like Piano Tiles.
+const SCROLL_K := [1.2, 1.0, 0.93, 0.87]
+# Fastest a lane may get: still readable by a human thumb.
+const MIN_SCROLL := 0.62
 const PRESSURE_LIMIT := [10, 8, 6, 4]
 const LATE_SHOW := 0.25
 const JUMP_AT := 0.3
@@ -138,6 +144,8 @@ var stats := {}
 var preview_left := 0.0  # seconds of the first-series preview still to show
 var resume_left := 0.0   # 3-2-1 countdown after a pause
 var tint := BLUE
+var ramp_end := 60.0  # time of the last note: the board reaches its top speed there
+var last_started: Dictionary = {}  # long note started by the latest press
 var H := BASE_H
 var hit_y := BASE_H - HIT_FROM_BOTTOM
 var stage: Control  # the 720-wide portrait board every widget lives in
@@ -205,8 +213,11 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 			"moved": false,
 			"series": int(raw.get("series", -1)),
 			"first": false,
+			"row": float(raw.get("r", chart.get("row", 1.0))) * spb,
+			"pending": false,
 		})
 	notes.sort_custom(func(a, b): return a.t < b.t)
+	ramp_end = maxf(1.0, notes[-1].t) if not notes.is_empty() else 60.0
 	pair_rows()
 	var seen := {}
 	for n in notes:
@@ -325,9 +336,26 @@ func phase_at(time: float) -> int:
 		if time >= phases[k].t: i = k
 	return i
 
+# Lane time at a moment of the song: from "scroll" at the start to
+# "scroll_end" at the last note (old charts: the phase scroll, no ramp).
 func scroll_at(time: float) -> float:
-	if phases.is_empty(): return 1.6
-	return maxf(MIN_SCROLL, float(phases[phase_at(time)].scroll)) * SCROLL_K[level]
+	var first := float(chart.get("scroll", phases[0].scroll if not phases.is_empty() else 1.6))
+	var last := float(chart.get("scroll_end", first))
+	var k := clampf(time / maxf(1.0, ramp_end), 0.0, 1.0)
+	return maxf(MIN_SCROLL, lerpf(first, last, k) * SCROLL_K[level])
+
+# Distance travelled by the board up to `time`, in lanes (1.0 = from the top
+# of the lane to the hit line). Every tile rides the same board, so tiles stay
+# attached while the speed grows.
+func lane_pos(time: float) -> float:
+	var s0 := scroll_at(0.0)
+	var s1 := scroll_at(ramp_end)
+	if time <= 0.0: return time / s0
+	var span := maxf(1.0, ramp_end)
+	var x := minf(time, span)
+	var pos := x / s0 if absf(s1 - s0) < 0.0001 else span / (s1 - s0) * log((s0 + (s1 - s0) * x / span) / s0)
+	if time > span: pos += (time - span) / s1
+	return pos
 
 func multiplier() -> int:
 	return mini(4, 1 + int(stats.get("combo", 0) / 10)) * (2 if flow_time > 0.0 else 1)
@@ -728,6 +756,8 @@ func advance(dt: float) -> void:
 			else:
 				n.state = "miss"
 				note_failed(n, "MANCATO")
+		elif n.state == "holding" and n.type == "slide" and not n.moved and n.pending and now >= n.ts - SLIDE_EARLY:
+			move_slide(n)
 		elif n.state == "holding" and n.type == "slide" and not n.moved and now > n.ts + SLIDE_GRACE:
 			lose_hold(n, "SCATTO MANCATO")
 		elif n.state == "holding" and now >= n.t + n.len:
@@ -761,6 +791,7 @@ func press(lane: int) -> void:
 	var now := t - latency
 	held[lane] = true
 	flash[lane] = 1.0
+	last_started = {}
 	# a second thumb (or key) on the slide's target column also completes the move
 	if slide_to(-1, lane): return
 	var best: Dictionary = {}
@@ -789,12 +820,14 @@ func press(lane: int) -> void:
 	if best.type == "hold" or best.type == "slide":
 		best.state = "holding"
 		best.cur = lane
+		last_started = best
 		count_grade(best.grade)
 		show_grade("SCIVOLA →" if best.type == "slide" and best.to > lane else ("← SCIVOLA" if best.type == "slide" else "TIENI!"), VIOLET if best.type == "slide" else GOLD)
 		return
 	if best.type == "charge":
 		# graded at release: the press only starts the charge
 		best.state = "charging"
+		last_started = best
 		show_grade("CARICA...", GOLD)
 		return
 	best.state = "hit"
@@ -882,14 +915,21 @@ func slide_to(from: int, to: int) -> bool:
 	for n in notes:
 		if n.type != "slide" or n.state != "holding" or n.moved or n.to != to: continue
 		if from >= 0 and n.cur != from: continue
-		if now < n.ts - SLIDE_EARLY: continue
-		n.moved = true
-		n.cur = to
-		held[to] = true
-		flash[to] = 1.0
-		show_grade("SCATTO!", VIOLET)
+		if now < n.ts - SLIDE_EARLY:
+			n.pending = true  # thumb already there: the move counts when the turn comes
+			continue
+		move_slide(n)
 		return true
 	return false
+
+func move_slide(n: Dictionary) -> void:
+	n.moved = true
+	n.pending = false
+	held[n.cur] = false
+	n.cur = n.to
+	held[n.to] = true
+	flash[n.to] = 1.0
+	show_grade("SCATTO!", VIOLET)
 
 func finish_hold(n: Dictionary) -> void:
 	n.state = "hit"
@@ -1357,9 +1397,28 @@ func begin_touch(id: int, pos: Vector2) -> void:
 	var lane := lane_of(pos.x)
 	touches[id] = {"lane": lane}
 	press(lane)
+	if not last_started.is_empty(): touches[id]["note"] = last_started
 
 func move_touch(id: int, pos: Vector2) -> void:
 	if not touches.has(id): return
+	# the thumb holding a slide: it only has to lean towards the target column,
+	# early is fine (the move counts when the turn comes), coming back undoes it
+	var own: Dictionary = touches[id].get("note", {})
+	if not own.is_empty() and own.type == "slide" and own.state == "holding":
+		if own.moved:
+			touches[id].lane = own.to
+			return
+		var dir := 1.0 if own.to > own.side else -1.0
+		if (pos.x - LANE_X[own.side]) * dir >= SLIDE_PULL:
+			touches[id].lane = own.side
+			if (t - latency) >= own.ts - SLIDE_EARLY:
+				move_slide(own)
+				touches[id].lane = own.to
+			else:
+				own.pending = true
+		else:
+			own.pending = false
+		return
 	var lane := lane_of(pos.x)
 	var was: int = touches[id].lane
 	if lane == was: return
@@ -1374,6 +1433,9 @@ func move_touch(id: int, pos: Vector2) -> void:
 
 func end_touch(id: int) -> void:
 	if not touches.has(id): return
+	var own: Dictionary = touches[id].get("note", {})
+	if not own.is_empty() and own.state in ["holding", "charging"]:
+		touches[id].lane = own.cur if own.state == "holding" else own.side
 	release(touches[id].lane)
 	touches.erase(id)
 
@@ -1414,7 +1476,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 # ---------------- drawing ----------------
 func progress_of(time: float) -> float:
-	return 1.0 - (time - (t - latency)) / scroll_at(time)
+	return 1.0 - (lane_pos(time) - lane_pos(t - latency))
+
+# Screen y of a moment of the song (the hit line is now).
+func y_time(time: float) -> float:
+	return y_at(progress_of(time))
 
 func spawn_y() -> float:
 	return LANE_TOP + 16.0
@@ -1522,17 +1588,25 @@ func visible_state(n: Dictionary) -> bool:
 
 # Seconds of song a tile covers: one row, or the whole long note. A tile is
 # cut only if the next tile of its column comes sooner (hand-made charts).
+# PERFETTO is in the middle of the tile: the hit line crosses the centre of a
+# tile (of the first row of a long tile) exactly on the beat. "lead" is the
+# part of the tile that is already below the line on the beat.
 func fit_tiles() -> void:
-	var row := row_time()
 	var next := {}
 	for k in range(notes.size() - 1, -1, -1):
 		var n: Dictionary = notes[k]
 		var lane: int = n.side
+		var row: float = n.get("row", row_time())
 		var d := row
-		if n.type in LONG: d = maxf(n.len, row * 0.5)
-		elif next.has(lane): d = minf(d, next[lane] - n.t)
-		n["dur"] = maxf(d, row * 0.25)
-		next[lane] = n.t
+		if n.type in LONG:
+			n["lead"] = row * 0.5
+			d = maxf(n.len, row * 0.5) + row * 0.5
+		else:
+			if next.has(lane): d = minf(d, 2.0 * (next[lane] - n.t))
+			d = maxf(d, row * 0.25)
+			n["lead"] = d * 0.5
+		n["dur"] = d
+		next[lane] = n.t - float(n.get("lead", 0.0))
 
 func row_time() -> float:
 	return float(chart.get("row", 1.0)) * spb
@@ -1543,10 +1617,14 @@ func travel() -> float:
 # Height on screen of `seconds` of song starting at `time`: tiles of one row are
 # all the same height and the next row starts exactly where a tile ends.
 func span_px(seconds: float, time: float) -> float:
-	return seconds / scroll_at(time) * travel()
+	return (lane_pos(time + seconds) - lane_pos(time)) * travel()
 
 func tile_height(n: Dictionary) -> float:
-	return span_px(float(n.get("dur", row_time())), n.t)
+	return span_px(float(n.get("dur", row_time())), tile_start(n))
+
+# Moment the bottom edge of the tile reaches the hit line.
+func tile_start(n: Dictionary) -> float:
+	return n.t - float(n.get("lead", 0.0))
 
 # A tile fills its column; its bottom edge reaches the hit line on the beat.
 func tile_box(x: float, bottom: float, h: float) -> Rect2:
@@ -1597,7 +1675,7 @@ func paint() -> void:
 	for n in notes:
 		if not visible_state(n): continue
 		var p := progress_of(n.t)
-		var bottom := y_at(p)
+		var bottom := y_time(tile_start(n))
 		var h := tile_height(n)
 		if bottom <= LANE_TOP or bottom - h >= H: continue
 		if n.late and p < LATE_SHOW and n.state == "wait": continue
@@ -1653,8 +1731,8 @@ func slide_x(n: Dictionary, time: float) -> float:
 
 func paint_slide(n: Dictionary, bottom: float, live: bool) -> void:
 	var font := ThemeDB.fallback_font
-	var low_h := span_px(n.ts - n.t, n.t)
-	var high_h := span_px(n.t + n.len - n.ts, n.t)
+	var low_h := span_px(n.ts - tile_start(n), tile_start(n))
+	var high_h := span_px(n.t + n.len - n.ts, n.ts)
 	var c0 := lane_color(n.side)
 	var c1 := lane_color(n.to)
 	var low := tile_box(LANE_X[n.side], bottom, low_h)

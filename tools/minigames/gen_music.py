@@ -302,8 +302,13 @@ class Song:
     def at(self, b): return LEAD_IN + beat_seconds(b, self.bpm, self.tempo)
 
     def level(self, b):
+        """Intensity 0..4: grows with the phases AND with the time spent in the
+        song (long phases still build up); the finale is 4. The melody of the
+        track (its hook) enters at level 1, so every track sounds like itself
+        from the first minute."""
         k = max(i for i, s in enumerate(self.starts) if b >= s)
-        return 4 if k == len(self.starts) - 1 else min(k, 3)
+        if k == len(self.starts) - 1 and len(self.starts) > 1: return 4
+        return min(3, max(k, int(4 * b / max(1, self.end))))
 
     def in_gap(self, b): return any(s <= b < s + 4 for s in self.starts)
 
@@ -387,7 +392,7 @@ def song_dark(sg):
             arp = [ch[0] + 24, ch[1] + 24, ch[2] + 24, ch[1] + 36]
             for q in range(4):
                 mx.add("music", sg.at(b + q / 4), pluck(arp[(b * 4 + q) % 4], 0.3 * sp, 3000 + 800 * lv), 0.8, pan=(-0.5, 0.5)[q % 2], delay=0.15)
-        if lv >= 3: sg.melody(b, hook, "square", 0, 1.0, harmony=lv >= 4, pan=0.1)
+        if lv >= 1: sg.melody(b, hook, "square", 0, 1.0, harmony=lv >= 4, pan=0.1)
     sg.outro(lambda b: mx.add("music", sg.at(b), supersaw([m + 12 for m in sg.chord(0)[1]], 3.0, cut=2500, attack=0.01, decay=1.5), 1.0, verb=0.7))
 
 def song_rock(sg):
@@ -420,7 +425,7 @@ def song_rock(sg):
         if lv >= 2 and b % 4 == 0:
             mx.add("music", sg.at(b), guitar(power + [root + 12], 4 * sp * 0.97, mute=False), 0.75, verb=0.3)
             mx.add("music", sg.at(b), strings([m + 12 for m in ch], 4 * sp, cut=1800), 0.6, verb=0.4)
-        if lv >= 3: sg.melody(b, hook, "saw", 1, 1.0, harmony=lv >= 4, pan=0.15)
+        if lv >= 1: sg.melody(b, hook, "saw", 1, 1.0, harmony=lv >= 4, pan=0.15)
     sg.outro(lambda b: mx.add("music", sg.at(b), guitar([sg.root - 12, sg.root - 5, sg.root, sg.root + 12], 3.0, mute=False), 1.0, verb=0.6))
 
 def song_epic(sg):
@@ -453,7 +458,7 @@ def song_epic(sg):
                 mx.add("music", sg.at(b + q), piano(arp[(2 * b + i) % 4], sp * 0.6, 0.55), 0.8, pan=0.35, verb=0.4)
         if lv >= 4:
             for q in (0.5, 0.75): mx.add("drums", sg.at(b + q), tom(90 if q == 0.5 else 75), 0.5, pan=-0.3, verb=0.2)
-        if lv >= 3: sg.melody(b, hook, "soft", 0 if lv < 4 else 1, 1.1, harmony=lv >= 4)
+        if lv >= 1: sg.melody(b, hook, "soft", 0 if lv < 4 else 1, 1.1, harmony=lv >= 4)
     def end_chord(b):
         mx.add("music", sg.at(b), strings([m + 12 for m in sg.chord(0)[1]], 3.2, cut=2500), 1.2, verb=0.8)
         mx.add("music", sg.at(b), piano(sg.root - 12, 3.2), 1.0, verb=0.6)
@@ -497,7 +502,7 @@ def song_orchestral(sg):
             low = 12 if danger >= 1 else 0
             mx.add("lead", sg.at(b), brass([tri[0] - low, tri[2] - low], 0.8 * sp, cut=1500), 0.85, verb=0.4)
             if danger >= 1.5: mx.add("lead", sg.at(b + 1.5), brass([tri[0] + 6 - 12], 0.4 * sp, cut=1500), 0.6, verb=0.4)
-        if lv >= 3 and b % 8 == 0:
+        if lv >= 1 and b % 8 == 0:
             answer = (b // 8) % 2
             for (p, d, du) in hook:
                 if answer and p >= 4: d += 2
@@ -552,7 +557,7 @@ def song_bounce(sg):
         if lv >= 1 and lv < 3 and b % 2 == 0:
             arp = [ch[0] + 24, ch[2] + 24, ch[1] + 24, ch[2] + 24]
             for q in range(4): mx.add("music", sg.at(b + q / 2), pluck(arp[q], 0.2 * sp, 5000), 0.6, pan=0.4, delay=0.2)
-        if lv >= 3: sg.melody(b, hook, "soft", 1, 1.0, harmony=lv >= 4, pan=0.1)
+        if lv >= 1: sg.melody(b, hook, "soft", 1, 1.0, harmony=lv >= 4, pan=0.1)
     def end_chord(b):
         for m in sg.chord(0)[1]: mx.add("music", sg.at(b), piano(m + 12, 3.0), 1.0, verb=0.6)
     sg.outro(end_chord)
@@ -612,7 +617,7 @@ def song_stealth(sg):
         pat = [ch[0] + 12, ch[0] + 13 if sg.scale[1] == 1 else ch[0] + 14, ch[2] + 12, ch[1] + 12]
         for k in range(div):
             mx.add("music", sg.at(b + k / div), stacc([pat[(b * div + k) % 4]], 0.3 * sp), 0.9, pan=(-0.4, 0.4)[k % 2], verb=0.2)
-        if lv >= 3: sg.melody(b, hook, "soft", 0, 0.9, harmony=lv >= 4, pan=-0.1)
+        if lv >= 1: sg.melody(b, hook, "soft", 0, 0.9, harmony=lv >= 4, pan=-0.1)
     sg.outro(lambda b: mx.add("music", sg.at(b), choir([sg.root, sg.root + 7], 3.0, "o"), 1.2, verb=0.9))
 
 def add_crowd(sg):

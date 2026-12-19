@@ -3,6 +3,9 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.13.0 · Ritmo più veloce e timing sulla linea (sviluppata, CI da verificare)
+Velocità crescente nel brano e tra capitoli (Normale: da 1,6→1,3 s di corsia nel cap. 00 a 1,1→0,8 s nel cap. 07, minimo 0,62 s), righe da mezzo battito nelle fasi avanzate, PERFETTO a metà tessera, scatto anticipabile, melodia propria di ogni brano dalla fase 2, fasi allineate alle battute, soglie stelle più alte. Gate: test_minigames 252 PASS, test_rhythm_match 69, test_story_rhythm 62. Da fare: prova su Android, taratura velocità/stelle dopo la prova, verifica a orecchio delle musiche.
+
 ## V9.12.0 · Ritmo come Piano Tiles (sviluppata, CI da verificare)
 Tessere a righe attaccate e simmetriche su colonne piene, una velocità per brano, massimo due dita (tenute solo ai lati), serie da 10-15 / 20-25 / 30-35 (Rin il massimo), una riga vuota tra le serie, brani da 61 a 145 s, musica rigenerata, stelle a punteggio (quota del punteggio perfetto). Gate: test_minigames 245 PASS, test_story_rhythm 62, test_rhythm_match 69, 17 + 13 + 9 catture. Da fare: prova su Android, taratura serie/stelle dopo la prova.
 
