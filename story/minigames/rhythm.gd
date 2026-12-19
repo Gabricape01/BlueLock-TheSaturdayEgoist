@@ -216,6 +216,13 @@ func setup(data: Dictionary, assisted: bool = false, latency_ms: float = 0.0, lv
 			"row": float(raw.get("r", chart.get("row", 1.0))) * spb,
 			"pending": false,
 		})
+	# Long notes sit on the row grid like every other tile: their first row is
+	# centred on the beat, so they end (and slides turn) half a row earlier
+	# than the chart beat. The release and the turn are judged on the grid too.
+	for n in notes:
+		if n.type in LONG:
+			n.len = maxf(n.row * 0.5, n.len - n.row * 0.5)
+			n.ts -= n.row * 0.5
 	notes.sort_custom(func(a, b): return a.t < b.t)
 	ramp_end = maxf(1.0, notes[-1].t) if not notes.is_empty() else 60.0
 	pair_rows()

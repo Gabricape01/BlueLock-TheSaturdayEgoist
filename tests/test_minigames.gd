@@ -128,6 +128,7 @@ func slide_tests() -> void:
 	# early lean: the thumb reaches the next column before the turn, the move counts on the turn
 	r = make(chart("ch03_cambi"))
 	s = first(r, "slide")
+	s.ts = s.t + 0.8  # a late turn, to lean well before it
 	step_to(r, s.t)
 	r.begin_touch(8, Vector2(RHYTHM.LANE_X[s.side], 1000))
 	step_to(r, s.t + 0.05)
