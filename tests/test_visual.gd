@@ -22,109 +22,6 @@ func inspect():
 			if node.texture is AtlasTexture:
 				check(Rect2(Vector2.ZERO,node.texture.atlas.get_size()).encloses(node.texture.region),"atlas bounds")
 
-func touch_press(index:int,point:Vector2,pressed:bool,canceled:bool=false):
-	var e:=InputEventScreenTouch.new()
-	e.index=index
-	e.position=point
-	e.pressed=pressed
-	e.canceled=canceled
-	root.push_input(e,true)
-
-func touch_move(index:int,from:Vector2,to:Vector2):
-	var e:=InputEventScreenDrag.new()
-	e.index=index
-	e.position=to
-	e.relative=to-from
-	root.push_input(e,true)
-
-func mouse_press(point:Vector2,pressed:bool):
-	var e:=InputEventMouseButton.new()
-	e.device=InputEvent.DEVICE_ID_EMULATION
-	e.button_index=MOUSE_BUTTON_LEFT
-	e.pressed=pressed
-	e.position=point
-	e.button_mask=MOUSE_BUTTON_MASK_LEFT if pressed else 0
-	root.push_input(e,true)
-
-func mouse_move(origin:Vector2,point:Vector2):
-	var e:=InputEventMouseMotion.new()
-	e.device=InputEvent.DEVICE_ID_EMULATION
-	e.position=point
-	e.relative=point-origin
-	e.button_mask=MOUSE_BUTTON_MASK_LEFT
-	root.push_input(e,true)
-
-func verify_mobile_mouse(g):
-	g.mobile_input=false
-	var point:=Vector2(180,240)
-	var yaw:float=g.camera.yaw
-	mouse_press(point,true)
-	check(g.mouse_gesture and g.drag_kind=="orbit","emulated mouse starts orbit without platform flag")
-	mouse_move(point,point+Vector2(100,20))
-	check(absf(g.camera.yaw-yaw)>0.001,"emulated mouse rotates camera")
-	mouse_press(point+Vector2(100,20),false)
-	check(not g.mouse_gesture and g.drag_kind=="","emulated mouse release")
-	g.center_camera()
-	g.camera.update_view(true)
-	var ball:Vector2=g.camera.unproject_position(g.ball_model.position)
-	mouse_press(ball,true)
-	check(g.drag_kind=="aim","emulated mouse starts trajectory")
-	mouse_move(ball,ball+Vector2(45,-25))
-	check(g.drag_points.size()>=2,"emulated mouse draws")
-	g.reset_pointer_state()
-	mouse_press(point,true)
-	touch_press(8,point,true)
-	check(not g.mouse_gesture and g.touch.has(8),"native touch takes over emulation")
-	touch_move(8,point,point+Vector2(50,0))
-	var after:float=g.camera.yaw
-	mouse_move(point,point+Vector2(50,0))
-	check(absf(g.camera.yaw-after)<0.0001,"duplicate mouse motion does not rotate twice")
-	touch_press(8,point+Vector2(50,0),false)
-	mouse_press(point+Vector2(50,0),false)
-	check(g.touch.is_empty() and not g.mouse_gesture and g.drag_kind=="","mixed pointer release")
-	touch_move(9,point,point+Vector2(25,0))
-	check(g.drag_kind=="orbit","native drag recovers missing initial press")
-	touch_press(9,point+Vector2(25,0),false)
-	g.mobile_input=false
-	g.center_camera()
-	g.camera.update_view(true)
-
-func verify_touch(g):
-	var point:=Vector2(180,240)
-	var yaw:float=g.camera.yaw
-	touch_press(0,point,true)
-	check(g.drag_kind=="orbit","touch begins orbit")
-	touch_move(0,point,point+Vector2(100,20))
-	check(absf(g.camera.yaw-yaw)>0.001,"touch orbits camera")
-	touch_press(0,point+Vector2(100,20),false)
-	check(g.touch.is_empty() and g.drag_kind=="","orbit release")
-	g.center_camera()
-	g.camera.update_view(true)
-	var ball:Vector2=g.camera.unproject_position(g.ball_model.position)
-	check(not g.touch_hits_hud(ball),"ball not blocked by HUD")
-	touch_press(1,ball,true)
-	check(g.drag_kind=="aim","touch begins drawing")
-	touch_move(1,ball,ball+Vector2(45,-25))
-	check(g.drag_points.size()>=2,"touch updates drawn path")
-	touch_press(1,ball+Vector2(45,-25),false,true)
-	check(g.touch.is_empty() and g.drag_kind=="" and g.sim.phase=="decision","canceled touch does not kick")
-	touch_press(2,point,true)
-	touch_press(3,point+Vector2(140,0),true)
-	check(g.pinch_active and g.drag_kind=="","two fingers cancel single-finger gesture")
-	touch_move(3,point+Vector2(140,0),point+Vector2(180,0))
-	touch_press(3,point+Vector2(180,0),false)
-	touch_press(2,point,false)
-	check(g.touch.is_empty() and not g.pinch_active,"pinch release")
-	var hud:Vector2=g.pause_button.get_global_transform_with_canvas()*(g.pause_button.size*0.5)
-	touch_press(4,hud,true)
-	check(g.touch.is_empty(),"HUD press not captured by pitch")
-	touch_press(4,hud,false)
-	# The HUD tap can open the pause menu. Restore play before testing the next pointer.
-	if g.paused: g.toggle_pause()
-	check(not g.paused,"pitch active after HUD test")
-	g.center_camera()
-	g.camera.update_view(true)
-
 func run():
 	root.size=Vector2i(1280,720)
 	a=load("res://story/Adventure.tscn").instantiate()
@@ -133,11 +30,6 @@ func run():
 	a.slow=true
 	await process_frame
 	inspect()
-	a.touch_probe()
-	touch_press(11,Vector2(200,300),true)
-	touch_move(11,Vector2(200,300),Vector2(300,350))
-	check(a.probe_native>=2 and a.probe_trace.get_point_count()>=2,"home diagnostic receives and draws raw touch")
-	touch_press(11,Vector2(300,350),false)
 	a.home()
 	a.fresh()
 	for i in 8:
@@ -197,23 +89,6 @@ func run():
 	a.state.ch=5
 	a.profile()
 	inspect()
-	for i in [2,3,4,5,6]:
-		a.state.ch=i
-		a.state.pick=0
-		a.launch(false)
-		var g=a.field
-		g.set_physics_process(false)
-		await process_frame
-		await process_frame
-		var point:Vector2=g.camera.unproject_position(g.sim.ball)
-		print("BALL ",i," ",point)
-		check(Rect2(28,110,1224,447).has_point(point),"ball behind HUD")
-		check(g.story_score!=null and g.story_score.text.contains("GRISE"),"score")
-		check(is_instance_valid(g.touch_debug) and g.touch_debug.text.contains("INPUT"),"diagnostic visible independently of platform")
-		if i==3:
-			verify_touch(g)
-			verify_mobile_mouse(g)
-		a.remove_field()
 	a.state.ch=2
 	for win in [true,false]:
 		a.state.won=win

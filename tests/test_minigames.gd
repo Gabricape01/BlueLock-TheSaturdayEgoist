@@ -1,9 +1,7 @@
 extends SceneTree
-# Headless checks for the four-column (Piano Tiles) portrait rhythm game, the QTE and the Minigiochi menu.
+# Headless checks for the four-column (Piano Tiles) portrait rhythm game and the Minigiochi menu.
 const RHYTHM = preload("res://story/minigames/rhythm.gd")
-const QTE = preload("res://story/minigames/qte.gd")
 const CHARTS = ["ch01_varchi", "ch03_cambi", "ch05_tunnel"]
-const PACKS = ["ch00_replay", "ch02_terzo_uomo", "ch04_punto_cieco", "ch05_decisivo", "ch06_kaiser"]
 var errors := 0
 
 func check(ok: bool, desc: String) -> void:
@@ -15,9 +13,6 @@ func _initialize() -> void:
 
 func chart(id: String) -> Dictionary:
 	return load("res://story/minigames/charts/%s.json" % id).data
-
-func pack(id: String) -> Dictionary:
-	return load("res://story/minigames/qte/%s.json" % id).data
 
 func step_to(r, time: float) -> void:
 	if time > r.t: r.advance(time - r.t)
@@ -626,60 +621,6 @@ func rhythm_tests() -> void:
 	check(late.state == "hit", "marked note is still judged on time")
 	r.free()
 
-func qte_tests() -> void:
-	for id in PACKS:
-		var data := pack(id)
-		check(data.moments.size() >= 3, id + " pack loads")
-		var q = QTE.new()
-		q.setup(data)
-		for m in data.moments:
-			if m.get("type", "read") == "read":
-				var u: Array = q.evaluate(m)
-				var best: Array = q.best_options(m)
-				var sorted := u.duplicate()
-				sorted.sort()
-				check(best.size() == 1 and sorted[-1] - sorted[-2] >= 0.4, "%s: one clear best option in '%s'" % [id, m.prompt])
-		# perfect and fast
-		q.index = 0
-		q.points = 0.0
-		for i in data.moments.size():
-			q.begin()
-			var m: Dictionary = data.moments[i]
-			if m.get("type", "read") == "save":
-				q.advance(float(m.real_at) + 0.05)
-				q.choose(int(m.real))
-			else:
-				q.advance(0.2)
-				q.choose(q.best_options(m)[0])
-			q.next_moment()
-		check(q.phase == "done" and q.stats.correct == data.moments.size() and q.star_count() == 3, id + " fast correct answers give 3 stars")
-		q.free()
-		q = QTE.new()
-		q.setup(data)
-		for i in data.moments.size():
-			q.begin()
-			q.advance(20.0)
-			check(q.phase == "result", "%s moment %d times out" % [id, i])
-			q.next_moment()
-		check(q.stats.timeout == data.moments.size() and q.stats.stars == 0, id + " timeouts fail")
-		q.free()
-	var kaiser := pack("ch06_kaiser")
-	var q = QTE.new()
-	q.setup(kaiser)
-	q.begin()
-	var m: Dictionary = kaiser.moments[0]
-	q.advance(float(m.fake_at) + 0.05)
-	q.choose(int(m.fake))
-	check(q.stats.wrong == 1 and q.stats.correct == 0, "Kaiser feint punishes an early dive")
-	q.free()
-	q = QTE.new()
-	q.setup(pack("ch05_decisivo"))
-	q.begin()
-	q.paused = true
-	q.advance(10.0)
-	check(q.phase == "choose" and q.t == 0.0, "QTE pause freezes the timer")
-	q.free()
-
 func menu_tests() -> void:
 	var a = load("res://story/Adventure.tscn").instantiate()
 	a.prefix = "user://minigames_%d_" % Time.get_ticks_usec()
@@ -688,7 +629,7 @@ func menu_tests() -> void:
 	a.home()
 	check(a.layer.find_child("Minigames", true, false) != null, "home has the Minigiochi entry")
 	a.minigames()
-	check(a.page == "minigames" and a.layer.find_child("Shot", true, false) != null and a.layer.find_child("RhythmPlay", true, false) != null and a.layer.find_child("Qte4", true, false) != null, "menu lists shot, rhythm tracks and 5 QTE")
+	check(a.page == "minigames" and a.layer.find_child("RhythmPlay", true, false) != null and a.layer.find_child("RhythmMatch", true, false) != null and a.layer.find_child("Shot", true, false) == null and a.layer.find_child("Hero", true, false) == null and a.layer.find_child("Qte0", true, false) == null, "menu lists rhythm tracks and rhythm matches only")
 	a.shift_rhythm_pick(-1)
 	check(a.layer.find_child("RhythmTrack", true, false).text.contains("replay"), "track selector reaches chapter 00")
 	a.shift_rhythm_pick(-1)
@@ -747,16 +688,11 @@ func menu_tests() -> void:
 	check(a.rhythm_level == (lvl + 1) % 4 and a.layer.find_child("OptLevel", true, false) != null, "settings cycle the rhythm level")
 	a.rhythm_level = lvl
 	a.save_prefs()
-	for id in PACKS:
-		a.start_minigame("qte", id)
-		check(is_instance_valid(a.minigame) and a.minigame.is_inside_tree() and a.minigame.find_child("Option0", true, false) != null, "QTE %s opens with options" % id)
 	var before: int = a.latency_ms
 	a.shift_latency(10)
 	check(a.latency_ms == before + 10 and a.page == "minigames", "audio latency can be calibrated")
-	a.play_shot()
-	check(is_instance_valid(a.field) and a.field.standalone, "shot section opens free training")
-	a.abort_task()
-	check(a.page == "minigames" and not is_instance_valid(a.field), "leaving training returns to the minigames menu")
+	a.start_minigame("qte", "ch05_decisivo")
+	check(a.page == "minigames", "QTE is gone")
 	check(a.read_slot("auto").is_empty(), "campaign save untouched")
 	a.home()
 	check(a.page == "home", "back to home")
@@ -764,8 +700,7 @@ func menu_tests() -> void:
 
 func run() -> void:
 	rhythm_tests()
-	qte_tests()
 	await menu_tests()
 	print("minigames errors: %d" % errors)
-	if errors == 0: print("PASS minigames: rhythm, QTE and menu")
+	if errors == 0: print("PASS minigames: rhythm and menu")
 	quit(1 if errors else 0)

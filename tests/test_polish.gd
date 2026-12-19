@@ -53,14 +53,6 @@ func run():
 				a.choose(0)
 				check(a.layer.get_node("Recall").text.ends_with(sc.recall[pick]),"memory %d %d"%[i,pick])
 	check(faces.size()==9,"all portraits used")
-	a.state.ch=5
-	a.state.wins=3
-	for attempt in 3:
-		a.state.tries=attempt
-		check(a.campaign_level()==2-attempt,"adaptive retry %d"%attempt)
-	a.state.tries=0
-	a.assist=true
-	check(a.campaign_level()==0,"assist priority")
 	a.toggle_theme()
 	check(a.score.current==-100.0,"mute")
 	a.free()

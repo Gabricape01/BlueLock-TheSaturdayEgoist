@@ -65,7 +65,7 @@ func run():
 			check(a.line_label.text==beats[i].text,"actual outcome dialogue "+outcome)
 		check(a.state==before,"no duplicate rewards")
 	a.advance()
-	check(a.page=="test_chapters","test completion returns to menu")
+	check(a.page=="home","test completion returns to menu")
 	check(not FileAccess.file_exists(a.prefix+"auto.json"),"QA has no autosave side effect")
 	a.queue_free()
 	await create_timer(0.25).timeout

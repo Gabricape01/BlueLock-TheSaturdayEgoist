@@ -1,5 +1,5 @@
 extends SceneTree
-# Controlled captures of the Minigiochi menu, rhythm and QTE (clock stepped by the script).
+# Controlled captures of the Minigiochi menu and rhythm (clock stepped by the script).
 var count := 0
 
 func _initialize():
@@ -89,18 +89,6 @@ func run():
 	play_until(r, r.phases[3].t + 6.0)
 	await shot("20_extra_ego_assoluto_world_class")
 	a.rhythm_level = 1
-	a.start_minigame("qte", "ch05_decisivo")
-	var q = a.minigame
-	q.set_process(false)
-	q.advance(1.1)
-	await shot("04_qte_read")
-	q.choose(q.best_options(q.moments[0])[0])
-	await shot("05_qte_feedback")
-	a.start_minigame("qte", "ch06_kaiser")
-	q = a.minigame
-	q.set_process(false)
-	q.advance(float(q.moments[0].real_at) + 0.1)
-	await shot("06_qte_kaiser")
 	a.start_minigame("rhythm", "ch05_tunnel")
 	r = a.minigame
 	r.set_process(false)

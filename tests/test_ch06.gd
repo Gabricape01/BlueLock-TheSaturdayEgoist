@@ -161,8 +161,6 @@ func run():
 	a.manual()
 	var auto_before:=FileAccess.get_file_as_string(a.prefix+"auto.json")
 	var manual_before:=FileAccess.get_file_as_string(a.prefix+"manual.json")
-	a.test_chapters()
-	bounds()
 	a.start_test_chapter(6,false)
 	check(a.test_mode and a.state.ch==6 and a.page=="talk","full chapter in QA")
 	a.home()
@@ -180,7 +178,7 @@ func run():
 	await process_frame
 	check(a.page=="result" and a.state.won,"QA club track result")
 	a.advance()
-	check(a.page=="test_chapters","QA returns to chapter list")
+	check(a.page=="home","QA returns to home")
 	check(FileAccess.get_file_as_string(a.prefix+"auto.json")==auto_before,"QA autosave unchanged")
 	check(FileAccess.get_file_as_string(a.prefix+"manual.json")==manual_before,"QA manual unchanged")
 	for slot in ["auto","manual"]:
