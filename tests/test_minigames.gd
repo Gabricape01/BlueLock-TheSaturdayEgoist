@@ -125,6 +125,58 @@ func slide_tests() -> void:
 	check(s.state in ["hit", "annulled"] and r.stats.slides == 1, "lifting the touch at the end completes it")
 	r.free()
 
+	# early lean: the thumb reaches the next column before the turn, the move counts on the turn
+	r = make(chart("ch03_cambi"))
+	s = first(r, "slide")
+	s.ts = s.t + 0.8  # a late turn, to lean well before it
+	step_to(r, s.t)
+	r.begin_touch(8, Vector2(RHYTHM.LANE_X[s.side], 1000))
+	step_to(r, s.t + 0.05)
+	r.move_touch(8, Vector2(RHYTHM.LANE_X[s.side] + (RHYTHM.SLIDE_PULL + 10.0) * signf(s.to - s.side), 1000))
+	check(not s.moved and s.pending and s.state == "holding", "leaning early keeps the slide held")
+	step_to(r, s.ts)
+	check(s.moved and s.cur == s.to, "the early lean moves the slide when the trail turns")
+	step_to(r, s.t + s.len)
+	r.end_touch(8)
+	check(s.state in ["hit", "annulled"] and r.stats.slides == 1, "early lean: slide completed")
+	r.free()
+
+# The hit line crosses the middle of a tile on the beat, the board speeds up
+# during the song and tiles stay attached.
+func timing_tests() -> void:
+	var data := chart("ch03_cambi")
+	var r = make(data)
+	var n: Dictionary = {}
+	for m in r.notes:
+		if m.type == "tap" and m.t > 5.0:
+			n = m
+			break
+	step_to(r, n.t)
+	var bottom: float = r.y_time(r.tile_start(n))
+	var h: float = r.tile_height(n)
+	check(absf((bottom - h * 0.5) - r.hit_y) < 1.0, "on the beat the hit line is in the middle of the tile")
+	check(r.scroll_at(r.ramp_end) < r.scroll_at(0.0) * 0.85, "the board gets faster during the song (%.2f s -> %.2f s)" % [r.scroll_at(0.0), r.scroll_at(r.ramp_end)])
+	var a: Dictionary = {}
+	var b: Dictionary = {}
+	for k in range(r.notes.size() - 1):
+		var x: Dictionary = r.notes[k]
+		var y: Dictionary = r.notes[k + 1]
+		if x.type == "tap" and y.type == "tap" and x.side != y.side and x.t > r.ramp_end * 0.7 and absf(y.t - x.t - x.row) < 0.001:
+			a = x
+			b = y
+			break
+	step_to(r, a.t - 0.5)
+	var top_a: float = r.y_time(r.tile_start(a)) - r.tile_height(a)
+	var bottom_b: float = r.y_time(r.tile_start(b))
+	check(not a.is_empty() and absf(top_a - bottom_b) < 1.0, "fast rows stay attached late in the song")
+	r.free()
+	var fast := 0.0
+	for id in ["ch00_replay", "ch07_settimo"]:
+		var q = make(chart(id))
+		if id == "ch00_replay": fast = q.scroll_at(q.ramp_end)
+		else: check(q.scroll_at(0.0) < fast and q.scroll_at(q.ramp_end) >= RHYTHM.MIN_SCROLL, "later chapters are faster, never below the minimum lane time")
+		q.free()
+
 func series_of(r, min_size: int) -> Array:
 	var seen := {}
 	for x in r.notes:
@@ -291,7 +343,8 @@ func rhythm_tests() -> void:
 		var last: float = 0.0
 		for raw in data.notes: last = maxf(last, float(raw.b) + float(raw.get("len", 0.0)))
 		var seconds: float = last * 60.0 / float(data.bpm)
-		check(counts[1] / seconds <= 2.0, id + " Normale stays light: %.2f notes/s" % (counts[1] / seconds))
+		# harder since V9.13 (fast rows of two tiles per beat), still human: under 3 tiles a second on average
+		check(counts[1] / seconds <= 3.0, id + " Normale stays playable: %.2f notes/s" % (counts[1] / seconds))
 		for lvl in [0, 2, 3]:
 			var rl = RHYTHM.new()
 			rl.setup(data, false, 0.0, lvl)
@@ -352,6 +405,7 @@ func rhythm_tests() -> void:
 	r.free()
 	charge_tests()
 	slide_tests()
+	timing_tests()
 	r = make(data)
 	var hold: Dictionary = first(r, "hold")
 	step_to(r, hold.t)

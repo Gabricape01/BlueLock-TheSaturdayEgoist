@@ -22,7 +22,7 @@ var menu_left:Control
 var menu_right:Control
 const MARKET_STEPS = ["scout","auction","offers","sign","duel"]
 const DUEL_SCENARIO = 9
-const VERSION = "V9.12.0"
+const VERSION = "V9.13.0"
 # Story wiring of the minigames: a Rhythm warm-up, then an Ego Striker
 # finisher (level index in gameplay/hero_levels.json) or the chapter's match.
 # Every story trial is a Rhythm track. Chapter 06 picks the track of the

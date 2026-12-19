@@ -7,8 +7,10 @@ a series there is exactly one row (one tile, or two for a double) per beat, so
 on screen the tiles of a series are all the same height and touch each other,
 like the black tiles of Piano Tiles. A long note covers two or three rows of
 its column. Between two series there is a single empty row.
-Difficulty comes from the LENGTH OF THE SERIES and from the patterns, never
-from speed: one speed per song, one mistake inside a series costs the whole
+Difficulty comes from the LENGTH OF THE SERIES, the patterns and, since V9.13,
+a board that speeds up smoothly during the song ("scroll" -> "scroll_end",
+faster chapter after chapter) plus fast phases with two rows per beat ("step"
+0.5, "r" on the note); one mistake inside a series costs the whole
 series (the hits already made in it are cancelled). Series grow chapter after
 chapter: 10-15 tiles in the first chapters, 20-25 in the middle ones, 30-35 in
 chapters 06-07; chapter 07 (Rin) is the reference and the hardest.
@@ -37,6 +39,7 @@ REST = 2  # from the last row of a series to the first of the next: one empty ro
 SERIES_GAP = 1.01  # a pause longer than this starts a new series
 EASY_SHARE = 0.6  # Facile plays this share of each series
 LONGS = ("hold", "slide", "charge")
+PHASE_STEP = [1.0]  # beats per row of the phase being built (phase "step")
 
 def n(b, side, kind="tap", length=None, low=0):
     d = {"b": round(b, 3), "side": side, "type": kind}
@@ -70,13 +73,16 @@ def next_side(rng, mode, prev, k, avoid):
         want = min(options, key=lambda c: abs(c - want) + rng.random() * 0.5)
     return want
 
-def p_series(lens, mech=None, contours=("walk", "trill", "zig", "step", "stair", "free")):
+def p_series(lens, mech=None, contours=("walk", "trill", "zig", "step", "stair", "free"), step=None):
     """Series of N tiles (N from lens), one per row, then one empty row.
     mech: probabilities of double, hold, charge, jump, slide for each row, and
-    of a foul in the empty row after the series. Returns a maker
+    of a foul in the empty row after the series. step: beats per row (0.5 =
+    two tiles per beat, the fast rows of the later phases). Returns a maker
     make(rng, start, count, out) -> next free beat, writing `count` series."""
     mech = mech or {}
+    fixed = step
     def make(rng, s, count, out):
+        step = fixed or PHASE_STEP[0]
         b = float(s)
         for _ in range(count):
             size = rng.randint(*lens)
@@ -93,7 +99,7 @@ def p_series(lens, mech=None, contours=("walk", "trill", "zig", "step", "stair",
                 if j == switch:  # a new figure every 4-7 rows: long series never loop
                     mode = rng.choice([c for c in contours if c != mode] or contours)
                     switch += rng.randint(4, 7)
-                t = b + j * ROW
+                t = b + j * step
                 avoid = {c for c, u in busy.items() if u > t - 0.01}
                 long_on = any(u > t + 0.01 for u in busy.values())
                 side = next_side(rng, mode, prev, j, avoid)
@@ -107,9 +113,10 @@ def p_series(lens, mech=None, contours=("walk", "trill", "zig", "step", "stair",
                         break
                 if j in forced: kind = forced[j]
                 room = size - 1 - j  # rows left in the series after this one
-                if kind in LONGS and (long_on or room < 3 or j == 0): kind = "tap"
+                if kind in LONGS and (long_on or room * step < 2.0 or room < 3 or j == 0): kind = "tap"
                 if kind == "double" and long_on: kind = "tap"
                 x = n(t, side)
+                if step != ROW: x["r"] = step
                 if kind in LONGS:
                     lane = rng.choice([c for c in OUTER if c not in avoid] or [-1])
                     if lane < 0: kind = "tap"
@@ -117,16 +124,19 @@ def p_series(lens, mech=None, contours=("walk", "trill", "zig", "step", "stair",
                 if kind == "double":
                     mates = [c for c in range(COLS) if c != side and c not in avoid]
                     if mates:
-                        out.append(n(t, side, "double")); out.append(n(t, rng.choice(mates), "double"))
+                        for c in (side, rng.choice(mates)):
+                            d = n(t, c, "double")
+                            if step != ROW: d["r"] = step
+                            out.append(d)
                         prev = side
                         last_end = t
                         continue
                 if kind == "hold":
-                    length = float(min(rng.choice((2, 3)), room)) * ROW
+                    length = float(min(rng.choice((2, 3)), int(room * step))) * ROW
                     x = n(t, side, "hold", length)
                     busy[side] = t + length
                 elif kind == "charge":
-                    length = float(min(rng.choice((2, 3)), room)) * ROW
+                    length = float(min(rng.choice((2, 3)), int(room * step))) * ROW
                     x = n(t, side, "charge", length)
                     busy[side] = t + length
                 elif kind == "slide":
@@ -134,6 +144,7 @@ def p_series(lens, mech=None, contours=("walk", "trill", "zig", "step", "stair",
                     if to in avoid: x = n(t, side)
                     else:
                         x = n(t, side, "slide", 2.0 * ROW)
+                        if step != ROW: x["r"] = step
                         x["to"] = to; x["shift"] = 1.0 * ROW
                         busy[side] = t + 2.0 * ROW; busy[to] = t + 2.0 * ROW
                 elif kind == "jump":
@@ -141,6 +152,7 @@ def p_series(lens, mech=None, contours=("walk", "trill", "zig", "step", "stair",
                     if froms:
                         x["jump"] = True
                         x["from"] = rng.choice(froms)
+                if step != ROW: x["r"] = step
                 out.append(x)
                 prev = side
                 last_end = max(last_end, t + x.get("len", 0.0))
@@ -237,6 +249,7 @@ def build(spec):
         phases.append({"b": b, "name": ph["name"], "intro": ph["intro"], "scroll": spec["scroll"]})
         start = b + GAP * ROW
         chunk = []
+        PHASE_STEP[0] = ph.get("step", 1.0)
         end = ph["make"](rng, start, ph.get("series", 1), chunk)
         if ph.get("boss"): bosses.append([start, end])
         if ph.get("mark"):
@@ -247,6 +260,7 @@ def build(spec):
                 if x["side"] in covered and x["type"] not in ("shot",) + LONGS: x["late"] = True
         notes += chunk
         b = end - REST * ROW + ROW  # the next phase's empty rows follow the last series
+        b = math.ceil(b / 4.0 - 0.001) * 4.0  # phases start on a bar: the music changes section with them
     notes = sorted(notes, key=lambda x: (x["b"], x["side"]))
     mark_series(notes)
     notes = doubles(rng, notes, 2, spec.get("egoist", 0.12))
@@ -262,7 +276,7 @@ def build(spec):
     return notes, phases, b, merged
 
 # ---------- stars: a simulated player per level ----------
-PLAYERS = [(0.07, 0.5), (0.035, 0.65), (0.012, 0.8)]  # (miss rate, share of PERFETTO) for 1, 2, 3 stars
+PLAYERS = [(0.045, 0.55), (0.018, 0.72), (0.005, 0.86)]  # (miss rate, share of PERFETTO) for 1, 2, 3 stars
 
 def simulate(notes, miss, perfect, rng, spb):
     """Score of one run, with the scoring of rhythm.gd: base points times the
@@ -341,7 +355,7 @@ RIN = ("wide", "jack", "zig", "free", "wide", "stair")
 
 CHARTS = [
  {"id": "ch01_varchi", "seed": 101, "chapter": 1, "title": "Cap. 01 · Tre varchi", "place": "gabbia", "tint": "2f7bff",
-  "rival": "rin", "rival_pose": "cold", "bpm": 104, "scroll": 1.63, "duel_label": "Varco superato",
+  "rival": "rin", "rival_pose": "cold", "bpm": 104, "scroll": 1.45, "scroll_end": 1.1, "duel_label": "Varco superato",
   "subtitle": "Rin legge le tue abitudini. Supera i varchi a tempo.",
   "win_text": "Tre varchi superati", "lose_text": "Rin ti ha letto. Riprova",
   "challenge": {"type": "no_miss"},
@@ -350,37 +364,37 @@ CHARTS = [
    {"name": "Scatto", "intro": "Tessera lunga che gira: tieni premuto e scivola nella colonna accanto.", "series": 2, "make": S((12, 13), M(slide=0.06), EASY)},
    {"name": "Marcatura", "intro": "Rin copre una colonna: le tessere lì compaiono all'ultimo.", "series": 2, "make": S((12, 14), contours=MID), "mark": True},
    {"name": "Serie", "intro": "Serie da 14. Rin ti ruba la combo.", "series": 2, "make": S((13, 14), contours=MID), "boss": True},
-   {"name": "Doppio", "intro": "Due tessere nella stessa riga: tocca le due colonne.", "series": 2, "make": S((13, 15), M(double=0.1), MID), "boss": True},
-   {"name": "Tiro", "intro": "Tutto insieme. Chiudi con il tiro: colonne esterne insieme.", "series": 3, "make": p_finale([S((14, 15), M(slide=0.06), MID), S((14, 15), M(double=0.12), MID), S((15, 15), M(double=0.08), MID)], 3), "mark": True}]},
+   {"step": 0.5, "name": "Doppio", "intro": "Due tessere nella stessa riga: tocca le due colonne.", "series": 2, "make": S((13, 15), M(double=0.1), MID), "boss": True},
+   {"step": 0.5, "name": "Tiro", "intro": "Tutto insieme. Chiudi con il tiro: colonne esterne insieme.", "series": 3, "make": p_finale([S((14, 15), M(slide=0.06), MID), S((14, 15), M(double=0.12), MID), S((15, 15), M(double=0.08), MID)], 3), "mark": True}]},
  {"id": "ch03_cambi", "seed": 303, "chapter": 3, "title": "Cap. 03 · Quattro cambi di lato", "place": "campo", "tint": "ff8a2f",
-  "rival": "barou", "rival_pose": "arrogant", "bpm": 112, "scroll": 1.63, "duel_label": "Difensore saltato",
+  "rival": "barou", "rival_pose": "arrogant", "bpm": 112, "scroll": 1.35, "scroll_end": 1.0, "duel_label": "Difensore saltato",
   "subtitle": "Spingi indietro il difensore e cambia lato. Serie da 20-25.",
   "win_text": "Difensore superato", "lose_text": "Il difensore ha recuperato",
   "challenge": {"type": "combo", "value": 60},
   "phases": [
    {"name": "Conduzione", "intro": "Porti palla: tessera lunga nelle colonne esterne = tieni premuto fino alla fine.", "series": 1, "make": S((20, 21), M(hold=0.07), MID)},
    {"name": "Cambio di lato", "intro": "La tessera lunga gira: scivola col pollice nella colonna accanto.", "series": 1, "make": S((20, 22), M(slide=0.06), MID)},
-   {"name": "Falli", "intro": "Barou entra duro: non toccare i FALLI rossi.", "series": 2, "make": S((20, 22), M(foul=0.9), MID)},
-   {"name": "Doppio", "intro": "Due colonne nella stessa riga, anche lontane.", "series": 1, "make": S((21, 23), M(double=0.1), MID)},
-   {"name": "Muro", "intro": "Il difensore chiude: la tessera cambia colonna all'ultimo.", "series": 1, "make": S((22, 24), M(jump=0.1), MID)},
-   {"name": "Tiro", "intro": "Serie da 25, tutto insieme. Chiudi con il tiro.", "series": 3, "make": p_finale([S((23, 25), M(hold=0.06, double=0.06), MID), S((23, 25), M(slide=0.05, foul=0.9), MID), S((24, 25), M(double=0.08, jump=0.08), HARD)], 3)}]},
+   {"step": 0.5, "name": "Falli", "intro": "Barou entra duro: non toccare i FALLI rossi.", "series": 2, "make": S((20, 22), M(foul=0.9), MID)},
+   {"step": 0.5, "name": "Doppio", "intro": "Due colonne nella stessa riga, anche lontane.", "series": 1, "make": S((21, 23), M(double=0.1), MID)},
+   {"step": 0.5, "name": "Muro", "intro": "Il difensore chiude: la tessera cambia colonna all'ultimo.", "series": 1, "make": S((22, 24), M(jump=0.1), MID)},
+   {"step": 0.5, "name": "Tiro", "intro": "Serie da 25, tutto insieme. Chiudi con il tiro.", "series": 3, "make": p_finale([S((23, 25), M(hold=0.06, double=0.06), MID), S((23, 25), M(slide=0.05, foul=0.9), MID), S((24, 25), M(double=0.08, jump=0.08), HARD)], 3)}]},
  {"id": "ch05_tunnel", "seed": 505, "chapter": 5, "title": "Cap. 05 · Il tunnel", "place": "tunnel", "tint": "c43bff",
-  "rival": "isagi", "rival_pose": "focused", "bpm": 96, "scroll": 1.68, "duel_label": "Battito sotto controllo",
+  "rival": "isagi", "rival_pose": "focused", "bpm": 96, "scroll": 1.3, "scroll_end": 0.95, "duel_label": "Battito sotto controllo",
   "subtitle": "Il pubblico rumoreggia. Segui il battito: serie da 22-25.",
   "win_text": "Il pubblico sparisce", "lose_text": "Il battito è ancora alto",
   "challenge": {"type": "perfect", "value": 0.75},
   "phases": [
    {"name": "Battito", "intro": "Serie lunghe a passo regolare: conta e non fermarti.", "series": 1, "make": S((22, 22), contours=("walk", "stair", "trill"))},
-   {"name": "Respiro", "intro": "Tessere lunghe ai lati: tieni premuto e intanto tocca le altre.", "series": 1, "make": S((22, 23), M(hold=0.08), MID)},
-   {"name": "Sangue freddo", "intro": "Tiro caricato nelle colonne esterne: tieni premuto e lascia sul cerchio d'oro.", "series": 1, "make": S((22, 24), M(charge=0.07), MID)},
-   {"name": "Rumore", "intro": "Il pubblico copre una colonna: le tessere lì arrivano all'ultimo.", "series": 1, "make": S((23, 24), contours=MID), "mark": True},
-   {"name": "Cuore a mille", "intro": "Serie da 25 con doppie e scatti.", "series": 1, "make": S((24, 25), M(double=0.08, slide=0.05), HARD)},
-   {"name": "In campo", "intro": "Tutto insieme: battito, respiro, tiro caricato.", "series": 3, "make": p_finale([S((24, 25), M(hold=0.08, slide=0.05), MID), S((24, 25), M(charge=0.07), HARD), S((25, 25), M(double=0.1), HARD)], 3), "mark": True}]},
+   {"step": 0.5, "name": "Respiro", "intro": "Tessere lunghe ai lati: tieni premuto e intanto tocca le altre.", "series": 1, "make": S((22, 23), M(hold=0.08), MID)},
+   {"step": 0.5, "name": "Sangue freddo", "intro": "Tiro caricato nelle colonne esterne: tieni premuto e lascia sul cerchio d'oro.", "series": 1, "make": S((22, 24), M(charge=0.07), MID)},
+   {"step": 0.5, "name": "Rumore", "intro": "Il pubblico copre una colonna: le tessere lì arrivano all'ultimo.", "series": 1, "make": S((23, 24), contours=MID), "mark": True},
+   {"step": 0.5, "name": "Cuore a mille", "intro": "Serie da 25 con doppie e scatti.", "series": 1, "make": S((24, 25), M(double=0.08, slide=0.05), HARD)},
+   {"step": 0.5, "name": "In campo", "intro": "Tutto insieme: battito, respiro, tiro caricato.", "series": 3, "make": p_finale([S((24, 25), M(hold=0.08, slide=0.05), MID), S((24, 25), M(charge=0.07), HARD), S((25, 25), M(double=0.1), HARD)], 3), "mark": True}]},
 ]
 
 STORY = [
  {"id": "ch00_replay", "seed": 1, "chapter": 0, "title": "Cap. 00 · Il replay", "place": "campetto", "tint": "33d17a",
-  "rival": "isagi", "rival_pose": "focused", "bpm": 92, "scroll": 1.9, "duel_label": "Azione rivista",
+  "rival": "isagi", "rival_pose": "focused", "bpm": 92, "scroll": 1.6, "scroll_end": 1.3, "duel_label": "Azione rivista",
   "subtitle": "Rivedi l'ultimo gol del sabato, a tempo.", "win_text": "Il gol è tuo", "lose_text": "Riguarda il replay",
   "challenge": {"type": "combo", "value": 30},
   "phases": [
@@ -388,88 +402,88 @@ STORY = [
    {"name": "Ritmo", "intro": "Serie da 10-12 tessere. Combo e Flow salgono se non sbagli.", "series": 3, "make": S((10, 12), contours=EASY)},
    {"name": "Sinistro", "intro": "Il gol del sabato: carica il sinistro tenendo premuto e lascia sul cerchio d'oro.", "series": 2, "make": p_left_finish((11, 12))}]},
  {"id": "ch02_terzo_uomo", "seed": 202, "chapter": 2, "title": "Cap. 02 · Il terzo uomo", "place": "campo", "tint": "ffd23f",
-  "rival": "bachira", "rival_pose": "playful", "bpm": 108, "scroll": 1.65, "duel_label": "Uno-due riuscito",
+  "rival": "bachira", "rival_pose": "playful", "bpm": 108, "scroll": 1.4, "scroll_end": 1.05, "duel_label": "Uno-due riuscito",
   "subtitle": "Bachira dribbla, tu lo segui. Il terzo uomo arriva a tempo.", "win_text": "Il terzo uomo c'è", "lose_text": "Bachira ti aspetta ancora",
   "challenge": {"type": "combo", "value": 40},
   "phases": [
    {"name": "Uno-due", "intro": "Passaggi corti con Bachira: serie da 13.", "series": 2, "make": S((13, 13), contours=("trill", "walk"))},
    {"name": "Scatto", "intro": "Il mostro di Bachira: tieni premuto e scivola nella colonna accanto.", "series": 2, "make": S((13, 14), M(slide=0.06), EASY)},
    {"name": "Tiro caricato", "intro": "Bachira ti serve: carica nelle colonne esterne e lascia sul cerchio d'oro.", "series": 2, "make": S((13, 14), M(charge=0.06), MID)},
-   {"name": "Serie", "intro": "Passaggi di prima: serie da 15, un errore e la serie è persa.", "series": 2, "make": S((14, 15), contours=MID)},
-   {"name": "Terzo uomo", "intro": "Tutto insieme. Chiudi con il tiro.", "series": 3, "make": p_finale([S((15, 15), M(slide=0.05), MID), S((15, 15), M(charge=0.06), MID), S((15, 15), M(double=0.1), MID)], 3)}]},
+   {"step": 0.5, "name": "Serie", "intro": "Passaggi di prima: serie da 15, un errore e la serie è persa.", "series": 2, "make": S((14, 15), contours=MID)},
+   {"step": 0.5, "name": "Terzo uomo", "intro": "Tutto insieme. Chiudi con il tiro.", "series": 3, "make": p_finale([S((15, 15), M(slide=0.05), MID), S((15, 15), M(charge=0.06), MID), S((15, 15), M(double=0.1), MID)], 3)}]},
  {"id": "ch04_punto_cieco", "seed": 404, "chapter": 4, "title": "Cap. 04 · Punto cieco", "place": "campo", "tint": "3fe0d0",
-  "rival": "isagi", "rival_pose": "thinking", "bpm": 108, "scroll": 1.65, "duel_label": "Smarcato",
+  "rival": "isagi", "rival_pose": "thinking", "bpm": 108, "scroll": 1.3, "scroll_end": 0.98, "duel_label": "Smarcato",
   "subtitle": "Sparisci dal campo visivo del difensore. Serie da 20-25.", "win_text": "Sei nel punto cieco", "lose_text": "Ti hanno visto",
   "challenge": {"type": "perfect", "value": 0.7},
   "phases": [
    {"name": "Lettura", "intro": "Il difensore guarda la palla: tu leggi le colonne.", "series": 1, "make": S((20, 22), contours=MID)},
    {"name": "Punto cieco", "intro": "Due colonne coperte: le tessere lì compaiono all'ultimo.", "series": 1, "make": S((21, 22), contours=MID), "mark": 2},
-   {"name": "Tiro nascosto", "intro": "Carica il tiro nelle colonne esterne. Le altre tessere arrivano tardi.", "series": 1, "make": S((21, 23), M(charge=0.07), MID), "mark": True},
-   {"name": "Muro", "intro": "Il difensore chiude: la tessera cambia colonna all'ultimo.", "series": 1, "make": S((22, 24), M(jump=0.1), MID)},
-   {"name": "Smarcamento", "intro": "Serie da 25, tutto insieme. Chiudi con il tiro.", "series": 3, "make": p_finale([S((23, 25), contours=HARD), S((23, 25), M(charge=0.07), MID), S((24, 25), M(jump=0.08, double=0.07), HARD)], 3), "mark": True}]},
+   {"step": 0.5, "name": "Tiro nascosto", "intro": "Carica il tiro nelle colonne esterne. Le altre tessere arrivano tardi.", "series": 1, "make": S((21, 23), M(charge=0.07), MID), "mark": True},
+   {"step": 0.5, "name": "Muro", "intro": "Il difensore chiude: la tessera cambia colonna all'ultimo.", "series": 1, "make": S((22, 24), M(jump=0.1), MID)},
+   {"step": 0.5, "name": "Smarcamento", "intro": "Serie da 25, tutto insieme. Chiudi con il tiro.", "series": 3, "make": p_finale([S((23, 25), contours=HARD), S((23, 25), M(charge=0.07), MID), S((24, 25), M(jump=0.08, double=0.07), HARD)], 3), "mark": True}]},
  {"id": "ch06_munchen", "seed": 611, "chapter": 6, "title": "Cap. 06 · Provino Bastard München", "place": "stadio", "tint": "e8304a",
-  "rival": "noa", "rival_pose": "neutral", "bpm": 116, "scroll": 1.62, "duel_label": "Finalizzazione razionale",
+  "rival": "noa", "rival_pose": "neutral", "bpm": 116, "scroll": 1.2, "scroll_end": 0.9, "duel_label": "Finalizzazione razionale",
   "subtitle": "Noa vuole precisione: serie da 30 e ogni colpo al momento giusto.", "win_text": "Provino superato", "lose_text": "Noa scuote la testa",
   "challenge": {"type": "perfect", "value": 0.75},
   "phases": [
    {"name": "Precisione", "intro": "Serie da 30: conta, non indovinare.", "series": 1, "make": S((30, 31), contours=HARD)},
-   {"name": "Tiro caricato", "intro": "Noa vuole il colpo perfetto: carica e lascia sul cerchio d'oro.", "series": 1, "make": S((30, 32), M(charge=0.06), HARD)},
-   {"name": "Serie", "intro": "Combinazioni razionali: serie da 32.", "series": 1, "make": S((31, 32), M(double=0.08), HARD)},
-   {"name": "Finalizzazione", "intro": "Tutto insieme. Chiudi con il tiro.", "series": 2, "make": p_finale([S((32, 33), M(charge=0.06), HARD), S((32, 33), M(double=0.1), HARD)], 2)}]},
+   {"step": 0.5, "name": "Tiro caricato", "intro": "Noa vuole il colpo perfetto: carica e lascia sul cerchio d'oro.", "series": 1, "make": S((30, 32), M(charge=0.06), HARD)},
+   {"step": 0.5, "name": "Serie", "intro": "Combinazioni razionali: serie da 32.", "series": 1, "make": S((31, 32), M(double=0.08), HARD)},
+   {"step": 0.5, "name": "Finalizzazione", "intro": "Tutto insieme. Chiudi con il tiro.", "series": 2, "make": p_finale([S((32, 33), M(charge=0.06), HARD), S((32, 33), M(double=0.1), HARD)], 2)}]},
  {"id": "ch06_manshine", "seed": 612, "chapter": 6, "title": "Cap. 06 · Provino Manshine City", "place": "palestra", "tint": "5fd0ff",
-  "rival": "prince", "rival_pose": "neutral", "bpm": 120, "scroll": 1.62, "duel_label": "Resistenza",
+  "rival": "prince", "rival_pose": "neutral", "bpm": 120, "scroll": 1.2, "scroll_end": 0.9, "duel_label": "Resistenza",
   "subtitle": "Chris Prince misura il fiato: serie da 30 e uno sprint finale.", "win_text": "Provino superato", "lose_text": "Ti manca il fiato",
   "challenge": {"type": "combo", "value": 70},
   "phases": [
    {"name": "Raffiche", "intro": "Le quattro colonne in fila: serie da 30.", "series": 1, "make": S((30, 30), contours=("walk", "stair", "zig"))},
-   {"name": "Lunghe", "intro": "Tessere lunghe ai lati: tieni premuto e intanto colpisci con l'altro pollice.", "series": 1, "make": S((30, 31), M(hold=0.08), MID)},
-   {"name": "Sprint", "intro": "Doppie e scatti: non mollare.", "series": 1, "make": S((31, 32), M(double=0.08, slide=0.05), HARD)},
-   {"name": "Ultimo respiro", "intro": "Tutto insieme. Chiudi con il tiro.", "series": 2, "make": p_finale([S((32, 33), M(hold=0.07, double=0.06), HARD), S((32, 33), contours=("walk", "stair", "wide"))], 2)}]},
+   {"step": 0.5, "name": "Lunghe", "intro": "Tessere lunghe ai lati: tieni premuto e intanto colpisci con l'altro pollice.", "series": 1, "make": S((30, 31), M(hold=0.08), MID)},
+   {"step": 0.5, "name": "Sprint", "intro": "Doppie e scatti: non mollare.", "series": 1, "make": S((31, 32), M(double=0.08, slide=0.05), HARD)},
+   {"step": 0.5, "name": "Ultimo respiro", "intro": "Tutto insieme. Chiudi con il tiro.", "series": 2, "make": p_finale([S((32, 33), M(hold=0.07, double=0.06), HARD), S((32, 33), contours=("walk", "stair", "wide"))], 2)}]},
  {"id": "ch06_barcha", "seed": 613, "chapter": 6, "title": "Cap. 06 · Provino FC Barcha", "place": "campo", "tint": "b23bff",
-  "rival": "lavinho", "rival_pose": "neutral", "bpm": 112, "scroll": 1.62, "duel_label": "Creatività",
+  "rival": "lavinho", "rival_pose": "neutral", "bpm": 112, "scroll": 1.2, "scroll_end": 0.9, "duel_label": "Creatività",
   "subtitle": "Lavinho vuole fantasia: doppie, scatti e muri.", "win_text": "Provino superato", "lose_text": "Lavinho si annoia",
   "challenge": {"type": "combo", "value": 60},
   "phases": [
    {"name": "Doppio", "intro": "Due colonne nella stessa riga, in qualsiasi coppia.", "series": 1, "make": S((30, 31), M(double=0.12), MID)},
-   {"name": "Scatto", "intro": "La tessera lunga gira: scivola nella colonna accanto.", "series": 1, "make": S((30, 31), M(slide=0.06), HARD)},
-   {"name": "Muro", "intro": "La tessera cambia colonna all'ultimo.", "series": 1, "make": S((31, 32), M(jump=0.1), HARD)},
-   {"name": "Fantasia", "intro": "Tutto insieme, a fantasia. Chiudi con il tiro.", "series": 2, "make": p_finale([S((32, 33), M(double=0.1, slide=0.05), HARD), S((32, 33), M(jump=0.1), HARD)], 2)}]},
+   {"step": 0.5, "name": "Scatto", "intro": "La tessera lunga gira: scivola nella colonna accanto.", "series": 1, "make": S((30, 31), M(slide=0.06), HARD)},
+   {"step": 0.5, "name": "Muro", "intro": "La tessera cambia colonna all'ultimo.", "series": 1, "make": S((31, 32), M(jump=0.1), HARD)},
+   {"step": 0.5, "name": "Fantasia", "intro": "Tutto insieme, a fantasia. Chiudi con il tiro.", "series": 2, "make": p_finale([S((32, 33), M(double=0.1, slide=0.05), HARD), S((32, 33), M(jump=0.1), HARD)], 2)}]},
  {"id": "ch06_ubers", "seed": 614, "chapter": 6, "title": "Cap. 06 · Provino Ubers", "place": "sala_video", "tint": "9aa7b8",
-  "rival": "snuffy", "rival_pose": "neutral", "bpm": 104, "scroll": 1.65, "duel_label": "Tattica",
+  "rival": "snuffy", "rival_pose": "neutral", "bpm": 104, "scroll": 1.2, "scroll_end": 0.9, "duel_label": "Tattica",
   "subtitle": "Snuffy cambia il sistema: colonne coperte e falli tattici.", "win_text": "Provino superato", "lose_text": "Il sistema ti ha chiuso",
   "challenge": {"type": "perfect", "value": 0.7},
   "phases": [
    {"name": "Sistema", "intro": "Una colonna è coperta: le tessere lì compaiono tardi.", "series": 1, "make": S((30, 31), contours=MID), "mark": True},
-   {"name": "Pressing", "intro": "Due colonne coperte e qualche fallo: non toccare i rossi.", "series": 2, "make": S((30, 31), M(foul=0.9), MID), "mark": 2},
-   {"name": "Organizzazione", "intro": "Serie da 33, tutto insieme. Chiudi con il tiro.", "series": 2, "make": p_finale([S((32, 33), M(charge=0.06, foul=0.9), HARD), S((32, 33), M(double=0.08), HARD)], 2), "mark": True}]},
+   {"step": 0.5, "name": "Pressing", "intro": "Due colonne coperte e qualche fallo: non toccare i rossi.", "series": 2, "make": S((30, 31), M(foul=0.9), MID), "mark": 2},
+   {"step": 0.5, "name": "Organizzazione", "intro": "Serie da 33, tutto insieme. Chiudi con il tiro.", "series": 2, "make": p_finale([S((32, 33), M(charge=0.06, foul=0.9), HARD), S((32, 33), M(double=0.08), HARD)], 2), "mark": True}]},
  {"id": "ch06_paris", "seed": 615, "chapter": 6, "title": "Cap. 06 · Provino Paris X Gen", "place": "arena", "tint": "ff4fa0",
-  "rival": "loki", "rival_pose": "neutral", "bpm": 118, "scroll": 1.65, "duel_label": "Talento",
+  "rival": "loki", "rival_pose": "neutral", "bpm": 118, "scroll": 1.2, "scroll_end": 0.9, "duel_label": "Talento",
   "subtitle": "Loki è il più veloce: falli e serie lunghe.", "win_text": "Provino superato", "lose_text": "Loki è già lontano",
   "challenge": {"type": "combo", "value": 60},
   "phases": [
    {"name": "Falli", "intro": "Non toccare i FALLI rossi.", "series": 2, "make": S((30, 31), M(foul=0.9), HARD)},
-   {"name": "Serie", "intro": "Loki ti sfida: se sbagli ti ruba la combo.", "series": 1, "make": S((31, 32), contours=HARD), "boss": True},
-   {"name": "Competizione", "intro": "Tutto insieme. Chiudi con il tiro.", "series": 2, "make": p_finale([S((32, 33), M(foul=0.9, double=0.06), HARD), S((32, 33), M(slide=0.05), HARD)], 2), "boss": True}]},
+   {"step": 0.5, "name": "Serie", "intro": "Loki ti sfida: se sbagli ti ruba la combo.", "series": 1, "make": S((31, 32), contours=HARD), "boss": True},
+   {"step": 0.5, "name": "Competizione", "intro": "Tutto insieme. Chiudi con il tiro.", "series": 2, "make": p_finale([S((32, 33), M(foul=0.9, double=0.06), HARD), S((32, 33), M(slide=0.05), HARD)], 2), "boss": True}]},
  {"id": "ch06_kaiser", "seed": 616, "chapter": 6, "title": "Cap. 06 · Kaiser", "place": "stadio", "tint": "4a6bff",
-  "rival": "kaiser", "rival_pose": "neutral", "bpm": 124, "scroll": 1.58, "duel_label": "Kaiser Impact",
+  "rival": "kaiser", "rival_pose": "neutral", "bpm": 124, "scroll": 1.15, "scroll_end": 0.85, "duel_label": "Kaiser Impact",
   "subtitle": "Kaiser ti ruba la combo a ogni errore. Serie da 32-35.", "win_text": "Hai retto il Kaiser Impact", "lose_text": "Kaiser ride",
   "challenge": {"type": "no_miss"},
   "phases": [
    {"name": "Impatto", "intro": "Kaiser carica il tiro: anche tu, nelle colonne esterne. A ogni errore ti ruba la combo.", "series": 1, "make": S((32, 33), M(charge=0.07), HARD), "boss": True},
-   {"name": "Pressione", "intro": "Serie da 33 e falli.", "series": 1, "make": S((32, 34), M(foul=0.9), HARD), "boss": True},
-   {"name": "Metamorfosi", "intro": "Muro, doppie e scatti.", "series": 1, "make": S((33, 34), M(jump=0.07, double=0.07, slide=0.04), HARD), "boss": True},
-   {"name": "Kaiser Impact", "intro": "Serie da 35. Chiudi con il tiro.", "series": 3, "make": p_finale([S((33, 35), M(charge=0.06), HARD), S((34, 35), M(double=0.08, foul=0.9), HARD), S((34, 35), M(jump=0.08), HARD)], 3), "boss": True}]},
+   {"step": 0.5, "name": "Pressione", "intro": "Serie da 33 e falli.", "series": 1, "make": S((32, 34), M(foul=0.9), HARD), "boss": True},
+   {"step": 0.5, "name": "Metamorfosi", "intro": "Muro, doppie e scatti.", "series": 1, "make": S((33, 34), M(jump=0.07, double=0.07, slide=0.04), HARD), "boss": True},
+   {"step": 0.5, "name": "Kaiser Impact", "intro": "Serie da 35. Chiudi con il tiro.", "series": 3, "make": p_finale([S((33, 35), M(charge=0.06), HARD), S((34, 35), M(double=0.08, foul=0.9), HARD), S((34, 35), M(jump=0.08), HARD)], 3), "boss": True}]},
  {"id": "ch07_settimo", "seed": 707, "chapter": 7, "title": "Cap. 07 · Il settimo", "place": "stadio", "tint": "ffffff",
-  "rival": "rin", "rival_pose": "cold", "bpm": 124, "scroll": 1.55, "duel_label": "Ego",
+  "rival": "rin", "rival_pose": "cold", "bpm": 124, "scroll": 1.1, "scroll_end": 0.8, "duel_label": "Ego",
   "subtitle": "Il finale. Solo World Class: ogni capitolo torna, tutto insieme.", "win_text": "Sei l'egoista numero 7", "lose_text": "Non ancora",
   "challenge": {"type": "no_miss"}, "egoist": 0.15, "world": 0.15,
   "phases": [
    {"name": "Il campo", "intro": "Il campo è tuo. Serie da 33: ogni riga è diversa.", "series": 1, "make": S((33, 34), contours=RIN)},
-   {"name": "Tiri e falli", "intro": "Tiri caricati tra i falli rossi.", "series": 1, "make": S((33, 34), M(charge=0.07, foul=0.9), RIN)},
-   {"name": "Bachira", "intro": "Bachira torna: scatti da una colonna all'altra.", "series": 1, "make": S((34, 35), M(slide=0.07), RIN)},
-   {"name": "Rin", "intro": "Rin ti ruba la combo se sbagli. Serie da 35.", "series": 1, "make": S((35, 35), M(double=0.08), RIN), "boss": True},
-   {"name": "Punto cieco", "intro": "Le tessere compaiono tardi e cambiano colonna.", "series": 1, "make": S((34, 35), M(jump=0.1), RIN), "mark": True},
-   {"name": "Il settimo", "intro": "Tutto insieme. Chiudi con il tiro.", "series": 3, "make": p_finale([S((35, 35), M(slide=0.05, double=0.06), RIN), S((35, 35), M(charge=0.06, foul=0.9), RIN), S((35, 35), M(jump=0.08, double=0.06), RIN)], 3), "mark": True}]},
+   {"step": 0.5, "name": "Tiri e falli", "intro": "Tiri caricati tra i falli rossi.", "series": 1, "make": S((33, 34), M(charge=0.07, foul=0.9), RIN)},
+   {"step": 0.5, "name": "Bachira", "intro": "Bachira torna: scatti da una colonna all'altra.", "series": 1, "make": S((34, 35), M(slide=0.07), RIN)},
+   {"step": 0.5, "name": "Rin", "intro": "Rin ti ruba la combo se sbagli. Serie da 35.", "series": 1, "make": S((35, 35), M(double=0.08), RIN), "boss": True},
+   {"step": 0.5, "name": "Punto cieco", "intro": "Le tessere compaiono tardi e cambiano colonna.", "series": 1, "make": S((34, 35), M(jump=0.1), RIN), "mark": True},
+   {"step": 0.5, "name": "Il settimo", "intro": "Tutto insieme. Chiudi con il tiro.", "series": 3, "make": p_finale([S((35, 35), M(slide=0.05, double=0.06), RIN), S((35, 35), M(charge=0.06, foul=0.9), RIN), S((35, 35), M(jump=0.08, double=0.06), RIN)], 3), "mark": True}]},
 ]
 
 def series_stats(notes, lv):

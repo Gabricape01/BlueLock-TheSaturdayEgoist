@@ -60,7 +60,7 @@ func structure_tests() -> void:
 			for i in m.actions.size():
 				var a: Dictionary = m.actions[i]
 				covered += a.notes.size()
-				if a.notes.size() < MATCH.MIN_ACTION / 2 or a.notes.size() > MATCH.MAX_ACTION + 4: sizes_ok = false
+				if a.notes.size() < MATCH.MIN_ACTION / 2 or a.notes.size() > MATCH.MAX_ACTION + 8: sizes_ok = false  # a held note may carry fast rows past the cut
 				if i > 0 and a.start < m.actions[i - 1].end - 0.001: ordered = false
 			check(covered == m.notes.size() and sizes_ok and ordered and m.actions.size() >= 6, "%s L%d: %d actions cover all %d notes in order (sizes %s ordered %s)" % [id, lvl, m.actions.size(), m.notes.size(), str(m.actions.map(func(a): return a.notes.size())), ordered])
 			check(m.actions[0].role == "attack" and m.actions[1].role == "defend" and m.actions[-1].final and m.need(m.actions[-1]) > m.need(m.actions[-3]) + 0.01, "%s L%d: alternates attack/defence, finale harder" % [id, lvl])

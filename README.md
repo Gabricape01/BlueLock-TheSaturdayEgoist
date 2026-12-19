@@ -2,6 +2,9 @@
 **Versione in sviluppo: V9.9.3 — storia tutta a Ritmo; V9.9.0 — minigiochi nella storia; V9.7.4 — scouting, asta e sfida conclusiva del capitolo 06; base V9.7.3 — Capitolo 06 Neo Egoist League. Baseline verificata: V9.6.1 ([CI #258](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49755603077)).**  
 Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape (il Ritmo gira in verticale) e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
 
+## V9.13.0 · Ritmo più veloce, PERFETTO sulla linea
+La tavola accelera piano piano durante il brano (come Piano Tiles) e ogni capitolo parte più veloce del precedente; nelle fasi avanzate arrivano righe da due tessere per battito. **Tocca quando la linea taglia la tessera a metà**: lì è PERFETTO. Scatto: tieni premuto e sposta il pollice verso la colonna indicata, anche un po' prima della svolta (conta quando la scia gira). Ogni brano fa sentire la sua melodia già dalla seconda fase. Stelle più difficili.
+
 ## V9.12.0 · Ritmo come Piano Tiles
 Le tessere riempiono la colonna e arrivano a righe attaccate: una tessera per riga, tutte alte uguali, tocca la colonna quando il bordo basso della tessera arriva sulla linea. Serie lunghe (10-15 nei primi capitoli, 20-25 a metà, 30-35 nel cap. 06 e con Rin nel cap. 07) separate da una sola riga vuota; un errore annulla la serie. Le stelle si prendono col **punteggio** (i punti per ogni stella sono nel menu di pausa). Mai più di due dita: tenute e tiri caricati solo nelle colonne esterne, nessun doppio mentre tieni. Generatore: `python3 tools/minigames/gen_charts.py` (numpy, scipy, ffmpeg).
 
