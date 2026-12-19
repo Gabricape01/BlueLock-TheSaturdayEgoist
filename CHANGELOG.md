@@ -1,5 +1,16 @@
 # Changelog
 
+## V9.16.0 · App pulita per il regalo
+
+Richiesta di Gabri: togliere ciò che non si usa più (QTE, tiro disegnato, ecc.) e le parti di debug, senza toccare storia e Ritmo.
+- **Rimossi**: QTE (story/minigames/qte.gd e 5 pacchetti), Ego Striker / tiro disegnato (hero_mode, 14 livelli), Allenamento libero, vecchio motore calcio 3D (engine/ tranne audio_director.gd, gameplay/, lab/, interface/ tranne ego_theme.gd, 7 modelli GLB e i generatori dei personaggi), AI_BALANCE_PLAN.md. La storia usava già solo il Ritmo: `launch()` non era più raggiungibile.
+- **Debug fuori dal menu**: Test capitoli, Test touch (diagnostica), Libreria sprite. `start_test_chapter()` resta solo per i test headless, senza pulsante; a fine capitolo di prova si torna alla home.
+- **Menu**: home con Carica e Archivio (rilettura dei capitoli, attivo con un salvataggio). Minigiochi ridisegnato su due riquadri: Ritmo e Partita a ritmo. Impostazioni senza "Difficoltà assistita" (valeva solo per QTE e vecchie prove).
+- **Build release**: APK Android ed EXE Windows esportati con `--export-release`, firmati con la stessa chiave dei debug precedenti (si installano sopra). Filtri di export: esclusi docs, test, tools, catture CI e Markdown.
+- **Repository**: tolte le catture CI committate (ci-ch00…04, ci-story, ~150 MB) e due PNG di prova; ora in .gitignore. `tests/validate_assets.py` ora controlla che ogni asset citato dal codice esista (prima validava i GLB). CI senza i 20 passi del motore calcio.
+- Storia, Ritmo, Partite a ritmo, salvataggi e musiche invariati.
+Test headless in locale (Godot 4.6): test_minigames 261 PASS (−50 controlli QTE/tiro), test_story_rhythm 62, test_rhythm_match 69, test_adventure, test_ch00…06, test_ch06_market, test_story_content/script, test_visual, test_immersion, test_polish, test_sprite_library verdi; smoke test pulito; catture: storia 10, minigiochi 17. Nessuna prova su dispositivo.
+
 ## V9.15.0 · Ritmo: 4 livelli extra
 
 Richiesta di Gabri dopo V9.14: 3-4 livelli fuori dalla storia, più difficili e più veloci, senza scatti, solo combinazioni veloci di tasti, mai più di 2 tasti insieme.

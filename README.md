@@ -1,6 +1,9 @@
 # BLUE LOCK — The Saturday Egoist
-**Versione in sviluppo: V9.9.3 — storia tutta a Ritmo; V9.9.0 — minigiochi nella storia; V9.7.4 — scouting, asta e sfida conclusiva del capitolo 06; base V9.7.3 — Capitolo 06 Neo Egoist League. Baseline verificata: V9.6.1 ([CI #258](https://github.com/Gabricape01/BlueLock-TheSaturdayEgoist/actions/runs/49755603077)).**  
-Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape (il Ritmo gira in verticale) e Windows. Il menu avvia una prima campagna di otto capitoli oppure l’allenamento libero. Il prototipo HTML precedente e main restano preservati.
+**Versione: V9.16.0 — app ripulita per il regalo: storia a Ritmo, Minigiochi (Ritmo e Partita a ritmo), build release.**  
+Regalo privato offline per Grise; Godot 4.6, GDScript, GL Compatibility, Android ARM64 landscape (il Ritmo gira in verticale) e Windows. Il menu avvia la campagna di otto capitoli oppure i Minigiochi.
+
+## V9.16.0 · App pulita, build release
+Tolto tutto ciò che la storia e il Ritmo non usano più: QTE, Ego Striker / tiro disegnato, Allenamento libero e il vecchio motore calcio 3D (engine/, gameplay/, lab/, modelli GLB, relativi test). Tolte le parti di debug dal menu: Test capitoli, Test touch, Libreria sprite. Home: Continua, Nuova partita, Minigiochi, Impostazioni, più Carica e Archivio (rileggi i capitoli sbloccati). Minigiochi: Ritmo (17 brani, classifica, livello) e Partita a ritmo. APK e EXE esportati in **release**, firmati con la stessa chiave di prima: si installano sopra le versioni precedenti. Le sezioni più vecchie qui sotto sono cronologia: parlano anche di modalità ora rimosse.
 
 ## V9.15.0 · Ritmo: 4 livelli extra
 In Minigiochi → Ritmo, dopo il cap. 07, quattro brani EXTRA sempre disponibili (Contropiede, Tiki-taka, Raffica, Ego assoluto): più veloci della storia, solo tessere singole e doppie, mai più di due dita. Stelle e classifica come gli altri brani.
@@ -209,14 +212,14 @@ La modalità storica (checkpoint 5.9.4): sei azioni offensive (finalizzazione, p
 | Salvataggi | user://training_51.json, custom_scenarios_v1.json, audio_v593.cfg — non sono salvataggi della campagna |
 
 ## Collaudo
-Run 159 completato: 7 GLB, import, 154 rig/volti, 21 camera, 20 arena, 18 replay, 25 editor, 27 Flow, 13 HUD, 16 audio, regressioni football (soglia CI >=1095), ricerca automatica 48/48 combinazioni risolte, smoke test, 21 ritratti e 20 catture, export Windows e APK Android firmato debug. Ricerca di vincibilità con motore standard, non certificazione di divertimento o bilanciamento Flow.
 ```bash
-python3 tests/validate_assets.py
+python3 tools/generate_audio.py        # 26 WAV dell'interfaccia (numpy)
+python3 tests/validate_assets.py       # ogni asset citato dal codice esiste
 godot --headless --path . --editor --import
-godot --headless --path . --script tests/test_football.gd
-godot --headless --path . --script tests/test_scenario_playability.gd
+godot --headless --path . --script tests/test_adventure.gd
+godot --headless --path . --script tests/test_minigames.gd
 ```
-Le suite complete e gli export sono definiti in .github/workflows/godot-ci.yml.
+Le suite complete (storia, capitoli, Ritmo, partite a ritmo, catture) e gli export release sono in .github/workflows/godot-ci.yml.
 
 ## Prossimi passi
 Bilanciamento, menu, V5.10.1 skinning di Grise e verifica asset, V5.11 animazioni, V6.0 vertical slice, V6.1–7.0 campagna. Vedere [ROADMAP.md](ROADMAP.md) per criteri e backlog, [CHANGELOG.md](CHANGELOG.md) per cronologia. Lavorare su branch versionati, non sovrascrivere main.

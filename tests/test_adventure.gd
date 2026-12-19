@@ -44,7 +44,7 @@ func journey():
 		check(a.state.ch==i and a.state.xp==kept_xp and a.page=="brief","manual save")
 		a.begin()
 		if i==5:
-			check(a.page=="u20_intro" and not is_instance_valid(a.field),"U-20 intro precedes match")
+			check(a.page=="u20_intro","U-20 intro precedes match")
 			check(a.layer.has_node("SkipU20"),"U-20 intro skippable")
 			a.u20_shot(2)
 			check(a.page=="u20_intro" and not a.state.flags.has("u20_intro_seen"),"U-20 intermediate shot does not mark complete")
@@ -70,12 +70,12 @@ func journey():
 	a.resume("auto")
 	check(a.page=="final","reload final")
 	a.home()
-	a.launch(true)
-	a.field.toggle_pause()
-	a.field.story_exit.emit()
-	await process_frame
-	await process_frame
-	check(a.page=="home","exit training")
+	check(a.layer.find_child("Minigames",true,false)!=null and a.layer.find_child("Settings",true,false)!=null,"home menu")
+	for name in ["Allenamento","Test capitoli","Test touch"]:
+		var found:=false
+		for node in a.layer.find_children("*","Button",true,false):
+			if node.text==name: found=true
+		check(not found,"no debug entry "+name)
 	for slot in ["manual","auto"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(a.prefix+slot+".json"))
 	# Independent QA chapters never mutate campaign files.
@@ -83,15 +83,13 @@ func journey():
 	a.manual()
 	var campaign_auto:=FileAccess.get_file_as_string(a.prefix+"auto.json")
 	var campaign_manual:=FileAccess.get_file_as_string(a.prefix+"manual.json")
-	a.test_chapters()
-	check(a.page=="test_chapters","unlocked QA menu")
 	for i in 7:
 		a.start_test_chapter(i,false)
 		check(a.state.ch==i and a.page=="talk" and a.test_mode,"QA chapter "+str(i))
 		a.write_slot()
 		a.manual()
 		a.home()
-		check(a.page=="test_chapters","QA return to selection")
+		check(a.page=="home" and not a.test_mode,"QA return to home")
 	for i in range(1,6):
 		a.start_test_chapter(i,true)
 		check(a.page in ["rhythm","trial","pitch","u20_intro"],"QA direct gameplay "+str(i))
@@ -101,7 +99,7 @@ func journey():
 		a.home()
 	a.start_test_chapter(0,false)
 	a.advance()
-	check(a.page=="test_chapters","QA chapter completion")
+	check(a.page=="home","QA chapter completion")
 	check(FileAccess.get_file_as_string(a.prefix+"auto.json")==campaign_auto,"QA preserves auto save")
 	check(FileAccess.get_file_as_string(a.prefix+"manual.json")==campaign_manual,"QA preserves manual save")
 	for slot in ["auto","manual"]:

@@ -27,22 +27,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Generate V5.6.1 character art
-        run: |
-          python3 -m venv "$RUNNER_TEMP/character-venv"
-          "$RUNNER_TEMP/character-venv/bin/pip" install numpy==2.2.6 scipy==1.15.3 trimesh==4.6.13
-          "$RUNNER_TEMP/character-venv/bin/python" tools/generate_characters.py
       - name: Generate original audio samples
         run: |
-          "$RUNNER_TEMP/character-venv/bin/python" tools/generate_audio.py
+          python3 -m venv "$RUNNER_TEMP/audio-venv"
+          "$RUNNER_TEMP/audio-venv/bin/pip" install numpy==2.2.6
+          "$RUNNER_TEMP/audio-venv/bin/python" tools/generate_audio.py
           test "$(find assets/audio -name '*.wav' | wc -l)" -eq 26
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.15.0-Original-Audio-Samples
+          name: V9.16.0-Original-Audio-Samples
           path: assets/audio/*.wav
           retention-days: 7
           if-no-files-found: error
-      - name: Validate source GLB assets
+      - name: Validate referenced app assets
         run: |
           mkdir -p ci-logs
           python3 tests/validate_assets.py | tee ci-logs/assets.log
@@ -62,133 +59,29 @@ jobs:
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/import.log; then exit 1; fi
       - name: Campaign save, routing and playable pair drill
         run: |
-          for test in test_adventure test_story_pair test_story_content test_story_script test_visual test_immersion test_polish test_balance test_ch00 test_ch01 test_ch02 test_ch03 test_ch04 test_ch05 test_ch06 test_ch06_market test_sprite_library test_minigames test_hero test_story_rhythm; do
+          for test in test_adventure test_story_content test_story_script test_visual test_immersion test_polish test_ch00 test_ch01 test_ch02 test_ch03 test_ch04 test_ch05 test_ch06 test_ch06_market test_sprite_library test_minigames test_story_rhythm; do
             timeout 90s godot --headless --path . --script tests/$test.gd 2>&1 | tee ci-logs/$test.log
             if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/$test.log; then exit 1; fi
           done
           grep '^PASS signed contract' ci-logs/test_adventure.log
           grep '^PASS chapter track 7' ci-logs/test_adventure.log
           grep '^PASS chapter 07 finale only in World Class' ci-logs/test_adventure.log
-          test "$(grep -c '^PASS 2v2' ci-logs/test_story_pair.log)" -eq 4
-          grep '^PASS minigames: rhythm, QTE and menu' ci-logs/test_minigames.log
-          test "$(grep -c '^PASS ' ci-logs/test_minigames.log)" -eq 311
+          grep '^PASS minigames: rhythm and menu' ci-logs/test_minigames.log
+          test "$(grep -c '^PASS ' ci-logs/test_minigames.log)" -eq 261
           grep '^PASS story rhythm: tracks, levels, gate and Ego abilities' ci-logs/test_story_rhythm.log
-          grep '^PASS hero: drawn path, levels, stars and menu' ci-logs/test_hero.log
-          test "$(grep -c '^PASS ' ci-logs/test_hero.log)" -eq 100
-      - name: Inspect character lab and preserve paused match
-        run: |
-          godot --headless --path . --script tests/test_motion_lab.gd 2>&1 | tee ci-logs/motion-lab.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/motion-lab.log; then exit 1; fi
-          grep '^PASS match preserved' ci-logs/motion-lab.log
-      - name: Character rig import tests
-        run: |
-          godot --headless --path . --script tests/test_character_rigs.gd 2>&1 | tee ci-logs/character-rigs.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/character-rigs.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/character-rigs.log)" -eq 154
-      - name: Camera regression tests
-        run: |
-          godot --headless --path . --script tests/test_camera.gd 2>&1 | tee ci-logs/camera.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/camera.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/camera.log)" -eq 21
-      - name: Arena geometry and occlusion tests
-        run: |
-          timeout 45s godot --headless --path . --script tests/test_arena.gd 2>&1 | tee ci-logs/arena.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/arena.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/arena.log)" -eq 20
-      - name: Replay isolation and integration tests
-        run: |
-          timeout 60s godot --headless --path . --script tests/test_replay.gd 2>&1 | tee ci-logs/replay.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/replay.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/replay.log)" -eq 18
-      - name: Scenario editor integration tests
-        run: |
-          timeout 60s godot --headless --path . --script tests/test_scenario_editor.gd 2>&1 | tee ci-logs/editor.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/editor.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/editor.log)" -eq 25
-      - name: Flow abilities regression tests
-        run: |
-          timeout 60s godot --headless --path . --script tests/test_flow.gd 2>&1 | tee ci-logs/flow.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/flow.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/flow.log)" -eq 27
-      - name: HUD integration tests
-        run: |
-          timeout 60s godot --headless --path . --script tests/test_hud.gd 2>&1 | tee ci-logs/hud.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/hud.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/hud.log)" -eq 13
-      - name: Audio mixer and replay integration tests
-        run: |
-          timeout 60s godot --headless --path . --script tests/test_audio.gd 2>&1 | tee ci-logs/audio.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/audio.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/audio.log)" -eq 16
-      - name: Match engine and checkpoint regression tests
-        run: |
-          timeout 60s godot --headless --path . --script tests/test_match_engine.gd 2>&1 | tee ci-logs/match.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/match.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/match.log)" -eq 39
-      - name: Defensive gameplay and counterattack tests
-        run: |
-          timeout 90s godot --headless --path . --script tests/test_defense.gd 2>&1 | tee ci-logs/defense.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/defense.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/defense.log)" -eq 102
-      - name: Unified team AI and variable roster integration tests
-        run: |
-          set -o pipefail
-          timeout 90s godot --headless --path . --script tests/test_4v4.gd 2>&1 | tee ci-logs/4v4.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/4v4.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/4v4.log)" -eq 46
-      - name: Individual player utility tests
-        run: |
-          set -o pipefail
-          timeout 90s godot --headless --path . --script tests/test_player_ai.gd 2>&1 | tee ci-logs/player-ai.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/player-ai.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/player-ai.log)" -eq 15
-      - name: Autonomous opponent decision and contact tests
-        run: |
-          set -o pipefail
-          timeout 90s godot --headless --path . --script tests/test_opponent_ai.gd 2>&1 | tee ci-logs/opponent-ai.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/opponent-ai.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/opponent-ai.log)" -eq 36
-      - name: Tactical memory and adaptation tests
-        run: |
-          set -o pipefail
-          timeout 90s godot --headless --path . --script tests/test_tactical_memory.gd 2>&1 | tee ci-logs/tactical-memory.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/tactical-memory.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/tactical-memory.log)" -eq 41
-      - name: Football regression tests
-        run: |
-          godot --headless --path . --script tests/test_football.gd 2>&1 | tee ci-logs/football.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/football.log; then exit 1; fi
-          test "$(grep -c '^PASS ' ci-logs/football.log)" -ge 1095
-      - name: Scenario playability search
-        run: |
-          godot --headless --path . --script tests/test_scenario_playability.gd 2>&1 | tee ci-logs/playability.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/playability.log; then exit 1; fi
-          test "$(grep -Ec '^(SOLVED|UNRESOLVED) ' ci-logs/playability.log)" -eq 48
-          grep '^SCENARIO COVERAGE ' ci-logs/playability.log
       - name: Smoke test main scene
         run: |
           godot --headless --path . --quit-after 120 2>&1 | tee ci-logs/smoke.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/smoke.log; then exit 1; fi
-      - name: Render character portraits in Godot
-        run: |
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_portraits.gd 2>&1 | tee ci-logs/portraits.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/portraits.log; then exit 1; fi
-          test "$(find ci-portraits -name '*.png' | wc -l)" -eq 21
-      - uses: actions/upload-artifact@v4
-        with:
-          name: CharacterLab-Real-Godot-Portraits
-          path: ci-portraits/
-          if-no-files-found: error
-          retention-days: 7
       - name: Capture campaign screens
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_story.gd 2>&1 | tee ci-logs/story-render.log
-          grep '^PASS captured 12 campaign screenshots' ci-logs/story-render.log
+          grep '^PASS captured 10 campaign screenshots' ci-logs/story-render.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/story-render.log | grep -vE '^ERROR: [0-9]+ resources still in use at exit'; then exit 1; fi
-          test "$(find ci-story -name '*.png' | wc -l)" -eq 12
+          test "$(find ci-story -name '*.png' | wc -l)" -eq 10
       - uses: actions/upload-artifact@v4
         with:
-          name: Adventure-9.15.0-Controlled-Demos
+          name: Adventure-9.16.0-Controlled-Demos
           path: ci-story/*.png
       - name: Capture the 15 representative chapter 00 VN frames in Godot
         run: |
@@ -199,7 +92,7 @@ jobs:
           test "$(find ci-ch00 -name '*.png' | wc -l)" -eq 15
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.15.0-Chapter00-Panel-Screenshots
+          name: V9.16.0-Chapter00-Panel-Screenshots
           path: ci-ch00/
           if-no-files-found: error
           retention-days: 7
@@ -211,7 +104,7 @@ jobs:
           test "$(find ci-ch01 -name '*.png' | wc -l)" -eq 25
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.15.0-Chapter01-Screenshots
+          name: V9.16.0-Chapter01-Screenshots
           path: ci-ch01/
           if-no-files-found: error
           retention-days: 7
@@ -223,7 +116,7 @@ jobs:
           test "$(find ci-ch02 -name '*.png' | wc -l)" -eq 33
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.15.0-Chapter02-Screenshots
+          name: V9.16.0-Chapter02-Screenshots
           path: ci-ch02/
           if-no-files-found: error
           retention-days: 7
@@ -235,7 +128,7 @@ jobs:
           test "$(find ci-ch03 -name '*.png' | wc -l)" -eq 29
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.15.0-Chapter03-Screenshots
+          name: V9.16.0-Chapter03-Screenshots
           path: ci-ch03/
           if-no-files-found: error
           retention-days: 7
@@ -247,7 +140,7 @@ jobs:
           test "$(find ci-ch04 -name '*.png' | wc -l)" -eq 30
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.15.0-Chapter04-Screenshots
+          name: V9.16.0-Chapter04-Screenshots
           path: ci-ch04/
           if-no-files-found: error
           retention-days: 7
@@ -259,7 +152,7 @@ jobs:
           test "$(find ci-ch06 -name '*.png' | wc -l)" -eq 17
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.15.0-Chapter06-Screenshots
+          name: V9.16.0-Chapter06-Screenshots
           path: ci-ch06/
           if-no-files-found: error
           retention-days: 7
@@ -271,15 +164,15 @@ jobs:
           test "$(find ci-ch07 -name '*.png' | wc -l)" -eq 16
       - uses: actions/upload-artifact@v4
         with:
-          name: V9.15.0-Chapter07-Screenshots
+          name: V9.16.0-Chapter07-Screenshots
           path: ci-ch07/
           if-no-files-found: error
           retention-days: 7
-      - name: Capture the 20 minigame controlled frames
+      - name: Capture the 17 minigame controlled frames
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_minigames.gd 2>&1 | tee ci-logs/minigames-render.log
-          grep '^PASS captured 20 minigame screenshots' ci-logs/minigames-render.log
-          test "$(find ci-minigames -name '*.png' | wc -l)" -eq 20
+          grep '^PASS captured 17 minigame screenshots' ci-logs/minigames-render.log
+          test "$(find ci-minigames -name '*.png' | wc -l)" -eq 17
       - uses: actions/upload-artifact@v4
         with:
           name: Minigames-Controlled-Screenshots
@@ -303,17 +196,6 @@ jobs:
           path: ci-rhythm-match/
           if-no-files-found: error
           retention-days: 7
-      - name: Capture the 10 Ego Striker controlled frames
-        run: |
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_hero.gd 2>&1 | tee ci-logs/hero-render.log
-          grep '^PASS captured 10 Ego Striker screenshots' ci-logs/hero-render.log
-          test "$(find ci-hero -name '*.png' | wc -l)" -eq 10
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Ego-Striker-Controlled-Screenshots
-          path: ci-hero/
-          if-no-files-found: error
-          retention-days: 7
       - name: Capture the 12 story Rhythm controlled frames
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_story_minigames.gd 2>&1 | tee ci-logs/story-minigames-render.log
@@ -325,35 +207,14 @@ jobs:
           path: ci-story-minigames/
           if-no-files-found: error
           retention-days: 7
-      - name: Render Motion Lab controlled demos
-        run: |
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_motion_lab.gd 2>&1 | tee ci-logs/lab-render.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/lab-render.log; then exit 1; fi
-          test "$(find ci-lab -name '*.png' | wc -l)" -eq 4
-      - uses: actions/upload-artifact@v4
-        with:
-          name: MotionLab-5.10.0-Controlled-Demos
-          path: ci-lab/*.png
-          retention-days: 7
-      - name: Render actual V9.15.0 inherited gameplay views
-        run: |
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --audio-driver Dummy --rendering-method gl_compatibility --script tests/render_arena.gd 2>&1 | tee ci-logs/arena-render.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/arena-render.log; then exit 1; fi
-          test "$(find ci-arena -name '*.png' | wc -l)" -eq 20
-      - uses: actions/upload-artifact@v4
-        with:
-          name: V9.15.0-Regression-Gameplay-Screenshots
-          path: ci-arena/
-          if-no-files-found: error
-          retention-days: 7
-      - name: Package complete Godot project including regenerated models
+      - name: Package complete Godot project including generated audio
         run: |
           mkdir -p ci-build/source
-          { git ls-files; find assets/audio -name '*.wav'; } | sort -u | zip -q ci-build/source/BlueLock-V9.15.0-Adventure-Godot.zip -@
+          { git ls-files; find assets/audio -name '*.wav'; } | sort -u | zip -q ci-build/source/BlueLock-V9.16.0-Adventure-Godot.zip -@
       - uses: actions/upload-artifact@v4
         with:
-          name: BlueLock-V9.15.0-Adventure-Godot-Project
-          path: ci-build/source/BlueLock-V9.15.0-Adventure-Godot.zip
+          name: BlueLock-V9.16.0-Adventure-Godot-Project
+          path: ci-build/source/BlueLock-V9.16.0-Adventure-Godot.zip
           retention-days: 7
           if-no-files-found: error
       - name: Install matching export templates
@@ -364,10 +225,10 @@ jobs:
           unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/godot-templates"
           mkdir -p "$HOME/.local/share/godot/export_templates"
           mv "$RUNNER_TEMP/godot-templates/templates" "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable"
-      - name: Export Windows debug
+      - name: Export Windows release
         run: |
           mkdir -p ci-build/windows
-          godot --headless --path . --export-debug "Windows Desktop" "$PWD/ci-build/windows/TheSaturdayEgoist.exe" 2>&1 | tee ci-logs/windows.log
+          godot --headless --path . --export-release "Windows Desktop" "$PWD/ci-build/windows/TheSaturdayEgoist.exe" 2>&1 | tee ci-logs/windows.log
           test -s ci-build/windows/TheSaturdayEgoist.exe
           timeout 60s godot --headless --main-pack "$PWD/ci-build/windows/TheSaturdayEgoist.exe" --script "$PWD/tests/test_adventure.gd" 2>&1 | tee ci-logs/pack-windows.log
           grep '^PASS reload final' ci-logs/pack-windows.log
@@ -378,7 +239,7 @@ jobs:
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/windows.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: TheSaturdayEgoist-V9.15.0-Windows-debug
+          name: TheSaturdayEgoist-V9.16.0-Windows
           path: ci-build/windows/
           if-no-files-found: error
           retention-days: 7
@@ -418,6 +279,10 @@ jobs:
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+          # Release builds are signed with the same key, so they install over the older APKs.
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=android" >> "$GITHUB_ENV"
       # versionCode grows with every CI run, so Android accepts the new APK as an update.
       - name: Set Android versionCode from the run number
         run: |
@@ -426,19 +291,19 @@ jobs:
           grep -x "version/code=$code" export_presets.cfg
           echo "ANDROID_VERSION_CODE=$code" >> "$GITHUB_ENV"
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E 'SHA256:' | head -1 | tee ci-logs/android-signing-cert.log || true
-      - name: Export Android debug APK
+      - name: Export Android release APK
         run: |
           mkdir -p ci-build/android
-          godot --headless --path . --export-debug Android "$PWD/ci-build/android/TheSaturdayEgoist-V9.15.0.apk" 2>&1 | tee ci-logs/android.log
-          test -s ci-build/android/TheSaturdayEgoist-V9.15.0.apk
+          godot --headless --path . --export-release Android "$PWD/ci-build/android/TheSaturdayEgoist-V9.16.0.apk" 2>&1 | tee ci-logs/android.log
+          test -s ci-build/android/TheSaturdayEgoist-V9.16.0.apk
           sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           analyzer="$(find "$sdk/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -1)"
           test -x "$analyzer"
-          "$analyzer" manifest version-code ci-build/android/TheSaturdayEgoist-V9.15.0.apk | tee ci-logs/android-version-code.log
-          "$analyzer" manifest version-name ci-build/android/TheSaturdayEgoist-V9.15.0.apk | tee ci-logs/android-version-name.log
+          "$analyzer" manifest version-code ci-build/android/TheSaturdayEgoist-V9.16.0.apk | tee ci-logs/android-version-code.log
+          "$analyzer" manifest version-name ci-build/android/TheSaturdayEgoist-V9.16.0.apk | tee ci-logs/android-version-name.log
           grep -x "$ANDROID_VERSION_CODE" ci-logs/android-version-code.log
-          grep -Fx '9.15.0' ci-logs/android-version-name.log
-          unzip -q ci-build/android/TheSaturdayEgoist-V9.15.0.apk 'assets/*' -d ci-build/check
+          grep -Fx '9.16.0' ci-logs/android-version-name.log
+          unzip -q ci-build/android/TheSaturdayEgoist-V9.16.0.apk 'assets/*' -d ci-build/check
           (cd ci-build/check/assets && zip -qr ../pack.zip .)
           timeout 60s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_adventure.gd" 2>&1 | tee ci-logs/pack-android.log
           grep '^PASS reload final' ci-logs/pack-android.log
@@ -460,7 +325,7 @@ jobs:
           timeout 90s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_ch06.gd" 2>&1 | tee ci-logs/ch06-pack-android.log
           grep '^PASS chapter 06: five clubs' ci-logs/ch06-pack-android.log
           timeout 90s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_minigames.gd" 2>&1 | tee ci-logs/minigames-pack-android.log
-          grep '^PASS minigames: rhythm, QTE and menu' ci-logs/minigames-pack-android.log
+          grep '^PASS minigames: rhythm and menu' ci-logs/minigames-pack-android.log
           timeout 90s godot --headless --main-pack "$PWD/ci-build/check/pack.zip" --script "$PWD/tests/test_rhythm_match.gd" 2>&1 | tee ci-logs/rhythm-match-pack-android.log
           grep '^PASS rhythm match: actions, goals, counters, Flow, penalties, menu' ci-logs/rhythm-match-pack-android.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/ch06-pack-android.log; then exit 1; fi
@@ -469,11 +334,11 @@ jobs:
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/ch00-pack-android.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' ci-logs/pack-android.log; then exit 1; fi
           if grep -E 'SCRIPT ERROR:|Parse Error:|^ERROR:' ci-logs/android.log; then exit 1; fi
-          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.1/apksigner" verify --verbose ci-build/android/TheSaturdayEgoist-V9.15.0.apk
+          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.1/apksigner" verify --verbose ci-build/android/TheSaturdayEgoist-V9.16.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: TheSaturdayEgoist-V9.15.0-Android-debug
-          path: ci-build/android/TheSaturdayEgoist-V9.15.0.apk
+          name: TheSaturdayEgoist-V9.16.0-Android
+          path: ci-build/android/TheSaturdayEgoist-V9.16.0.apk
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v4

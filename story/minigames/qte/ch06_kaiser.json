@@ -1,6 +1,0 @@
-{"id":"ch06_kaiser","chapter":6,"title":"Cap. 06 · Kaiser Impact","subtitle":"Kaiser carica il tiro. La prima freccia può essere una finta: tocca l'angolo solo quando compare TIRO.","place":"arena","time":3.0,
-"moments":[
-{"type":"save","prompt":"Primo tiro. Guarda la gamba.","fake":1,"real":0,"fake_at":0.7,"real_at":1.4,"window":0.9},
-{"type":"save","prompt":"Ora è più veloce.","fake":2,"real":3,"fake_at":0.5,"real_at":1.05,"window":0.7},
-{"type":"save","prompt":"Kaiser Impact.","fake":3,"real":1,"fake_at":0.4,"real_at":0.8,"window":0.55}
-]}

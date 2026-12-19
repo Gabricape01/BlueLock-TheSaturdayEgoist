@@ -34,13 +34,6 @@ func run():
 	a.remove_minigame()
 	a.finish(true,"Tre varchi superati")
 	await shot("08_result")
-	a.state.ch=2
-	a.launch(false)
-	await shot("09_pitch")
-	a.field.show_manga(4,"FLOW")
-	await create_timer(0.18).timeout
-	await shot("11_flow")
-	a.remove_field()
 	a.state.ch=7
 	a.state.club="München"
 	a.state.stage="final"
@@ -57,7 +50,7 @@ func run():
 	a=null
 	await create_timer(0.35).timeout
 	for i in 8: await process_frame
-	print("PASS captured 12 campaign screenshots")
+	print("PASS captured 10 campaign screenshots")
 	call_deferred("quit")
 
 func shot(title:String):
