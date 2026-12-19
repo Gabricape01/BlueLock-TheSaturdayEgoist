@@ -3,6 +3,9 @@ Aggiornata il 16/12/2026. Baseline verificata: V9.6.1, [CI #258](https://github.
 **Legenda:** sviluppato = presente nel ramo attuale e validato dalle suite applicabili; parziale = prototipo non definitivo; pianificato = non implementato nel nuovo motore. I test CI non sostituiscono prove fisiche su smartphone. Il percorso HTML 2.9/5.0 rimane riferimento narrativo; le modifiche Godot non lo sovrascrivono.
 
 
+## V9.14.0 · Serie più lunghe e timing sul bordo basso (sviluppata, CI da verificare)
+Serie ×1,5 (cap. 00 15-18 … cap. 07 50-53), brani 81-142 s, PERFETTO sul bordo basso, BUONO poco prima o fino a metà tessera, stelle ricalcolate. Gate: test_minigames 257 PASS, test_rhythm_match 69, test_story_rhythm 62. Da fare: prova su Android.
+
 ## V9.13.0 · Ritmo più veloce e timing sulla linea (sviluppata, CI da verificare)
 Velocità crescente nel brano e tra capitoli (Normale: da 1,6→1,3 s di corsia nel cap. 00 a 1,1→0,8 s nel cap. 07, minimo 0,62 s), righe da mezzo battito nelle fasi avanzate, PERFETTO a metà tessera, scatto anticipabile, melodia propria di ogni brano dalla fase 2, fasi allineate alle battute, soglie stelle più alte. Gate: test_minigames 252 PASS, test_rhythm_match 69, test_story_rhythm 62. Da fare: prova su Android, taratura velocità/stelle dopo la prova, verifica a orecchio delle musiche.
 
